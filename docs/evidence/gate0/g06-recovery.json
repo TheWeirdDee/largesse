@@ -1,0 +1,12 @@
+{
+  "id": "g06-recovery",
+  "startedAt": "2026-12-26T08:25:26.755Z",
+  "pass": true,
+  "channel": "CD3T2ONJZ6F5STYMERW3NHAGV2BLJDNSZWFVSGUIQGD6EYEH7AD6F2TL",
+  "closeStartHash": "4f7fdd825bbe94d7cba342d645e59e6f8b59f304efaa4671b4be96519ef2151b",
+  "closeStartLedger": 6449976,
+  "earlyRefund": "HostError: Error(Contract, #3)",
+  "refundHash": "6cc1ed19a981a9d19bc4e19eb30172a2c6778bd8d5b4def3634ea9fd5169d048",
+  "refundLedger": 6450078,
+  "returned": "20.0000000"
+}
