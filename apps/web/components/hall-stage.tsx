@@ -1,13 +1,9 @@
-"use client";
-
 import { formatDollars } from "@largesse/core/money";
 import type { ReactNode } from "react";
 import { copy } from "@/content/copy";
-import type { Denomination } from "@/lib/notes";
 import type { RainArea } from "@/lib/rain-engine";
 import styles from "./hall-stage.module.css";
-import { Note } from "./note";
-import { type DropSource, Rain } from "./rain";
+import { Rain, type ShowerSource } from "./rain";
 import { RollingTotal } from "./rolling-total";
 
 export interface HallGuest {
@@ -20,86 +16,136 @@ export interface HallSpray {
   id: string;
   name: string;
   place: string | null;
-  denomination: Denomination;
+  denomination: number;
 }
 
-/** Must match the breakpoints in hall-stage.module.css. */
-const isWide = (width: number) => width >= 560;
-
-function rainArea(width: number, height: number): RainArea {
-  const strip = Math.max(56, Math.min(height * 0.17, width * 0.2));
-  return { left: 0, right: isWide(width) ? 0.7 : 1, floor: 1 - strip / height };
+/** Splits a party's name into the lines that let it be set as large as possible. */
+export function posterLines(name: string): string[] {
+  const words = name.trim().split(/\s+/);
+  const longest = (lines: string[]) => Math.max(...lines.map((line) => line.length));
+  const wrap = (limit: number) =>
+    words.reduce<string[]>((lines, word) => {
+      const last = lines.at(-1);
+      if (last !== undefined && last.length + 1 + word.length <= limit) {
+        lines[lines.length - 1] = `${last} ${word}`;
+      } else {
+        lines.push(word);
+      }
+      return lines;
+    }, []);
+  let best = [name];
+  let bestSize = 0;
+  for (let limit = longest(words); limit <= name.length; limit++) {
+    const lines = wrap(limit);
+    if (lines.length > 4) continue;
+    // A character is about 0.46 em wide in this cut. The backdrop is about 2.4 times wider than tall.
+    const size = Math.min(2.4 / (longest(lines) * 0.46), 1 / (lines.length * 0.84));
+    if (size > bestSize * 1.02) {
+      best = lines;
+      bestSize = size;
+    }
+  }
+  return best;
 }
 
-/** The hall screen. It sizes itself to its box, so it fills a projector or sits in a page. */
+/** How tall the paper band is in a hall of this size. Matches the stylesheet. */
+export const bandHeight = (width: number, height: number): number =>
+  width >= 340 && width > height
+    ? Math.max(width >= 620 ? 96 : 84, height * 0.27)
+    : Math.max(150, height * 0.36);
+
+/** Keeps the pile on the top edge of the paper band. */
+const landingArea = (width: number, height: number): RainArea => ({
+  left: 0.02,
+  right: 0.98,
+  floor: (height - bandHeight(width, height)) / height,
+});
+
+/** The hall: the party's name as a backdrop, money falling in front of it, and a paper band. */
 export function HallStage({
   partyName,
+  celebrant,
   total,
   top,
   last,
   source,
   notice,
-  corner,
-  aside,
-  children,
+  invitation,
+  finale,
+  totalLabel = copy.hall.total,
 }: {
   partyName: string;
+  celebrant: string;
   total: bigint;
   top: HallGuest[];
   last: HallSpray | null;
-  source: DropSource;
-  /** A short state such as "Spraying paused". */
+  /** Null when something outside draws the notes. */
+  source: ShowerSource | null;
   notice?: string | null;
-  corner?: ReactNode;
-  /** Sits under the top sprayers, for the join code. */
-  aside?: ReactNode;
-  /** Fills the middle of the stage: waiting, or the end of the party. */
-  children?: ReactNode;
+  /** The code and QR, while people can still join. */
+  invitation?: ReactNode;
+  /** Replaces the backdrop when the party is over. */
+  finale?: ReactNode;
+  totalLabel?: string;
 }) {
+  const lines = posterLines(partyName);
+  const longest = Math.max(...lines.map((line) => line.length));
+
   return (
-    <div className={styles.stage}>
-      <div aria-hidden="true" className={`woven ${styles.trim}`} />
-      <Rain source={source} area={rainArea} className={styles.rain} />
-      <div className={styles.frame} data-open={top.length === 0 && !aside}>
-        <div className={styles.head}>
-          <div className={styles.title}>
-            <p className={styles.party}>{partyName}</p>
-            {notice ? <p className={styles.notice}>{notice}</p> : null}
-          </div>
-          <RollingTotal amount={total} className={styles.total ?? ""} />
+    <div className={`${styles.stage} ground-deep`}>
+      <div aria-hidden="true" className={`${styles.disc} worn`} />
+      {finale ?? (
+        <div
+          className={styles.backdrop}
+          style={{ "--lines": lines.length, "--longest": longest } as React.CSSProperties}
+        >
+          <h1 className={`poster ${styles.party}`}>
+            {lines.map((line, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: lines of one fixed name
+              <span key={i}>{line} </span>
+            ))}
+          </h1>
+          <p className={styles.whom}>{copy.hall.forWhom(celebrant)}</p>
         </div>
-        <div className={styles.middle}>{children}</div>
-        <div className={styles.side}>
-          {top.length > 0 ? (
-            <ol className={styles.top} aria-label={copy.hall.topSprayers}>
-              {top.slice(0, 5).map((guest) => (
-                <li key={guest.id}>
-                  <span className={styles.name}>{guest.name}</span>
-                  <span>{formatDollars(guest.sprayed)}</span>
-                </li>
-              ))}
-            </ol>
-          ) : null}
-          {aside ? <div className={styles.aside}>{aside}</div> : null}
+      )}
+      {source ? <Rain source={source} area={landingArea} className={styles.rain} /> : null}
+      {notice ? (
+        <p role="status" className={`${styles.notice} ground-light`}>
+          {notice}
+        </p>
+      ) : null}
+      <div className={`${styles.band} ground-paper`}>
+        <div className={styles.total}>
+          <RollingTotal amount={total} className="figures" />
+          <span className={styles.label}>{totalLabel}</span>
         </div>
-        <div className={styles.strip}>
+        <div className={styles.latest} aria-live="polite">
           {last ? (
-            <p key={last.id} className={styles.last}>
-              <span className={styles.who}>
-                <span className={styles.name}>{last.name}</span>
-                {last.place ? <span className={styles.place}>{last.place}</span> : null}
-              </span>
-              <span className={styles.amount}>
-                <Note denomination={last.denomination} className={styles.note ?? ""} />$
-                {last.denomination}
+            <p key={last.id} className={styles.call}>
+              <span className={styles.caller}>{last.name}</span>
+              <span className={styles.from}>
+                {last.place ? `${last.place}, ` : ""}
+                <b>${last.denomination}</b>
               </span>
             </p>
           ) : (
-            <p className={styles.quiet}>{copy.hall.waiting}</p>
+            <p className={styles.first}>{copy.hall.waiting}</p>
           )}
         </div>
+        {top.length > 0 ? (
+          <div className={styles.top}>
+            <h2 className={styles.label}>{copy.hall.top}</h2>
+            <ol>
+              {top.slice(0, 3).map((guest) => (
+                <li key={guest.id}>
+                  <span>{guest.name}</span> <b>{formatDollars(guest.sprayed)}</b>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
+        {invitation ? <div className={styles.invitation}>{invitation}</div> : null}
       </div>
-      {corner ? <div className={styles.corner}>{corner}</div> : null}
     </div>
   );
 }

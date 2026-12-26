@@ -1,0 +1,60 @@
+.stack {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 0.4rem;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stack[data-held] {
+  cursor: grabbing;
+}
+
+.stack:disabled {
+  filter: grayscale(0.7);
+  opacity: 0.5;
+}
+
+/* Whoever holds the stack sets --room when it is short of height. The pile needs 2.5rem of it. */
+.notes {
+  position: relative;
+  display: block;
+  width: min(calc(var(--share) * 100%), calc((var(--room, 100vh) - 2.5rem) * var(--ratio)));
+  transition: width 0.3s var(--ease-paper);
+}
+
+.under,
+.top {
+  display: block;
+  filter: drop-shadow(0 1px 1px rgb(12 15 8 / 0.45)) drop-shadow(0 9px 12px rgb(12 15 8 / 0.28));
+}
+
+.under {
+  position: absolute;
+  inset: 0;
+  transform: translate(calc(var(--depth) * 2.5px), calc(var(--depth) * 5px))
+    rotate(calc((var(--depth) - 1.6) * 2.1deg));
+}
+
+.top {
+  position: relative;
+  will-change: transform;
+  transition: transform 0.2s var(--ease-paper);
+}
+
+.stack[data-held] .top {
+  filter: drop-shadow(0 26px 24px rgb(12 15 8 / 0.42));
+  transition: none;
+}
+
+@media (hover: hover) {
+  .stack:hover:not(:disabled, [data-held]) .top {
+    transform: translateY(-7px) rotate(-1.4deg);
+  }
+}
