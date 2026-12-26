@@ -1,0 +1,106 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { copy } from "@/content/copy";
+import type { Denomination } from "@/lib/notes";
+import { photos } from "@/lib/photos";
+import type { RainArea } from "@/lib/rain-engine";
+import { Button, ButtonLink } from "../button";
+import { JoinForm } from "../join-form";
+import { NotePicker } from "../note-picker";
+import { NoteStack } from "../note-stack";
+import { Rain } from "../rain";
+import { RollingTotal } from "../rolling-total";
+import styles from "./hero.module.css";
+import { usePlay } from "./use-play";
+
+const { hero } = copy.landing;
+const OPENING: Denomination[] = [20, 5, 100, 1, 5, 20, 5, 100];
+/** Any note can always be picked: this is play, so there is no budget. */
+const PLENTY = 10n ** 12n;
+
+const area = (width: number): RainArea =>
+  width >= 1024 ? { left: 0.54, right: 1, floor: 0.99 } : { left: 0, right: 1, floor: 0.985 };
+
+/** A poster you can spray. The drummer, the disc and the type hold still while notes fly past. */
+export function Hero() {
+  const play = usePlay("");
+  const { show } = play;
+  const [denomination, setDenomination] = useState<Denomination>(5);
+
+  useEffect(() => {
+    const timers = OPENING.map((value, i) =>
+      setTimeout(() => show({ denomination: value, name: "" }), 350 + i * 260),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [show]);
+
+  return (
+    <section className={`${styles.hero} ground-olive`}>
+      <div aria-hidden="true" className={`${styles.disc} worn`} />
+      <div className={styles.figure}>
+        {/* biome-ignore lint/performance/noImgElement: a cut-out with alpha, already sized */}
+        <img
+          src={photos.drummer.src}
+          srcSet="/photos/drummer-small.webp 620w, /photos/drummer.webp 1100w"
+          sizes="(min-width: 1024px) 40vw, 80vw"
+          width={photos.drummer.width}
+          height={photos.drummer.height}
+          alt={photos.drummer.alt}
+          fetchPriority="high"
+        />
+      </div>
+      <h1 className={`display ${styles.title}`}>
+        {hero.title.map((line) => (
+          <span key={line} className={styles.line}>
+            <span>{line} </span>
+          </span>
+        ))}
+      </h1>
+      <Rain source={play.source} area={area} maxNote={200} className={styles.rain} />
+      <div className={styles.words}>
+        <p className={styles.support}>{hero.support}</p>
+        <p className={styles.explain}>{hero.explain}</p>
+        <div className={styles.actions}>
+          <ButtonLink href="/demo" tone="cream">
+            {hero.demo}
+          </ButtonLink>
+          <ButtonLink href="/host" tone="line">
+            {hero.host}
+          </ButtonLink>
+        </div>
+        <div id="join" className="mt-6 scroll-mt-28">
+          <JoinForm />
+        </div>
+      </div>
+      <section aria-label={hero.label} className={styles.hand}>
+        <div className={styles.stack}>
+          <NoteStack
+            denomination={denomination}
+            affordable={99}
+            carried
+            large
+            onFlick={play.flick}
+          />
+        </div>
+        <div className={styles.tray}>
+          <NotePicker value={denomination} left={PLENTY} onChange={setDenomination} />
+          <div className={styles.count}>
+            <p>
+              <span className="small-print block font-[620]">{hero.sprayed}</span>
+              <RollingTotal amount={play.sprayed} className="figures text-[2.6rem]" />
+            </p>
+            {play.count > 0 ? (
+              <Button tone="bare" className="-mr-3 text-base" onClick={play.reset}>
+                {hero.reset}
+              </Button>
+            ) : (
+              <p className="max-w-36 text-right font-[620] leading-tight">{copy.notes.hint}</p>
+            )}
+          </div>
+          <p className="small-print text-sage-light">{hero.play}</p>
+        </div>
+      </section>
+    </section>
+  );
+}

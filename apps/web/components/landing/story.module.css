@@ -1,0 +1,286 @@
+.layout {
+  padding-block: 2rem 5rem;
+}
+
+.table {
+  container: table / size;
+  position: relative;
+  width: 100%;
+  height: min(112vw, 34rem);
+}
+
+.table > * {
+  position: absolute;
+  overflow: hidden;
+}
+
+.screen,
+.card,
+.register {
+  box-shadow: var(--shadow-sheet);
+}
+
+.sun {
+  position: absolute;
+  right: -12%;
+  bottom: -18%;
+  width: 62%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-brick);
+}
+
+.card {
+  left: 50%;
+  top: 6%;
+  display: flex;
+  flex-direction: column;
+  width: min(64cqw, 60cqh);
+  height: 88%;
+  margin-left: calc(min(64cqw, 60cqh) / -2);
+  padding: 7cqmin 6cqmin 6cqmin;
+  rotate: -2.5deg;
+}
+
+.card small {
+  position: relative;
+  font-size: clamp(0.85rem, 2.6cqmin, 1.15rem);
+  font-weight: 600;
+}
+
+.card b {
+  position: relative;
+  margin-top: 0.12em;
+  font-size: 16.5cqmin;
+  text-transform: uppercase;
+}
+
+.code {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.7rem;
+  margin-top: auto;
+}
+
+.code em {
+  font-style: normal;
+  font-size: 1.25rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+
+.screen {
+  inset: 9% 2% auto;
+  height: 74%;
+}
+
+.screen b {
+  position: relative;
+  display: block;
+  max-width: 5em;
+  padding: 5cqmin 5cqmin 0;
+  font-size: 17cqmin;
+  text-transform: uppercase;
+}
+
+.screen i {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  height: 24%;
+  padding-inline: 5cqmin;
+  font-size: 13cqmin;
+  font-style: normal;
+}
+
+.screen .sun {
+  bottom: 4%;
+}
+
+.table > .notes {
+  inset: 30% 0 auto;
+  height: 60%;
+  overflow: visible;
+}
+
+.notes > [data-note] {
+  position: absolute;
+  left: 50%;
+  top: calc(20% + var(--i) * 3.4%);
+  width: min(66cqw, 92cqh);
+  margin-left: calc(min(66cqw, 92cqh) / -2);
+  rotate: calc((var(--i) - 2) * 1.6deg);
+  filter: drop-shadow(0 8px 10px rgb(12 15 8 / 0.3));
+}
+
+.band {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  display: grid;
+  place-items: center;
+  width: 4.6rem;
+  height: calc(min(66cqw, 92cqh) * 0.443 + 17cqh);
+  margin-left: -2.3rem;
+  font-size: 1.9rem;
+  font-stretch: 78%;
+  font-weight: 800;
+  box-shadow: 0 6px 14px rgb(12 15 8 / 0.35);
+}
+
+.register {
+  left: 50%;
+  top: 26%;
+  width: min(84cqw, 96cqh);
+  height: 74%;
+  margin-left: calc(min(84cqw, 96cqh) / -2);
+  padding: 6cqmin 6.5cqmin;
+  font-size: clamp(0.95rem, 4.1cqmin, 1.7rem);
+}
+
+.register b {
+  font-size: 1.35em;
+}
+
+.register table {
+  width: 100%;
+  margin-top: 0.7em;
+}
+
+.register td {
+  border-top: 1px dashed rgb(35 37 29 / 0.45);
+  padding-block: 0.42em;
+}
+
+.register td + td {
+  text-align: right;
+}
+
+.register tfoot td {
+  border-top: 2px solid var(--color-ink);
+  font-weight: 700;
+}
+
+/* Without the timeline the layers are swapped outright. */
+.table:not([data-still]) .screen,
+.table:not([data-still]) .register,
+.table:not([data-still]) .notes > * {
+  visibility: hidden;
+}
+
+.table[data-still] > :not(.card, .notes),
+.table[data-still] .notes > * {
+  visibility: hidden;
+}
+
+.table[data-still="1"] .card,
+.table[data-still="2"] .card,
+.table[data-still="3"] .card {
+  visibility: hidden;
+}
+
+.table[data-still="1"] .notes > *,
+.table[data-still="2"] .screen,
+.table[data-still="3"] .register {
+  visibility: visible;
+}
+
+.picker {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 1.25rem;
+}
+
+.picker button {
+  min-height: 3rem;
+  border-top: 3px solid rgb(35 37 29 / 0.22);
+  padding: 0.4rem 0.25rem 0;
+  text-align: left;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--color-ink-soft);
+}
+
+.picker button:hover {
+  color: var(--color-ink);
+}
+
+.picker button[aria-pressed="true"] {
+  border-color: var(--color-brick);
+  color: var(--color-ink);
+}
+
+.steps {
+  display: none;
+}
+
+.stepper {
+  min-height: 21rem;
+  margin-top: 1.75rem;
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .table {
+    height: 36rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: clamp(3rem, 7vw, 8rem);
+    padding-block: 1rem 6rem;
+  }
+
+  .pin {
+    position: sticky;
+    top: max(1.5rem, 50svh - 23rem);
+    align-self: start;
+  }
+
+  .table {
+    height: min(38rem, 74svh);
+  }
+
+  .steps {
+    display: block;
+    padding-block: 8svh 14svh;
+  }
+
+  .steps li {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 62svh;
+    opacity: 0.32;
+    transition: opacity 0.35s;
+  }
+
+  .steps li[data-active="true"] {
+    opacity: 1;
+  }
+
+  .steps span {
+    font-size: 5.5rem;
+  }
+
+  .steps h3 {
+    margin-top: 0.9rem;
+    font-size: clamp(2.2rem, 3.2vw, 3.2rem);
+  }
+
+  .steps p {
+    margin-top: 1rem;
+    max-width: 27rem;
+    font-size: 1.3rem;
+    line-height: 1.45;
+  }
+
+  .stepper {
+    display: none;
+  }
+}

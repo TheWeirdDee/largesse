@@ -1,0 +1,232 @@
+.hero {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  padding: 0.25rem clamp(1rem, 3.4vw, 3rem) 1.5rem;
+}
+
+.title {
+  z-index: 2;
+  font-size: clamp(3.5rem, 21.6vw, 11rem);
+  letter-spacing: -0.055em;
+  line-height: 0.82;
+  margin-left: -0.05em;
+  pointer-events: none;
+}
+
+.line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+.line > span {
+  display: block;
+  animation: rise 0.6s var(--ease-paper) both;
+}
+
+.line:nth-child(2) > span {
+  animation-delay: 0.08s;
+}
+
+.words {
+  z-index: 4;
+  padding-top: 1rem;
+}
+
+.support {
+  max-width: 22rem;
+  font-size: clamp(1.25rem, 5.4vw, 1.55rem);
+  font-weight: 640;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
+}
+
+.explain {
+  margin-top: 0.75rem;
+  max-width: 27rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.disc {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  bottom: 10rem;
+  width: 112vw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-brick);
+  translate: -50% 0;
+  animation: open 0.8s var(--ease-paper) both;
+}
+
+/* The picture is 1.532 times taller than wide. On a phone it stands behind the tray. */
+.figure {
+  --wide: 84vw;
+
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 13rem;
+  width: var(--wide);
+  translate: -47% 0;
+  animation: step 0.7s var(--ease-paper) 0.1s both;
+  pointer-events: none;
+}
+
+.figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.rain {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  width: 100%;
+  height: calc(84vw * 1.532 + 15rem);
+  pointer-events: none;
+}
+
+.hand {
+  z-index: 4;
+  margin-top: calc(84vw * 1.532 - 11.5rem);
+}
+
+.stack {
+  width: min(68vw, 19rem);
+  margin-inline: auto;
+  height: 10.5rem;
+}
+
+/* The tray is a slab of paper-dark olive, so its words stay clear of the picture and the notes. */
+.tray {
+  position: relative;
+  margin-inline: -0.25rem;
+  padding: 0.5rem 0.85rem 0.85rem;
+  border-radius: var(--radius-slip);
+  background: var(--color-olive-dark);
+}
+
+.count {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.5rem 0 0.35rem;
+  border-top: 1px solid rgb(230 222 193 / 0.25);
+  padding-top: 0.65rem;
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .disc {
+    width: 44rem;
+  }
+
+  .figure {
+    --wide: 30rem;
+  }
+
+  .rain {
+    height: 62rem;
+  }
+
+  .hand {
+    width: 26rem;
+    margin-inline: auto;
+    margin-top: 32rem;
+  }
+
+  .title {
+    font-size: 20.5vw;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) 22.5rem;
+    grid-template-rows: auto 1fr;
+    column-gap: 2rem;
+    min-height: max(41rem, min(100svh - 4.5rem, 62rem));
+    padding-bottom: 2rem;
+  }
+
+  .title {
+    grid-column: 1 / -1;
+    font-size: min(12.6vw, 27svh, 17.5rem);
+    padding-top: 0.12em;
+  }
+
+  .words {
+    align-self: end;
+    padding-top: 1.25rem;
+  }
+
+  .support {
+    max-width: 25rem;
+    font-size: 1.6rem;
+  }
+
+  .disc {
+    top: 3%;
+    bottom: auto;
+    left: auto;
+    right: clamp(1rem, 7vw, 14rem);
+    width: min(47vw, 100svh);
+    translate: none;
+  }
+
+  .figure {
+    --wide: min(43vw, 74svh, 47rem);
+
+    top: 2.5%;
+    bottom: auto;
+    left: 50%;
+    translate: 0 0;
+  }
+
+  .rain {
+    inset: 0;
+    height: 100%;
+  }
+
+  .hand {
+    align-self: end;
+    margin-top: 0;
+  }
+
+  .stack {
+    width: 18.5rem;
+    height: 10.5rem;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(104%);
+  }
+}
+
+@keyframes open {
+  from {
+    scale: 0.72;
+  }
+}
+
+@keyframes step {
+  from {
+    transform: translateY(3rem);
+    opacity: 0;
+  }
+}
