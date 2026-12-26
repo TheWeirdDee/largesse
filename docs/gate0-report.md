@@ -9,6 +9,10 @@ come from those files unless the text says otherwise.
 **Build path: payment channels with a party contract.** It works on the real network. No fallback
 is needed.
 
+**Since then.** This report is kept as it was written, before the product. The party server and the site
+now run on Railway, so check 10 is settled. Checks 7 and 8 still wait for a real phone. Parties played
+on the deployed product are in `docs/evidence/live/`.
+
 | Check | Result |
 |---|---|
 | 1. Tooling | Pass |
