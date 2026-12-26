@@ -598,8 +598,9 @@ export const copy = {
       testnetText: "Every row is a real run. Failed and refused runs stay in.",
       live: "The deployed site",
       liveText: "Parties run on the live product, start to finish.",
-      local: "Tests on our machines",
-      localText: "These run on every change. They don't touch the network.",
+      local: "Tests",
+      localText:
+        "The code's own tests run on every change. The browser parties and the attempts to cheat run against the live product.",
       performance: "Speed",
       performanceText: "Measured, with the conditions written next to each number.",
       pending: "Not tested yet",
