@@ -12,6 +12,8 @@ import { RollingTotal } from "./rolling-total";
 import styles from "./spray-panel.module.css";
 
 export type SprayStatus = "idle" | "sending" | "landed" | "waiting" | "refused" | "offline";
+/** Why nothing can be sprayed for now. */
+export type Blocked = "paused" | "steadying" | "usedUp";
 
 const lines = {
   idle: { text: copy.notes.hint, icon: null },
@@ -20,6 +22,9 @@ const lines = {
   waiting: { text: copy.guest.spray.waiting, icon: CloudOff },
   refused: { text: copy.guest.spray.refused, icon: TriangleAlert },
   offline: { text: copy.guest.spray.offline, icon: CloudOff },
+  paused: { text: copy.guest.spray.paused, icon: Pause },
+  steadying: { text: copy.guest.spray.steadying, icon: LoaderCircle },
+  usedUp: { text: copy.guest.spray.usedUp, icon: Check },
 } as const;
 
 const affordable = (denomination: Denomination, left: bigint) =>
@@ -51,8 +56,7 @@ export function SprayPanel({
   accepted: bigint;
   pending: bigint;
   status: SprayStatus;
-  /** Why spraying is stopped for now, such as a pause. */
-  blocked?: string | null;
+  blocked?: Blocked | null;
   carried?: boolean;
   /** True when it fills a phone, which may then be held sideways. */
   page?: boolean;
@@ -64,8 +68,8 @@ export function SprayPanel({
   const gone = accepted + pending;
   const left = deposit > gone ? deposit - gone : 0n;
   const denomination = within(wanted, left);
-  const line = lines[status];
-  const Icon = blocked ? Pause : line.icon;
+  const shown = blocked ?? status;
+  const { text, icon: Icon } = lines[shown];
 
   return (
     <div data-page={page || undefined} className={`${styles.panel} ground-olive`}>
@@ -96,9 +100,11 @@ export function SprayPanel({
           onFlick={onFlick}
         />
       </div>
-      <p aria-live="polite" data-status={blocked ? "blocked" : status} className={styles.status}>
-        {Icon ? <Icon aria-hidden="true" /> : null}
-        {blocked ?? line.text}
+      <p aria-live="polite" data-status={shown} className={styles.status}>
+        <span>
+          {Icon ? <Icon aria-hidden="true" /> : null}
+          {text}
+        </span>
       </p>
       <NotePicker
         value={denomination}

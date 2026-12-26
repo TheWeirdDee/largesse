@@ -69,8 +69,8 @@
   line-height: 1.15;
 }
 
-.sums [data-empty="true"] {
-  opacity: 0.55;
+.sums [data-empty="true"] dd {
+  opacity: 0.8;
 }
 
 .hand {
@@ -85,10 +85,9 @@
 }
 
 .status {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45em;
+  display: grid;
+  place-content: center;
+  text-wrap: balance;
   min-height: 2.6rem;
   padding-inline: 1rem;
   text-align: center;
@@ -97,7 +96,9 @@
 }
 
 .status svg {
-  flex: none;
+  display: inline-block;
+  margin-right: 0.45em;
+  vertical-align: -0.22em;
   width: 1.15em;
   height: 1.15em;
   stroke-width: 2.6;
@@ -105,15 +106,18 @@
 
 .status[data-status="sending"],
 .status[data-status="waiting"],
-.status[data-status="blocked"] {
+.status[data-status="paused"],
+.status[data-status="steadying"] {
   color: var(--color-wait-on-olive);
 }
 
-.status[data-status="sending"] svg {
+.status[data-status="sending"] svg,
+.status[data-status="steadying"] svg {
   animation: turn 0.9s linear infinite;
 }
 
-.status[data-status="landed"] {
+.status[data-status="landed"],
+.status[data-status="usedUp"] {
   color: var(--color-good-on-olive);
 }
 

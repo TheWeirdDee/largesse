@@ -332,7 +332,7 @@ export const copy = {
     end: "End the party",
     endTitle: "End the party?",
     endText: (total: string, celebrant: string, guests: number) =>
-      `No more notes after this. ${celebrant} is paid ${total}, and ${plural(guests, "guest gets", "guests get")} back what they didn't spray.`,
+      `No more notes after this. ${total} goes to ${celebrant}, and ${plural(guests, "guest gets", "guests get")} back what they didn't spray.`,
     endEmpty: "Nobody has sprayed yet. Every budget goes back to its guest.",
     cancel: "Keep going",
     settling: (done: number, total: number) =>

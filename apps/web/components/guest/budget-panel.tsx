@@ -8,9 +8,7 @@ import type { Slip } from "@/lib/party/slips";
 import type { Party } from "@/lib/party/types";
 import { useSoleTab } from "@/lib/use-sole-tab";
 import { Button } from "../button";
-import { SprayPanel } from "../spray-panel";
-
-const words = copy.guest.spray;
+import { type Blocked, SprayPanel } from "../spray-panel";
 
 /** Sprays from one real budget. Two tabs would sign over each other, so only one may do it. */
 export function BudgetPanel({
@@ -45,10 +43,10 @@ export function BudgetPanel({
     );
   }
 
-  let blocked: string | null = null;
-  if (party.status === "paused") blocked = words.paused;
-  else if (!flick) blocked = words.steadying;
-  else if (accepted >= deposit) blocked = words.usedUp;
+  let blocked: Blocked | null = null;
+  if (party.status === "paused") blocked = "paused";
+  else if (!flick) blocked = "steadying";
+  else if (accepted >= deposit) blocked = "usedUp";
 
   return (
     <SprayPanel
