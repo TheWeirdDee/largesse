@@ -6,7 +6,7 @@ export function PageShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col">
       <SiteHeader />
-      <main id="content" className="flex-1">
+      <main id="content" className="ground-paper flex-1">
         {children}
       </main>
       <SiteFooter />
@@ -14,12 +14,21 @@ export function PageShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** A centred short message with a way on, for missing parties and lost connections. */
-export function Message({ title, children }: { title: string; children?: ReactNode }) {
+/** A short message with a way on, for missing parties and lost connections. */
+export function Message({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  children?: ReactNode;
+}) {
   return (
-    <div className="shell flex min-h-[55svh] flex-col items-center justify-center gap-6 py-16 text-center">
-      <h1 className="max-w-xl font-display text-3xl leading-tight sm:text-4xl">{title}</h1>
-      {children}
+    <div className="shell flex min-h-[62svh] flex-col items-start justify-center py-16">
+      <h1 className="display max-w-[11em] text-[clamp(2.6rem,8vw,6rem)]">{title}</h1>
+      {hint ? <p className="mt-6 max-w-xl text-lg">{hint}</p> : null}
+      {children ? <div className="mt-8 flex flex-wrap gap-3">{children}</div> : null}
     </div>
   );
 }

@@ -1,0 +1,33 @@
+.drawer {
+  width: min(100%, 34rem);
+  max-width: none;
+  max-height: 88svh;
+  margin: auto auto 0;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.drawer::backdrop {
+  background: rgb(18 22 14 / 0.62);
+}
+
+.drawer[open] {
+  animation: rise 0.28s var(--ease-paper);
+}
+
+.sheet {
+  padding: 1.1rem clamp(1.1rem, 5vw, 2rem) max(1.75rem, env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1024px) {
+  .drawer {
+    margin: auto;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(3rem);
+    opacity: 0;
+  }
+}

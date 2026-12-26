@@ -21,8 +21,8 @@ export function Qr({
       shapeRendering="crispEdges"
       className={className}
     >
-      <rect width={size} height={size} fill="#fbf6e6" />
-      <path d={path} fill="#07231a" />
+      <rect width={size} height={size} fill="#f3efe3" />
+      <path d={path} fill="#1c2217" />
     </svg>
   );
 }

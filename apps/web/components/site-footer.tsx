@@ -1,40 +1,67 @@
 import Link from "next/link";
 import { copy } from "@/content/copy";
-import { Wordmark, WovenTrim } from "./brand";
+import { Wordmark } from "./brand";
 
+const { footer, nav } = copy.site;
+/** Set once the owner publishes the repository. Until then the footer has no source link. */
+const source = process.env.NEXT_PUBLIC_SOURCE_URL;
+
+const sides = [
+  {
+    title: footer.guests,
+    links: [
+      { href: "/#join", label: nav.join },
+      { href: "/recover", label: footer.recover },
+    ],
+  },
+  {
+    title: footer.hosts,
+    links: [
+      { href: "/host", label: nav.host },
+      { href: "/demo", label: nav.demo },
+    ],
+  },
+  {
+    title: footer.notes,
+    links: [
+      { href: "/how", label: nav.how },
+      { href: "/evidence", label: nav.evidence },
+      { href: "/credits", label: footer.credits },
+      ...(source ? [{ href: source, label: "Source code" }] : []),
+    ],
+  },
+];
+
+/** Laid out like the back of a record sleeve. */
 export function SiteFooter() {
-  const link = "inline-block py-2.5 text-mist hover:text-ivory";
   return (
-    <footer className="no-print bg-night text-ivory">
-      <div className="shell flex flex-col gap-6 py-10 sm:flex-row sm:items-center sm:justify-between">
+    <footer className="no-print ground-dark">
+      <div className="shell grid gap-x-10 gap-y-12 pt-14 pb-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:pt-20">
         <div>
-          <Wordmark />
-          <p className="mt-1 text-mist">{copy.site.footer}</p>
+          <Wordmark className="text-[clamp(3.6rem,9vw,7.5rem)] tracking-[-0.055em]" />
+          <p className="mt-5 max-w-xs text-lg">{footer.line}</p>
         </div>
-        <ul className="flex flex-wrap gap-x-7">
-          <li>
-            <Link href="/how" className={link}>
-              {copy.site.nav.how}
-            </Link>
-          </li>
-          <li>
-            <Link href="/evidence" className={link}>
-              {copy.site.nav.evidence}
-            </Link>
-          </li>
-          <li>
-            <Link href="/host" className={link}>
-              {copy.site.nav.host}
-            </Link>
-          </li>
-          <li>
-            <a href="https://github.com/TheWeirdDee/largesse" className={link}>
-              {copy.site.source}
-            </a>
-          </li>
-        </ul>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-9 sm:grid-cols-3 lg:pt-3">
+          {sides.map((side) => (
+            <nav key={side.title} aria-label={side.title}>
+              <h2 className="border-t-2 border-paper/70 pt-2 font-[750]">{side.title}</h2>
+              <ul className="mt-1.5">
+                {side.links.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className="inline-flex min-h-11 items-center decoration-2 underline-offset-4 hover:underline"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
+        <p className="small-print max-w-2xl text-sage-light lg:col-span-2">{footer.network}</p>
       </div>
-      <WovenTrim />
     </footer>
   );
 }

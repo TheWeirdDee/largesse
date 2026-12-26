@@ -2,41 +2,54 @@
 
 @theme {
   --color-*: initial;
-  --color-night: #07231a;
-  --color-forest: #0b3022;
-  --color-leaf: #124433;
-  --color-fern: #2a6b51;
-  --color-mist: #b9d0c0;
-  --color-ivory: #fbf6e6;
-  --color-paper: #edf2e6;
-  --color-sheet: #fbfcf6;
-  --color-rule: #c6d1bc;
-  --color-ink: #12241b;
-  --color-quiet: #4a5f54;
-  --color-gold: #f0b93a;
-  --color-brass: #7d560f;
-  --color-coral: #c5421e;
-  --color-coral-deep: #9d3114;
-  --color-indigo: #31459a;
+  --color-olive: #3d482d;
+  --color-olive-deep: #252c1e;
+  --color-olive-dark: #1c2217;
+  --color-paper: #e6dec1;
+  --color-paper-light: #f3efe3;
+  --color-paper-edge: #cdc3a0;
+  --color-ink: #23251d;
+  --color-ink-soft: #55573f;
+  --color-brick: #a53529;
+  --color-brick-deep: #7c2319;
+  --color-sage: #a5a68b;
+  --color-sage-light: #c9c9b0;
+  --color-muted: #777866;
+  --color-brass: #c7ad73;
 
-  --font-display: "Caprasimo", "Cooper Black", Georgia, serif;
-  --font-sans: "Figtree Variable", "Segoe UI", system-ui, sans-serif;
+  /* Meaning, always next to a word or an icon. */
+  --color-good: #46602c;
+  --color-good-on-olive: #bccf93;
+  --color-wait: #7a5a16;
+  --color-wait-on-olive: #dcc07f;
+  --color-bad: #8d271c;
+  --color-bad-on-olive: #f0a596;
 
-  --radius-note: 0.5rem;
+  --font-sans: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-typed: "Courier Prime", "Courier New", monospace;
+
+  --radius-slip: 0.2rem;
   --breakpoint-xs: 26rem;
+  --breakpoint-3xl: 108rem;
+
+  --shadow-lift: 0 1px 1px rgb(28 34 23 / 0.35), 0 14px 26px -10px rgb(28 34 23 / 0.55);
+  --shadow-sheet: 0 1px 0 rgb(28 34 23 / 0.25), 0 24px 44px -24px rgb(28 34 23 / 0.6);
+
+  --ease-paper: cubic-bezier(0.2, 0.8, 0.25, 1);
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: 5rem;
+    background: var(--color-olive-dark);
   }
 
   body {
-    background: var(--color-paper);
+    background-color: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-variant-numeric: tabular-nums;
+    font-size: 1.0625rem;
     line-height: 1.5;
     min-width: 20rem;
   }
@@ -61,46 +74,110 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-gold);
-    outline-offset: 3px;
-    box-shadow: 0 0 0 3px var(--color-ink);
+    outline: 3px solid var(--color-paper-light);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--color-ink);
+    border-radius: 2px;
   }
 
   ::selection {
-    background: var(--color-gold);
-    color: var(--color-ink);
+    background: var(--color-brick);
+    color: var(--color-paper-light);
   }
 }
 
-/* Strip-woven cloth, laid as a trim. The one brand pattern; used once or twice per screen. */
-@utility woven {
-  background:
-    repeating-linear-gradient(90deg, rgb(7 35 26 / 0.16) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(
-      90deg,
-      #c5421e 0 34px,
-      #f0b93a 34px 38px,
-      #fbf6e6 38px 52px,
-      #f0b93a 52px 56px,
-      #0b3022 56px 86px,
-      #fbf6e6 86px 89px,
-      #31459a 89px 108px,
-      #fbf6e6 108px 111px,
-      #0b3022 111px 130px,
-      #f0b93a 130px 134px
-    );
+/* Printed grounds. The texture is a flat background image, so nothing repaints on scroll. */
+@utility ground-olive {
+  background: var(--color-olive) url("/textures/grain.webp") 0 0 / 300px;
+  color: var(--color-paper);
+}
+
+@utility ground-deep {
+  background: var(--color-olive-deep) url("/textures/grain.webp") 0 0 / 300px;
+  color: var(--color-paper);
+}
+
+@utility ground-dark {
+  background: var(--color-olive-dark) url("/textures/grain.webp") 0 0 / 300px;
+  color: var(--color-paper);
+}
+
+@utility ground-paper {
+  background: var(--color-paper) url("/textures/paper.webp") 0 0 / 460px;
+  color: var(--color-ink);
+}
+
+@utility ground-light {
+  background: var(--color-paper-light) url("/textures/paper.webp") 0 0 / 460px;
+  color: var(--color-ink);
+}
+
+@utility ground-brick {
+  background: var(--color-brick) url("/textures/grain.webp") 0 0 / 300px;
+  color: var(--color-paper-light);
+}
+
+/* Large poster shapes and type only. Never on labels, amounts or addresses. */
+@utility worn {
+  mask: url("/textures/ink.webp") 0 0 / 640px;
+}
+
+/* Type. */
+@utility display {
+  font-stretch: 86%;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  word-spacing: 0.07em;
+  line-height: 0.88;
+}
+
+@utility headline {
+  font-stretch: 92%;
+  font-weight: 760;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+
+@utility poster {
+  font-stretch: 64%;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  word-spacing: 0.06em;
+  line-height: 0.86;
+}
+
+@utility figures {
+  font-stretch: 78%;
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+  line-height: 0.9;
+}
+
+@utility small-print {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+@utility typed {
+  font-family: var(--font-typed);
+  letter-spacing: -0.01em;
 }
 
 @utility shell {
   margin-inline: auto;
   width: 100%;
-  max-width: 78rem;
-  padding-inline: clamp(1rem, 4vw, 2.5rem);
+  max-width: 90rem;
+  padding-inline: clamp(1rem, 3.4vw, 3rem);
 }
 
-@keyframes fill {
-  from {
-    transform: scaleX(0);
+@utility link {
+  text-decoration: underline;
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.2em;
+
+  &:hover {
+    text-decoration-thickness: 0.18em;
   }
 }
 
@@ -116,6 +193,7 @@
 }
 
 @media print {
+  html,
   body {
     background: #fff;
   }
