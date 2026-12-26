@@ -1,0 +1,213 @@
+.frame {
+  min-height: 100svh;
+}
+
+.side {
+  position: relative;
+  min-height: 100svh;
+}
+
+.hall {
+  display: none;
+}
+
+/* Invitation */
+.invitation {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  overflow: hidden;
+  padding: 1rem clamp(1.1rem, 5vw, 2.75rem) max(1.1rem, env(safe-area-inset-bottom));
+}
+
+.sun {
+  position: absolute;
+  z-index: -1;
+  right: -24%;
+  bottom: 4%;
+  width: min(112%, 74svh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-brick);
+}
+
+.names {
+  padding-top: clamp(1.5rem, 6svh, 4rem);
+}
+
+.title {
+  margin-top: 0.12em;
+  font-size: min(calc(88vw / (var(--longest) * 0.46)), 21svh, 10rem);
+  text-transform: uppercase;
+}
+
+.title span {
+  display: block;
+}
+
+.fan {
+  position: relative;
+  flex: 1 1 9rem;
+  min-height: 7rem;
+}
+
+.fan img {
+  position: absolute;
+  left: 50%;
+  bottom: -1.5rem;
+  width: min(72%, 21rem);
+  margin-left: max(-36%, -10.5rem);
+  filter: drop-shadow(0 10px 14px rgb(12 15 8 / 0.4));
+}
+
+.fan img:nth-child(1) {
+  rotate: -17deg;
+  translate: -15% -8%;
+}
+
+.fan img:nth-child(2) {
+  rotate: 13deg;
+  translate: 14% -22%;
+}
+
+.fan img:nth-child(3) {
+  rotate: -3deg;
+  translate: 0 14%;
+}
+
+.join {
+  position: relative;
+  padding-top: 1rem;
+}
+
+/* Budget */
+.amounts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-block: 2px solid var(--color-ink);
+}
+
+.amounts label {
+  display: grid;
+  min-height: 4.25rem;
+  place-items: center;
+  font-size: clamp(1.35rem, 6vw, 1.9rem);
+  font-stretch: 82%;
+  font-weight: 760;
+  letter-spacing: -0.03em;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.amounts label:not(:first-child) {
+  border-left: 1px solid rgb(35 37 29 / 0.3);
+}
+
+.amounts label:hover {
+  background: rgb(35 37 29 / 0.08);
+}
+
+.amounts label:has(:checked) {
+  background: var(--color-olive);
+  color: var(--color-paper-light);
+}
+
+.amounts label:has(:focus-visible) {
+  outline: 3px solid var(--color-brick);
+  outline-offset: 2px;
+}
+
+.hand {
+  position: relative;
+  height: 8.5rem;
+}
+
+.hand > span {
+  position: absolute;
+  left: 50%;
+  bottom: 0.25rem;
+  display: grid;
+  justify-items: center;
+  width: 11.5rem;
+  margin-left: -5.75rem;
+  transform: translate(calc(var(--at) * 2.7rem), calc(var(--at) * var(--at) * 0.32rem))
+    rotate(calc(var(--at) * 8deg));
+  transform-origin: 50% 160%;
+  filter: drop-shadow(0 5px 7px rgb(28 34 23 / 0.35));
+  animation: deal 0.35s var(--ease-paper) backwards;
+}
+
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem);
+  }
+}
+
+/* Spraying */
+.spray {
+  height: 100svh;
+  overflow: hidden;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.5rem;
+}
+
+/* Receipt */
+.farewell {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100svh;
+  overflow: hidden;
+  padding: 2.5rem clamp(1.1rem, 5vw, 2.75rem);
+}
+
+.receipt {
+  position: relative;
+  margin-top: 1.75rem;
+  padding: 1.35rem 1.25rem 1rem;
+  box-shadow: var(--shadow-sheet);
+  rotate: -0.6deg;
+}
+
+@media (min-width: 1024px) {
+  .frame {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(26rem, 34vw, 34rem);
+  }
+
+  .hall {
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 100svh;
+  }
+
+  .title {
+    font-size: min(
+      calc(29vw / (var(--longest) * 0.46)),
+      calc(29rem / (var(--longest) * 0.46)),
+      9rem
+    );
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
+  .fan {
+    display: none;
+  }
+
+  .title {
+    font-size: min(calc(60vw / (var(--longest) * 0.46)), 30svh);
+  }
+}

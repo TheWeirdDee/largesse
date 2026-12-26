@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { GuestApp } from "@/components/party/guest-app";
+import { GuestApp } from "@/components/guest/guest-app";
 import { copy } from "@/content/copy";
 import { cleanCode } from "@/lib/party/codes";
 
