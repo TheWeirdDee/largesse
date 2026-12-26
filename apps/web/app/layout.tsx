@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { preload } from "react-dom";
 import { copy } from "@/content/copy";
 import { fonts } from "./fonts";
 import "./globals.css";
@@ -18,6 +19,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#3d482d", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  // Behind nearly everything, so it shouldn't wait for the scripts.
+  preload("/textures/grain.webp", { as: "image", fetchPriority: "high" });
   return (
     <html lang="en" className={fonts}>
       <body>{children}</body>
