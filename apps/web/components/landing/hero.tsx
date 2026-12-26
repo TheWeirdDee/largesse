@@ -42,7 +42,6 @@ export function Hero() {
         <picture>
           {/* Grain hides the difference on a phone, where the big one would hold up the page. */}
           <source media="(max-width: 767px)" srcSet="/photos/drummer-small.webp" />
-          {/* biome-ignore lint/performance/noImgElement: a cut-out with alpha, already sized */}
           <img
             src={photos.drummer.src}
             width={photos.drummer.width}
