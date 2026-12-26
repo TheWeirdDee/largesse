@@ -1,6 +1,7 @@
 "use client";
 
 import { formatDollars } from "@largesse/core/money";
+import type { WireParty } from "@largesse/core/wire";
 import { ArrowUpRight, Check, LoaderCircle, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { copy } from "@/content/copy";
@@ -18,8 +19,8 @@ import styles from "./register.module.css";
 
 const words = copy.register;
 
-export function Register({ code }: { code: string }) {
-  const { state } = useRoom(code);
+export function Register({ code, first }: { code: string; first: WireParty | null }) {
+  const { state } = useRoom(code, null, first);
   if (state.kind === "loading") return <Message title={copy.site.loading} />;
   if (state.kind === "unreachable") {
     return (

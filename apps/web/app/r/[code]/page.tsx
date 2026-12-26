@@ -1,16 +1,21 @@
-import type { Metadata } from "next";
 import { PageShell } from "@/components/page-shell";
 import { Register } from "@/components/register/register";
 import { copy } from "@/content/copy";
 import { cleanCode } from "@/lib/party/codes";
+import { lookAt, partyMetadata } from "@/lib/party/look";
 
-export const metadata: Metadata = { title: copy.register.pageTitle };
+interface Props {
+  params: Promise<{ code: string }>;
+}
 
-export default async function RegisterPage({ params }: { params: Promise<{ code: string }> }) {
-  const { code } = await params;
+export const generateMetadata = async ({ params }: Props) =>
+  partyMetadata((await params).code, copy.register.pageTitle);
+
+export default async function RegisterPage({ params }: Props) {
+  const code = cleanCode((await params).code);
   return (
     <PageShell>
-      <Register code={cleanCode(code)} />
+      <Register code={code} first={await lookAt(code)} />
     </PageShell>
   );
 }

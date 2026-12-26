@@ -6,7 +6,7 @@ import type {
   NewPartyBody,
 } from "@largesse/core/wire";
 
-const RELAY_URL = process.env.NEXT_PUBLIC_RELAY_URL ?? "http://localhost:8787";
+export const RELAY_URL = process.env.NEXT_PUBLIC_RELAY_URL ?? "http://localhost:8787";
 /** Creating a party waits for a transaction, so this is longer than one ledger by a wide margin. */
 const TIMEOUT_MS = 90_000;
 

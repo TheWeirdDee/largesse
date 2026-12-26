@@ -362,6 +362,8 @@ export const copy = {
     pageTitle: "You're invited",
     invited: (host: string) => `${host} invites you to`,
     celebrating: (celebrant: string) => `Come and spray ${celebrant}`,
+    preview: (host: string, celebrant: string) =>
+      `${host} invites you to spray ${celebrant} from wherever you are. Set a budget, flick your notes, and see your name on the screen in the hall.`,
     join: "Join the party",
     joinHint: "Nothing is charged for joining.",
     status: {

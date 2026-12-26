@@ -1,5 +1,6 @@
 "use client";
 
+import type { WireParty } from "@largesse/core/wire";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { ShowerSource } from "@/components/rain";
 import type { Denomination } from "@/lib/notes";
@@ -7,15 +8,20 @@ import { relay } from "./relay";
 import { Room, type RoomState } from "./room";
 import { type Slip, slips } from "./slips";
 import { Sprayer, type SprayerState } from "./sprayer";
+import { toParty } from "./types";
 import { sprayView } from "./views";
 
 const LOADING: RoomState = { kind: "loading" };
 const never = () => () => {};
 
-/** Joins a party and keeps it current. Pass null while there is no party yet. */
+/**
+ * Joins a party and keeps it current. Pass null while there is no party yet. `first` is what the
+ * page already knew when it was sent, shown until the live connection has the latest.
+ */
 export function useRoom(
   code: string | null,
   hostToken: string | null = null,
+  first: WireParty | null = null,
 ): { room: Room | null; state: RoomState } {
   const [room, setRoom] = useState<Room | null>(null);
 
@@ -43,7 +49,11 @@ export function useRoom(
     room?.getState ?? (() => LOADING),
     () => LOADING,
   );
-  return { room, state };
+  const opening = useMemo<RoomState>(
+    () => (first ? { kind: "ready", party: toParty(first), connected: true } : LOADING),
+    [first],
+  );
+  return { room, state: state.kind === "loading" ? opening : state };
 }
 
 /** An answer normally takes a fraction of a second. After this long the connection is suspect. */

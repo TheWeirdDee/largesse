@@ -1,11 +1,16 @@
-import type { Metadata } from "next";
 import { GuestApp } from "@/components/guest/guest-app";
 import { copy } from "@/content/copy";
 import { cleanCode } from "@/lib/party/codes";
+import { lookAt, partyMetadata } from "@/lib/party/look";
 
-export const metadata: Metadata = { title: copy.guest.pageTitle };
+interface Props {
+  params: Promise<{ code: string }>;
+}
 
-export default async function GuestPage({ params }: { params: Promise<{ code: string }> }) {
-  const { code } = await params;
-  return <GuestApp code={cleanCode(code)} />;
+export const generateMetadata = async ({ params }: Props) =>
+  partyMetadata((await params).code, copy.guest.pageTitle);
+
+export default async function GuestPage({ params }: Props) {
+  const code = cleanCode((await params).code);
+  return <GuestApp code={code} first={await lookAt(code)} />;
 }

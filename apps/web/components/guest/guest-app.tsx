@@ -1,5 +1,6 @@
 "use client";
 
+import type { WireParty } from "@largesse/core/wire";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { copy } from "@/content/copy";
 import type { Person } from "@/lib/party/funding";
@@ -21,8 +22,8 @@ import { SprayScreen } from "./spray-screen";
 type Step = "invitation" | "identity" | "budget";
 
 /** Everything a guest sees at one party: the invitation, their budget, the spraying, the thanks. */
-export function GuestApp({ code }: { code: string }) {
-  const { room, state } = useRoom(code);
+export function GuestApp({ code, first }: { code: string; first: WireParty | null }) {
+  const { room, state } = useRoom(code, null, first);
   if (state.kind === "ready") {
     return <Guest room={room} party={state.party} connected={state.connected} />;
   }
