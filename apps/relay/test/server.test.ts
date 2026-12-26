@@ -3,6 +3,7 @@ import type { ClientMessage, ServerMessage } from "@largesse/core/wire";
 import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { WebSocket } from "ws";
+import { COSTLY_AT_ONCE } from "../src/http.js";
 import { startRelay } from "../src/server.js";
 import { CHANNEL_WASM, FakeChain, PASSPHRASE, TOKEN } from "./fake-chain.js";
 import { CELEBRANT, Phone, temporaryDatabase } from "./setup.js";
@@ -236,10 +237,10 @@ describe("bad requests", () => {
   it("limits how much of our money one address can spend", async () => {
     const server = await relay();
     const statuses: number[] = [];
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < COSTLY_AT_ONCE + 2; i++) {
       statuses.push((await server.post("/demo", { token: String(i).padStart(64, "0") })).status);
     }
-    expect(statuses.filter((status) => status === 201)).toHaveLength(12);
+    expect(statuses.filter((status) => status === 201)).toHaveLength(COSTLY_AT_ONCE);
     expect(statuses.at(-1)).toBe(429);
   });
 });

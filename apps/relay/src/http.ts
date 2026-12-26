@@ -30,6 +30,9 @@ const STATUS: Record<ApiError, 400 | 403 | 404 | 409 | 429 | 502 | 503> = {
   busy: 503,
 };
 
+/** Enough for twenty guests setting up new wallets together. Daily totals are capped as well. */
+export const COSTLY_AT_ONCE = 48;
+
 export interface Services {
   store: Store;
   chain: Chain;
@@ -55,10 +58,11 @@ export function createHttp({
   allowedOrigins,
 }: Services) {
   const app = new Hono();
-  const reads = new Limiter(120, 4);
-  const writes = new Limiter(40, 0.5);
+  // A whole hall can share one connection, so these leave room for a roomful of guests.
+  const reads = new Limiter(240, 8);
+  const writes = new Limiter(120, 2);
   /** Each of these puts at least one transaction on the network at our expense. */
-  const costly = new Limiter(12, 1 / 120);
+  const costly = new Limiter(COSTLY_AT_ONCE, 1 / 30);
 
   app.use(cors({ origin: allowedOrigins, allowHeaders: ["authorization", "content-type"] }));
   app.use(
