@@ -45,7 +45,7 @@ export function readConfig(env: Environment): Config {
     return value;
   };
   return {
-    port: Number(env.PORT ?? env.RELAY_PORT ?? 8080),
+    port: Number(env.PORT ?? env.RELAY_PORT ?? 8787),
     databasePath: need("RELAY_DATABASE_PATH"),
     allowedOrigins: list("RELAY_ALLOWED_ORIGINS"),
     passphrase: need("STELLAR_NETWORK_PASSPHRASE"),
