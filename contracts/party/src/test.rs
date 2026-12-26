@@ -372,7 +372,7 @@ impl Impostor {
     pub fn close(env: Env, _amount: i128, _sig: BytesN<64>) {
         let token = TokenClient::new(&env, &Self::token(env.clone()));
         let party = Self::to(env.clone());
-        token.transfer(&party, &env.current_contract_address(), &token.balance(&party));
+        token.transfer(&party, env.current_contract_address(), &token.balance(&party));
     }
 }
 
