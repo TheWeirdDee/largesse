@@ -36,8 +36,8 @@ async function throughFactory(path: string, token: string) {
   const factoryId = String(factory.returnValue);
   const terms = {
     token,
-    funder,
-    commitmentKey: Keypair.random(),
+    funder: funder.publicKey(),
+    commitmentKey: Keypair.random().rawPublicKey(),
     to: cliKey("recipient").publicKey(),
     deposit: dollars(1n),
     waitLedgers: WAIT_LEDGERS,
@@ -59,10 +59,8 @@ await check("g04-channel", async () => {
   const funder = cliKey("funder1");
   const wasm = artifact("channel");
   const upload = await uploadWasm(cliKey("deployer"), wasm);
-  const { channel, opened } = await openChannel({
+  const { channel, opened } = await openChannel(funder, Keypair.random(), {
     token,
-    funder,
-    commitmentKey: Keypair.random(),
     to: cliKey("recipient").publicKey(),
     deposit: dollars(20n),
     waitLedgers: WAIT_LEDGERS,

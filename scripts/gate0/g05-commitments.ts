@@ -21,10 +21,8 @@ await check("g05-commitments", async () => {
     read(funder.publicKey(), token, "balance", [sc.address(address)]);
   const open = async () => {
     const key = Keypair.random();
-    const { channel } = await openChannel({
+    const { channel } = await openChannel(funder, key, {
       token,
-      funder,
-      commitmentKey: key,
       to: recipient.publicKey(),
       deposit: dollars(20n),
       waitLedgers: 100,

@@ -56,10 +56,8 @@ await check(WORST_CASE ? "g06-batch-limit" : "g06-batch", async () => {
     const party = String(created.returnValue);
     const channels = await inGroups(guests.slice(0, size), OPEN_AT_ONCE, async (funder, i) => {
       const key = Keypair.random();
-      const { channel, opened } = await openChannel({
+      const { channel, opened } = await openChannel(funder, key, {
         token,
-        funder,
-        commitmentKey: key,
         to: party,
         deposit: DEPOSIT,
         waitLedgers: 100,
