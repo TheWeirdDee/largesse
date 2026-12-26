@@ -109,13 +109,17 @@ const xbull: Wallet = {
   },
 };
 
-/** The wallets this browser can use. Loading them here keeps a later tap from having to wait. */
-export async function availableWallets(): Promise<Wallet[]> {
-  const [api] = await Promise.all([
-    import("@stellar/freighter-api"),
-    import("@albedo-link/intent"),
-    import("@creit.tech/xbull-wallet-connect"),
-  ]);
+/** These work in any browser. */
+export const popupWallets: Wallet[] = [albedo, xbull];
+
+/** Loads the wallets' own code early, so a tap never has to wait for it. */
+export async function warmUp(): Promise<void> {
+  await Promise.all([import("@albedo-link/intent"), import("@creit.tech/xbull-wallet-connect")]);
+}
+
+/** Freighter, if its extension answers. A browser without it takes two seconds to say so. */
+export async function findFreighter(): Promise<Wallet | null> {
+  const api = await import("@stellar/freighter-api");
   const { isConnected } = await api.isConnected();
-  return isConnected ? [freighter, albedo, xbull] : [albedo, xbull];
+  return isConnected ? freighter : null;
 }

@@ -14,9 +14,11 @@ export function useWallets(wanted: boolean) {
     let gone = false;
     // The Stellar code is fetched now too, so a tap on a wallet never waits for a download.
     Promise.all([import("../stellar/wallets"), import("../stellar/budgets")]).then(
-      async ([{ availableWallets }]) => {
-        const found = await availableWallets();
-        if (!gone) setWallets(found);
+      async ([{ popupWallets, warmUp, findFreighter }]) => {
+        if (gone) return;
+        setWallets(popupWallets);
+        const [freighter] = await Promise.all([findFreighter(), warmUp()]);
+        if (!gone && freighter) setWallets([freighter, ...popupWallets]);
       },
     );
     return () => {
