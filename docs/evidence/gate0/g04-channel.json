@@ -1,0 +1,35 @@
+{
+  "id": "g04-channel",
+  "startedAt": "2026-12-26T08:18:50.313Z",
+  "pass": true,
+  "channelWasmHash": "34c91b5730d88aba93ec8acf7a61447c1c42a717f44111a3bd06a4b71b0eeee7",
+  "uploadHash": "7bd59aa73718e135e590adf249f6862c2fcdea49eff980a6203919bcab6121b0",
+  "uploadMs": 4444,
+  "channel": "CDB7NOYAWTLT54KBHY7VGHU4LVW46R2XCGQFGZLL6PCN3EEQLPA2TZAH",
+  "openHash": "6abdaad0ebecc9060d1234e835f1ab525cbdc5d5aeb54a6f507b567a7a85706c",
+  "openMs": 4322,
+  "openFee": "150238",
+  "openResources": {
+    "instructions": 1264074,
+    "readBytes": 260,
+    "writeBytes": 776,
+    "readOnlyEntries": 3,
+    "readWriteEntries": 3,
+    "transactionBytes": 1640,
+    "resourceFee": "175924"
+  },
+  "deposited": "20.0000000",
+  "balance": "20.0000000",
+  "factory": {
+    "factory": "CAYYQO7XF57PWWRMYGWU4463N6QUPFGTKB7JHNGWYNSA3GKYO6AU4Y7M",
+    "channel": "CAXVRDTQ7SUV3XIJ5NOK5ABHNSXC7FCA23SFGWM6DFXN6F2VRCQMYSBN",
+    "openHash": "9b4a37527f85432c313c97e79e1b31c276d909c619122dca6c8d60016c57d590",
+    "openMs": 4365
+  },
+  "ledgers": {
+    "sample": 199,
+    "averageSeconds": 5,
+    "p95Seconds": 5,
+    "partyWaitLedgers": 8640
+  }
+}
