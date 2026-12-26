@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { HallScreen } from "@/components/party/hall-screen";
+import { HallScreen } from "@/components/hall/hall-screen";
 import { copy } from "@/content/copy";
 import { cleanCode } from "@/lib/party/codes";
 
