@@ -1,0 +1,62 @@
+import type {
+  AccountReply,
+  ApiError,
+  BudgetReply,
+  JoinBody,
+  NewPartyBody,
+} from "@largesse/core/wire";
+
+const RELAY_URL = process.env.NEXT_PUBLIC_RELAY_URL ?? "http://localhost:8787";
+/** Creating a party waits for a transaction, so this is longer than one ledger by a wide margin. */
+const TIMEOUT_MS = 90_000;
+
+/** The party server said no, or couldn't be reached at all. */
+export class RelayError extends Error {
+  override readonly name = "RelayError";
+  constructor(readonly reason: ApiError | "unreachable") {
+    super(reason);
+  }
+}
+
+async function call<T>(path: string, body?: object, token?: string): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(RELAY_URL + path, {
+      method: body ? "POST" : "GET",
+      headers: {
+        ...(body ? { "content-type": "application/json" } : {}),
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch {
+    throw new RelayError("unreachable");
+  }
+  const reply = await response.json().catch(() => null);
+  if (!response.ok) throw new RelayError(reply?.error ?? "unreachable");
+  return reply;
+}
+
+export type HostAction = "pause" | "resume" | "end" | "retry";
+
+export const relay = {
+  createParty: (party: NewPartyBody) => call<{ code: string }>("/parties", party),
+  startDemo: (token: string) => call<{ code: string }>("/demo", { token }),
+  fundDemoGuest: (code: string, commitmentKey: string) =>
+    call<BudgetReply>(`/parties/${code}/demo-budget`, { commitmentKey }),
+  join: (code: string, guest: JoinBody) => call<{ id: string }>(`/parties/${code}/guests`, guest),
+  act: (code: string, token: string, action: HostAction) =>
+    call(`/parties/${code}`, { do: action }, token),
+  setHidden: (code: string, token: string, guest: string, hidden: boolean) =>
+    call(`/parties/${code}/guests/${guest}`, { hidden }, token),
+  account: (address: string) => call<AccountReply>(`/accounts/${address}`),
+  setUpWallet: (address: string) => call<AccountReply>(`/accounts/${address}/dollars`, {}),
+  liveUrl: (code: string) => `${RELAY_URL.replace(/^http/, "ws")}/parties/${code}/live`,
+};
+
+/** 32 random bytes in hex. Whoever holds a party's token is its host. */
+export const newToken = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");

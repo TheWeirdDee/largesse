@@ -1,0 +1,165 @@
+import { dollars } from "@largesse/core/money";
+import type { ClientMessage, ServerMessage } from "@largesse/core/wire";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Denomination } from "@/lib/notes";
+import { Sprayer, type Unsent } from "./sprayer";
+
+const usd = (amount: number) => String(dollars(BigInt(amount)));
+
+/** The relay's rule for accepting totals, reached over a line that can be cut or lose replies. */
+function setup(deposit = 100) {
+  const line = { up: true, deaf: false, refuse: null as string | null };
+  const server = { accepted: 0n, heard: [] as string[] };
+  let saved: { accepted: bigint; unsent: Unsent[] } = { accepted: 0n, unsent: [] };
+  const replies: ServerMessage[] = [];
+
+  const receive = ({ channel, note, total }: Extract<ClientMessage, { t: "spray" }>) => {
+    server.heard.push(total);
+    const accepted = String(server.accepted);
+    if (line.refuse) {
+      const reason = line.refuse as "slow";
+      line.refuse = null;
+      return replies.push({ t: "refused", channel, total, reason, accepted });
+    }
+    if (BigInt(total) > server.accepted) {
+      if (BigInt(total) !== server.accepted + dollars(BigInt(note))) {
+        return replies.push({ t: "refused", channel, total, reason: "base", accepted });
+      }
+      server.accepted = BigInt(total);
+    }
+    return line.deaf ? 0 : replies.push({ t: "ack", channel, total });
+  };
+
+  const make = (accepted = 0n, unsent: Unsent[] = []) =>
+    new Sprayer({
+      channel: "C",
+      deposit: dollars(BigInt(deposit)),
+      accepted,
+      unsent,
+      sign: (total) => `signed ${total}`,
+      send: (message) => {
+        if (!line.up) return false;
+        if (message.t === "spray") receive(message);
+        return true;
+      },
+      save: (at, notes) => {
+        saved = { accepted: at, unsent: structuredClone(notes) };
+      },
+    });
+  const phone = make();
+  const deliver = (to = phone) => {
+    while (replies.length > 0) {
+      const next = replies.shift();
+      if (next) to.hear(next);
+    }
+  };
+  const flick = (...notes: Denomination[]) => notes.map((note) => phone.flick(note));
+  return { line, server, phone, deliver, flick, make, saved: () => saved };
+}
+
+beforeEach(() => void vi.useFakeTimers());
+afterEach(() => void vi.useRealTimers());
+
+describe("spraying", () => {
+  it("counts a note as sprayed only once it is accepted", () => {
+    const { phone, flick, deliver } = setup();
+    flick(5, 20);
+    expect(phone.getState()).toEqual({ accepted: 0n, pending: dollars(25n), status: "sending" });
+    deliver();
+    expect(phone.getState()).toEqual({ accepted: dollars(25n), pending: 0n, status: "landed" });
+  });
+
+  it("won't promise more than the budget, counting notes on their way", () => {
+    const { flick } = setup(26);
+    expect(flick(20, 5, 5, 1)).toEqual([true, true, false, true]);
+  });
+
+  it("keeps notes thrown offline and sends them in order afterwards", () => {
+    const { line, phone, server, flick, deliver } = setup();
+    line.up = false;
+    flick(5, 1, 20);
+    expect(phone.getState()).toMatchObject({ pending: dollars(26n), status: "waiting" });
+    line.up = true;
+    phone.resume(0n);
+    deliver();
+    expect(server.heard).toEqual([usd(5), usd(6), usd(26)]);
+    expect(phone.getState()).toMatchObject({ accepted: dollars(26n), pending: 0n });
+  });
+
+  it("doesn't pay twice when only the replies were lost", () => {
+    const { line, phone, server, flick, deliver } = setup();
+    line.deaf = true;
+    flick(5, 20);
+    phone.offline();
+    line.deaf = false;
+    phone.resume(server.accepted);
+    deliver();
+    expect(server.accepted).toBe(dollars(25n));
+    expect(phone.getState()).toMatchObject({ accepted: dollars(25n), pending: 0n });
+  });
+
+  it("carries on after a refresh with notes still waiting", () => {
+    const { line, server, flick, deliver, make, saved } = setup();
+    flick(5);
+    line.up = false;
+    flick(20);
+    line.up = true;
+    const { accepted, unsent } = saved();
+    const reopened = make(accepted, unsent);
+    reopened.resume(server.accepted);
+    deliver(reopened);
+    expect(server.accepted).toBe(dollars(25n));
+  });
+});
+
+describe("when the server disagrees", () => {
+  it("signs waiting notes again on top of the server's total", () => {
+    const { line, phone, server, flick, deliver } = setup();
+    line.up = false;
+    flick(5, 20);
+    // Another device of the same guest got a note in first.
+    server.accepted = dollars(1n);
+    line.up = true;
+    phone.resume(server.accepted);
+    deliver();
+    expect(server.heard).toEqual([usd(6), usd(26)]);
+  });
+
+  it("slows down and still lands every note when told to", () => {
+    const { line, phone, server, flick, deliver } = setup();
+    line.refuse = "slow";
+    flick(5, 1, 20);
+    deliver();
+    expect(server.accepted).toBe(0n);
+    vi.runAllTimers();
+    deliver();
+    expect(server.accepted).toBe(dollars(26n));
+    expect(phone.getState()).toMatchObject({ pending: 0n, status: "landed" });
+  });
+
+  it("gives refused notes back instead of counting them", () => {
+    const { line, phone, flick, deliver } = setup();
+    flick(5);
+    deliver();
+    line.refuse = "paused";
+    flick(20, 20);
+    deliver();
+    expect(phone.getState()).toEqual({ accepted: dollars(5n), pending: 0n, status: "refused" });
+    vi.runAllTimers();
+    expect(phone.getState().pending).toBe(0n);
+  });
+
+  it("drops waiting notes the budget no longer covers", () => {
+    const { line, phone, server, flick, deliver } = setup(25);
+    line.up = false;
+    flick(5, 20);
+    server.accepted = dollars(5n);
+    line.up = true;
+    phone.resume(server.accepted);
+    server.accepted = dollars(20n);
+    phone.resume(server.accepted);
+    deliver();
+    expect(server.accepted <= dollars(25n)).toBe(true);
+    expect(phone.getState().pending).toBe(0n);
+  });
+});

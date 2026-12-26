@@ -1,16 +1,22 @@
-/** Public facts about the network and the dollar the party is paid in. No secrets belong here. */
-export const HORIZON_URL = "https://horizon-testnet.stellar.org";
-
-export const DOLLAR = {
-  code: "USD",
-  issuer: "GCA7CXWIOXBTZLEWWJ7BRSUHAFRNQL4KEBGOWHV7KAW3QZQX74A3F7HI",
+/**
+ * Public facts about the network and the dollar the parties use. They are part of the app, so a
+ * guest can take a budget back even when the party server can't be reached.
+ */
+export const NETWORK = {
+  passphrase: "Test SDF Network ; September 2015",
+  rpcUrl: "https://soroban-testnet.stellar.org",
+  token: "CA2OJKDEXUDJJYH7NM6I2VLMSDVWROYTBBEG5RDE66CAAKVXVURIURUQ",
+  assetCode: "USD",
+  assetIssuer: "GCA7CXWIOXBTZLEWWJ7BRSUHAFRNQL4KEBGOWHV7KAW3QZQX74A3F7HI",
+  channelWasm: "34c91b5730d88aba93ec8acf7a61447c1c42a717f44111a3bd06a4b71b0eeee7",
+  testCelebrant: "GCSSDRJTPSLYXWY4PYMNKMPBO3JOZPB6PGYMUJXOQ7CA42X3E66MUW4K",
 } as const;
 
-export const explorerTransaction = (hash: string) =>
-  `https://stellar.expert/explorer/testnet/tx/${hash}`;
+const EXPLORER = "https://stellar.expert/explorer/testnet";
 
-export const explorerContract = (id: string) =>
-  `https://stellar.expert/explorer/testnet/contract/${id}`;
+export const explorerTransaction = (hash: string) => `${EXPLORER}/tx/${hash}`;
+export const explorerContract = (id: string) => `${EXPLORER}/contract/${id}`;
+export const explorerAccount = (id: string) => `${EXPLORER}/account/${id}`;
 
 export const shorten = (value: string, keep = 6) =>
   value.length <= keep * 2 ? value : `${value.slice(0, keep)}…${value.slice(-keep)}`;

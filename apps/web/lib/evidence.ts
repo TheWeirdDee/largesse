@@ -1,5 +1,6 @@
 import evidence from "../../../docs/evidence.json";
 
+/** One recorded run against testnet, kept whether or not it worked. */
 export interface Run {
   id: string;
   date: string;
@@ -13,7 +14,38 @@ export interface Run {
   transactions: { label: string; hash: string }[];
 }
 
+/** One party played from start to finish on the deployed product. */
+export interface LiveRun {
+  id: string;
+  date: string;
+  what: string;
+  guests: number;
+  notes: number;
+  total: string;
+  settleMs: number;
+  result: string;
+  transactions: string[];
+}
+
+export interface Suite {
+  name: string;
+  tests: number;
+  what: string;
+}
+
+export interface Measurement {
+  what: string;
+  value: string;
+  conditions: string;
+}
+
 export const runs: Run[] = evidence.runs;
+export const live: LiveRun[] = evidence.live;
+export const suites: Suite[] = evidence.suites;
+export const speed: Measurement[] = evidence.speed;
+export const pending: string[] = evidence.pending;
+
+export const runById = (id: string): Run | null => runs.find((run) => run.id === id) ?? null;
 
 export const seconds = (ms: number) => (ms / 1000).toFixed(1);
 
