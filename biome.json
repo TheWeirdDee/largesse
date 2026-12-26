@@ -6,7 +6,14 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!contracts", "!docs/evidence", "!**/*.md", "!**/*.svg"]
+    "includes": [
+      "**",
+      "!contracts",
+      "!docs/evidence",
+      "!docs/evidence.json",
+      "!**/*.md",
+      "!**/*.svg"
+    ]
   },
   "formatter": {
     "indentStyle": "space",
