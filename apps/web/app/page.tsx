@@ -1,3 +1,5 @@
+import { copy } from "@/content/copy";
+
 export default function LandingPage() {
-  return <main>Largesse</main>;
+  return <h1>{copy.landing.line}</h1>;
 }
