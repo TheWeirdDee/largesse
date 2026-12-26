@@ -51,6 +51,8 @@ export function BudgetStep({
   onReady: (slip: Slip) => void;
 }) {
   const funding = useFunding(party, person, onReady);
+  /** Kept here, so a declined wallet comes back to the amount the guest chose. */
+  const [choice, setChoice] = useState<Choice>({ picked: 50, typed: "" });
   const { busy, problem, unfinished } = funding;
   const stage = busy === "sign" || busy === "confirm" || busy === "verify" ? busy : null;
 
@@ -63,7 +65,11 @@ export function BudgetStep({
       ) : (
         <>
           <p className="mt-4 text-lg">{words.explain}</p>
-          {party.demo ? <DemoBudget funding={funding} /> : <OwnBudget funding={funding} />}
+          {party.demo ? (
+            <DemoBudget funding={funding} />
+          ) : (
+            <OwnBudget funding={funding} choice={choice} onChoose={setChoice} />
+          )}
         </>
       )}
       {problem && !stage ? <Problem text={words[problem]} /> : null}
@@ -83,9 +89,21 @@ function DemoBudget({ funding }: { funding: Funding }) {
   );
 }
 
-function OwnBudget({ funding }: { funding: Funding }) {
-  const [picked, setPicked] = useState<number | null>(50);
-  const [typed, setTyped] = useState("");
+interface Choice {
+  /** Null while the guest types an amount of their own. */
+  picked: number | null;
+  typed: string;
+}
+
+function OwnBudget({
+  funding,
+  choice: { picked, typed },
+  onChoose,
+}: {
+  funding: Funding;
+  choice: Choice;
+  onChoose: (choice: Choice) => void;
+}) {
   const [asked, setAsked] = useState(false);
   const amount = picked ?? (/^\d{1,4}$/.test(typed) ? Number(typed) : 0);
   const valid = amount >= 1 && amount <= LARGEST;
@@ -107,7 +125,7 @@ function OwnBudget({ funding }: { funding: Funding }) {
                 name={id}
                 className="sr-only"
                 checked={picked === value}
-                onChange={() => setPicked(value)}
+                onChange={() => onChoose({ picked: value, typed })}
               />
               {value === null ? words.other : `$${value}`}
             </label>
@@ -127,7 +145,9 @@ function OwnBudget({ funding }: { funding: Funding }) {
                 value={typed}
                 maxLength={4}
                 aria-invalid={asked && !valid}
-                onChange={(event) => setTyped(event.target.value.replace(/\D/g, ""))}
+                onChange={(event) =>
+                  onChoose({ picked, typed: event.target.value.replace(/\D/g, "") })
+                }
                 className="min-h-14 w-full bg-transparent pl-1 focus-visible:shadow-none focus-visible:outline-none"
               />
             </div>
