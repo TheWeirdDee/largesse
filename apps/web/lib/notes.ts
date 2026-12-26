@@ -3,14 +3,27 @@ export const denominations = [1, 5, 20, 100] as const;
 export type Denomination = (typeof denominations)[number];
 
 export interface NoteArt {
+  /** For the page and big screens. */
   src: string;
+  /** For lists, stacks and phones. */
+  small: string;
   width: number;
   height: number;
 }
 
+const paper = (name: string): NoteArt => ({
+  src: `/notes/${name}.webp`,
+  small: `/notes/${name}-small.webp`,
+  width: 960,
+  height: 425,
+});
+
 export const noteArt: Record<Denomination, NoteArt> = {
-  1: { src: "/notes/1.svg", width: 160, height: 160 },
-  5: { src: "/notes/5.svg", width: 320, height: 148 },
-  20: { src: "/notes/20.svg", width: 320, height: 148 },
-  100: { src: "/notes/100.svg", width: 320, height: 148 },
+  1: { src: "/notes/1.webp", small: "/notes/1-small.webp", width: 420, height: 420 },
+  5: paper("5"),
+  20: paper("20"),
+  100: paper("100"),
 };
+
+/** Width of the art next to a note of width 1. The coin is smaller, as a coin is. */
+export const relativeWidth = (denomination: Denomination) => (denomination === 1 ? 0.52 : 1);

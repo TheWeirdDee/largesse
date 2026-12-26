@@ -1,36 +1,29 @@
 import { type Denomination, noteArt } from "@/lib/notes";
 
-/** A coin or note as a picture. Give it a name when nothing beside it says the amount. */
+/** The picture alone. Whatever holds it says the amount in words. */
 export function Note({
   denomination,
-  alt = "",
-  className,
+  large = false,
+  eager = false,
+  className = "",
 }: {
   denomination: Denomination;
-  alt?: string;
+  large?: boolean;
+  /** For the notes in the hand, which must be there before they are asked for. */
+  eager?: boolean;
   className?: string;
 }) {
   const art = noteArt[denomination];
   return (
-    // biome-ignore lint/performance/noImgElement: these are small static SVGs, nothing to optimise
+    // biome-ignore lint/performance/noImgElement: small, already sized artwork
     <img
-      src={art.src}
+      src={large ? art.src : art.small}
       width={art.width}
       height={art.height}
-      alt={alt}
+      alt=""
+      loading={eager ? "eager" : "lazy"}
       draggable={false}
-      className={className}
+      className={`h-auto select-none ${className}`}
     />
-  );
-}
-
-/** Three notes thrown on a table, for decoration. */
-export function NoteFan({ className = "" }: { className?: string }) {
-  return (
-    <div aria-hidden="true" className={`relative h-48 w-72 shrink-0 xs:w-80 lg:w-96 ${className}`}>
-      <Note denomination={100} className="absolute top-2 right-2 w-3/5 rotate-12" />
-      <Note denomination={5} className="absolute top-14 left-0 w-3/5 -rotate-12" />
-      <Note denomination={20} className="absolute top-20 right-0 w-3/5 rotate-3" />
-    </div>
   );
 }
