@@ -6,7 +6,8 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "demo": "tsx live-party.ts https://relay-production-e4fe647a.up.railway.app https://web-production-d32b1011.up.railway.app",
-    "evidence": "tsx evidence.ts"
+    "evidence": "tsx evidence.ts",
+    "count-tests": "tsx count-tests.ts"
   },
   "dependencies": {
     "@largesse/core": "workspace:*",
@@ -14,7 +15,7 @@
   },
   "devDependencies": {
     "@types/node": "24.10.1",
-    "@types/ws": "^8.18.2",
+    "@types/ws": "8.18.2",
     "esbuild": "0.28.2",
     "tsx": "4.23.16",
     "typescript": "7.1.2",
