@@ -1,0 +1,22 @@
+{
+  "id": "g02-funds",
+  "startedAt": "2026-12-26T08:17:32.102Z",
+  "pass": true,
+  "accounts": [
+    {
+      "name": "deployer",
+      "address": "GDB4E5HOPWMUJGVDGX7J7Y4VSK6MWAUE2HB2XHH6XN5M5XK3C2ZGLSOT",
+      "xlm": "10000.0000000"
+    },
+    {
+      "name": "funder1",
+      "address": "GC754BW6HJXOMKVJKUEXJB6HETSVHJUZNRNVWFKMRL7N242DVVTCF5C2",
+      "xlm": "10000.0000000"
+    },
+    {
+      "name": "recipient",
+      "address": "GCSSDRJTPSLYXWY4PYMNKMPBO3JOZPB6PGYMUJXOQ7CA42X3E66MUW4K",
+      "xlm": "10000.0000000"
+    }
+  ]
+}
