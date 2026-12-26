@@ -1,0 +1,145 @@
+import { dollars, hexToBytes } from "@largesse/core";
+import type { AccountReply, BudgetReply } from "@largesse/core/wire";
+import type { Chain, Deployed } from "./chain.js";
+import { messageOf, Refused } from "./errors.js";
+import { log } from "./log.js";
+import { type Parties, sha256 } from "./parties.js";
+import type { Store } from "./store.js";
+
+const DAY = 24 * 60 * 60 * 1000;
+export const DEMO_BUDGET = dollars(200n);
+const WALLET_DOLLARS = dollars(250n);
+
+const SPARES = 4;
+/** The network archives an unused contract after about a week. */
+const SPARE_LIFE = 5 * DAY;
+const DEMOS_PER_DAY = 500;
+const GUESTS_PER_DEMO = 12;
+const GRANTS_PER_DAY = 300;
+const GRANTS_PER_WALLET = 2;
+
+const DETAILS = {
+  name: "Bisi turns 60",
+  celebrantName: "Bisi",
+  hostName: "Kemi",
+  date: null,
+};
+
+/**
+ * Parties anyone can try without a wallet. They go through the same contracts, checks and
+ * settlement as every other party. The only difference is that our accounts put up the dollars.
+ */
+export class Demo {
+  #stocking = false;
+
+  constructor(
+    private readonly store: Store,
+    private readonly chain: Chain,
+    private readonly parties: Parties,
+    private readonly celebrant: string,
+  ) {}
+
+  /** Keeps a few party contracts deployed ahead of time, so a visitor doesn't wait for one. */
+  async stock() {
+    if (this.#stocking) return;
+    this.#stocking = true;
+    try {
+      while (this.store.countSpares(Date.now() - SPARE_LIFE) < SPARES) {
+        const { contract, hash } = await this.#deploy();
+        this.store.addSpare(contract, hash);
+      }
+    } catch (error) {
+      log("couldn't stock demo parties", { error: messageOf(error) });
+    } finally {
+      this.#stocking = false;
+    }
+  }
+
+  async start(token: string): Promise<string> {
+    if (this.store.partiesSince(true, Date.now() - DAY) >= DEMOS_PER_DAY) throw new Refused("busy");
+    const deployed = this.#spare() ?? (await this.#deployNow());
+    void this.stock();
+    return this.parties.add(
+      { ...DETAILS, celebrant: this.celebrant },
+      sha256(token),
+      deployed,
+      true,
+    );
+  }
+
+  /** Opens a budget for a key made in the visitor's browser. Repeating it finds the same one. */
+  async fund(code: string, commitmentKey: string): Promise<BudgetReply> {
+    const party = this.store.party(code);
+    if (!party) throw new Refused("missing");
+    if (!party.demo) throw new Refused("budget");
+    if (party.status !== "open" && party.status !== "paused") throw new Refused("closed");
+    if (this.store.guests(code).length >= GUESTS_PER_DEMO) throw new Refused("full");
+    const salt = hexToBytes(sha256(`budget:${party.contract}:${commitmentKey}`));
+    try {
+      const { contract, hash } = await this.chain.openDemoBudget(
+        party.contract,
+        commitmentKey,
+        salt,
+        DEMO_BUDGET,
+      );
+      return { channel: contract, deposit: String(DEMO_BUDGET), hash };
+    } catch (error) {
+      log("couldn't open a demo budget", { code, error: messageOf(error) });
+      throw new Refused("network");
+    }
+  }
+
+  /**
+   * Gets a visitor's own wallet ready. Creating the account and paying in are ours to do, and
+   * adding the dollar in between takes the owner's signature.
+   */
+  async setUpWallet(address: string): Promise<AccountReply> {
+    try {
+      let holder = await this.chain.holder(address);
+      const short = holder.dollars === null || holder.dollars < WALLET_DOLLARS;
+      if (holder.exists && holder.dollars === null) return reply(holder);
+      if (!short) return reply(holder);
+      const since = Date.now() - DAY;
+      if (
+        this.store.countGrants(since) >= GRANTS_PER_DAY ||
+        this.store.countGrants(0, address) >= GRANTS_PER_WALLET
+      ) {
+        throw new Refused("busy");
+      }
+      this.store.addGrant(address);
+      if (holder.exists) await this.chain.giveDollars(address, WALLET_DOLLARS);
+      else await this.chain.createAccount(address);
+      holder = holder.exists
+        ? { exists: true, dollars: (holder.dollars ?? 0n) + WALLET_DOLLARS }
+        : { exists: true, dollars: null };
+      return reply(holder);
+    } catch (error) {
+      if (error instanceof Refused) throw error;
+      log("couldn't set up a wallet", { error: messageOf(error) });
+      throw new Refused("network");
+    }
+  }
+
+  #spare(): Deployed | null {
+    const spare = this.store.takeSpare();
+    return spare && { contract: spare.contract, hash: spare.hash };
+  }
+
+  async #deployNow(): Promise<Deployed> {
+    try {
+      return await this.#deploy();
+    } catch (error) {
+      log("couldn't deploy a demo party", { error: messageOf(error) });
+      throw new Refused("network");
+    }
+  }
+
+  #deploy(): Promise<Deployed> {
+    return this.chain.createParty(this.celebrant, crypto.getRandomValues(new Uint8Array(32)));
+  }
+}
+
+const reply = (holder: { exists: boolean; dollars: bigint | null }): AccountReply => ({
+  exists: holder.exists,
+  dollars: holder.dollars === null ? null : String(holder.dollars),
+});
