@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T21:01:42.095Z",
+  "at": "2026-12-26T21:50:03.964Z",
   "suites": [
     {
       "name": "Party contract",
@@ -60,13 +60,13 @@
     },
     {
       "what": "The front page shows",
-      "value": "2.4 s",
-      "conditions": "A 2019 laptop slowed to half speed, on a 1.6 Mbps connection with a 150 ms delay. The biggest part was there after 5.2 s. 1172 KB in all, 262 KB of it code."
+      "value": "2.9 s",
+      "conditions": "A 2019 laptop slowed to half speed, on a 1.6 Mbps connection with a 150 ms delay. The biggest part was there after 4.6 s. 1172 KB in all, 262 KB of it code."
     },
     {
       "what": "The guest page shows",
-      "value": "2.0 s",
-      "conditions": "A 2019 laptop slowed to half speed, on a 1.6 Mbps connection with a 150 ms delay. The biggest part was there after 3.3 s. 654 KB in all, 204 KB of it code."
+      "value": "1.9 s",
+      "conditions": "A 2019 laptop slowed to half speed, on a 1.6 Mbps connection with a 150 ms delay. The biggest part was there after 3.6 s. 655 KB in all, 204 KB of it code."
     }
   ]
 }

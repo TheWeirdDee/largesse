@@ -262,19 +262,6 @@
   ],
   "live": [
     {
-      "id": "demo-2",
-      "date": "2026-12-26T12:25:27.346Z",
-      "what": "The two-guest demo, on the deployed server, from the first budget to the payout.",
-      "guests": 2,
-      "notes": 19,
-      "total": "1270000000",
-      "settleMs": 5614,
-      "result": "pass",
-      "transactions": [
-        "da05d7b7914bd19ad6548693caae401b227cabc5395a26a4e747f9d866736514"
-      ]
-    },
-    {
       "id": "wallets-20",
       "date": "2026-12-26T12:29:37.175Z",
       "what": "Twenty guests with wallets of their own spray at the same time. Two settlement transactions pay the celebrant.",
@@ -300,9 +287,22 @@
       "transactions": [
         "f70e2fb2bae7b705ae26e6b497768ce739e1be5b06a68d0f7c8dae27d1dbae15"
       ]
+    },
+    {
+      "id": "demo-2",
+      "date": "2026-12-26T21:41:31.412Z",
+      "what": "The two-guest demo, on the deployed server, from the first budget to the payout.",
+      "guests": 2,
+      "notes": 19,
+      "total": "1270000000",
+      "settleMs": 5886,
+      "result": "pass",
+      "transactions": [
+        "075ed8daf967cf9248f8b336898a3e55ffe074a4929d88ba2e0cf3df63668718"
+      ]
     }
   ],
-  "at": "2026-12-26T21:01:42.095Z",
+  "at": "2026-12-26T21:50:03.964Z",
   "suites": [
     {
       "name": "Party contract",
@@ -363,13 +363,13 @@
     },
     {
       "what": "The front page shows",
-      "value": "2.4 s",
-      "conditions": "A 2019 laptop slowed to half speed, on a 1.6 Mbps connection with a 150 ms delay. The biggest part was there after 5.2 s. 1172 KB in all, 262 KB of it code."
+      "value": "2.9 s",
+      "conditions": "A 2019 laptop slowed to half speed, on a 1.6 Mbps connection with a 150 ms delay. The biggest part was there after 4.6 s. 1172 KB in all, 262 KB of it code."
     },
     {
       "what": "The guest page shows",
-      "value": "2.0 s",
-      "conditions": "A 2019 laptop slowed to half speed, on a 1.6 Mbps connection with a 150 ms delay. The biggest part was there after 3.3 s. 654 KB in all, 204 KB of it code."
+      "value": "1.9 s",
+      "conditions": "A 2019 laptop slowed to half speed, on a 1.6 Mbps connection with a 150 ms delay. The biggest part was there after 3.6 s. 655 KB in all, 204 KB of it code."
     }
   ],
   "pending": [

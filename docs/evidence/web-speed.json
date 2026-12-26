@@ -1,35 +1,35 @@
 {
-  "at": "2026-12-26T20:29:37.707Z",
+  "at": "2026-12-26T21:23:10.314Z",
   "site": "https://web-production-d32b1011.up.railway.app",
   "pages": [
     {
       "path": "/",
-      "firstPaint": 2436,
-      "largestPaint": 5184,
-      "layoutShift": 0.024,
+      "firstPaint": 2864,
+      "largestPaint": 4596,
+      "layoutShift": 0,
       "scriptKB": 262,
       "totalKB": 1172
     },
     {
       "path": "/p",
-      "firstPaint": 1980,
-      "largestPaint": 3268,
+      "firstPaint": 1860,
+      "largestPaint": 3612,
       "layoutShift": 0,
       "scriptKB": 204,
-      "totalKB": 654
+      "totalKB": 655
     },
     {
       "path": "/demo",
-      "firstPaint": 1764,
-      "largestPaint": 1812,
-      "layoutShift": 0.001,
+      "firstPaint": 1824,
+      "largestPaint": 1824,
+      "layoutShift": 0,
       "scriptKB": 207,
       "totalKB": 483
     },
     {
       "path": "/how",
-      "firstPaint": 1940,
-      "largestPaint": 2132,
+      "firstPaint": 2124,
+      "largestPaint": 2276,
       "layoutShift": 0,
       "scriptKB": 178,
       "totalKB": 508
@@ -40,6 +40,6 @@
     "width": 1920,
     "height": 1080,
     "perSecond": 60,
-    "slowestFrameMs": 16.9
+    "slowestFrameMs": 16.8
   }
 }

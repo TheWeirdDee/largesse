@@ -73,7 +73,7 @@ Scripts write these to [`docs/evidence`](docs/evidence), and [/evidence](https:/
 
 | Run | Result | Transactions |
 |---|---|---|
-| Demo party on the live server, 2 guests, 19 notes | $127 paid, settled in 5.6 s | [da05d7b7](https://stellar.expert/explorer/testnet/tx/da05d7b7914bd19ad6548693caae401b227cabc5395a26a4e747f9d866736514) |
+| Demo party on the live server, 2 guests, 19 notes | $127 paid, settled in 5.9 s | [075ed8da](https://stellar.expert/explorer/testnet/tx/075ed8daf967cf9248f8b336898a3e55ffe074a4929d88ba2e0cf3df63668718) |
 | 20 guests with wallets of their own, spraying together, 172 notes | $1,174 paid in two transactions, 7.7 s | [cf4e9aa6](https://stellar.expert/explorer/testnet/tx/cf4e9aa692214319f1f6b292d7d7b670fd20444a4a0eb7b1554fa3b9ab68c2ab), [74bc4300](https://stellar.expert/explorer/testnet/tx/74bc43003c0600f6b948e193ad614a300663e8fd3efa46128f4b555c3d915a78) |
 | The server is restarted in the middle of a party | No total lost, $249 paid | [f70e2fb2](https://stellar.expert/explorer/testnet/tx/f70e2fb2bae7b705ae26e6b497768ce739e1be5b06a68d0f7c8dae27d1dbae15) |
 | 13 channels in one settlement | Closed, every refund right | [9111ee3f](https://stellar.expert/explorer/testnet/tx/9111ee3fd58aeacaddda515c97a95af2f6c07e61c6d39c3a22e94532aeadfcba) |
@@ -89,7 +89,7 @@ Scripts write these to [`docs/evidence`](docs/evidence), and [/evidence](https:/
 | A note is accepted | 176 ms median, 305 ms for the slowest 5 in 100 | 172 notes from 20 guests at once, from one laptop to a server in Amsterdam |
 | A party settles | 7.7 s | 20 guests, two transactions, from ending the party to the last confirmed payment |
 | The hall screen | 60 frames per second | 12 guests spraying together at 1920 by 1080 |
-| The guest page appears | 2.0 s | Processor at half speed, 1.6 Mbps, 150 ms delay |
+| The guest page appears | 1.9 s | Processor at half speed, 1.6 Mbps, 150 ms delay |
 
 Real phones on mobile data haven't been measured yet.
 

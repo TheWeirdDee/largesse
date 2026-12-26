@@ -1,10 +1,10 @@
 {
   "id": "demo-2",
-  "at": "2026-12-26T12:25:27.346Z",
+  "at": "2026-12-26T21:41:31.412Z",
   "what": "The two-guest demo, on the deployed server, from the first budget to the payout.",
   "relay": "https://relay-production-e4fe647a.up.railway.app",
   "pass": true,
-  "code": "P6A63N",
+  "code": "7KXBCR",
   "status": "settled",
   "ownWallets": false,
   "sprayedTogether": false,
@@ -13,28 +13,28 @@
   "notes": 19,
   "sprayed": "1270000000",
   "paid": "1270000000",
-  "contract": "CASIGUDXK4BDCDDGFGPSBHESFRHLIGZ75FTSOJJCL76Z3LN7EPOMNMTS",
+  "contract": "CAKKB2XSIMW6CQZWJVG6JR3JIDUJIQOT222CWXVYEH4A6QRZEPFPYOBQ",
   "transactions": [
-    "da05d7b7914bd19ad6548693caae401b227cabc5395a26a4e747f9d866736514"
+    "075ed8daf967cf9248f8b336898a3e55ffe074a4929d88ba2e0cf3df63668718"
   ],
   "budgetTransactions": [
-    "a1657a4ec1d08d6adf3f83c0d484f1b18e0ff764f13ca1a1404d4a9d586c1ba5",
-    "164ae6672cf651d28eb1a1321f167989352bfe704f3c670d084403ff2fee48ac"
+    "7e3e6969c2b3dc227872d1e5332e8333da15b7136900150b2d28d76b6c6b696c",
+    "038d9feb2ba1b3c871396fcd7f0bae29b5da8295b1d76b268d923f98b7fe64cc"
   ],
   "milliseconds": {
-    "start": 540,
+    "start": 483,
     "join": [
-      4618,
-      9892
+      2914,
+      7473
     ],
     "accepted": {
-      "median": 167.72710000000006,
-      "p95": 275.46110000000044
+      "median": 159.9912000000004,
+      "p95": 178.0658999999996
     },
     "hall": {
-      "median": 168.14649999999892,
-      "p95": 275.559699999998
+      "median": 155.72249999999985,
+      "p95": 167.7554999999993
     },
-    "settle": 5614
+    "settle": 5886
   }
 }
