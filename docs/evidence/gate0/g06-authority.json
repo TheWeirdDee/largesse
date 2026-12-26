@@ -1,0 +1,41 @@
+{
+  "id": "g06-authority",
+  "startedAt": "2026-12-26T08:25:46.784Z",
+  "pass": true,
+  "party": "CDHPAN4D4ISZPP5II6KCIJXHKVXH7ADESODQFGTRCBCVWSYMLDEZCSCT",
+  "guestClosesWithOldCommitment": {
+    "refused": true,
+    "hash": "832dab5a6d67afb0f0fe227bd8e1295dc4869591676325ff0e42e749aeeda3cb",
+    "error": "{\"tx_failed\":[{\"op_inner\":{\"invoke_host_function\":\"trapped\"}}]}"
+  },
+  "strangerSettlesOldCommitment": {
+    "hash": "b517a95e31229680959f0b1be71b06a15016e5ba8ad5cc0e4302bd327e2b270a",
+    "celebrantGained": "1.0000000",
+    "leftInChannel": "19.0000000"
+  },
+  "settlerClosesWithBadItems": {
+    "hash": "6375ba5d4defe99f0430c7219e0927991f8de1eb09d22ee9625df2f69bfdfb3b",
+    "skipped": [
+      {
+        "channel": "CB6HA57U2BPUPNR4ZCIY52IHK3VLC3OSQ56MM34Z75XBBIBA2TKQCWXW",
+        "data": {
+          "reason": 4
+        }
+      },
+      {
+        "channel": "CA2OJKDEXUDJJYH7NM6I2VLMSDVWROYTBBEG5RDE66CAAKVXVURIURUQ",
+        "data": {
+          "reason": 1
+        }
+      }
+    ],
+    "celebrantGained": "15.0000000",
+    "guestRefund": "5.0000000",
+    "untouchedChannel": "20.0000000"
+  },
+  "closesAgain": {
+    "hash": "7cbb9a1d5825333121abe19ef4686d8815e1e960a4f91c141d870d02c4270a65",
+    "celebrantGained": "15.0000000",
+    "zeroSprayRefund": "20.0000000"
+  }
+}
