@@ -344,7 +344,7 @@ async function save(
   for (const [i, target] of widths.entries()) {
     await sharp(whole)
       .resize(target, Math.round((target * height) / width), { kernel: "lanczos3" })
-      .webp({ quality: 84, alphaQuality: 90, effort: 6 })
+      .webp({ quality: 66, alphaQuality: 60, effort: 6 })
       .toFile(
         new URL(`${name}${i === 0 ? "" : "-small"}.webp`, folder).pathname.replace(
           /^\/(\w:)/,

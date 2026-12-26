@@ -7,6 +7,7 @@ export interface NoteArt {
   src: string;
   /** For lists, stacks and phones. */
   small: string;
+  smallWidth: number;
   width: number;
   height: number;
 }
@@ -14,12 +15,19 @@ export interface NoteArt {
 const paper = (name: string): NoteArt => ({
   src: `/notes/${name}.webp`,
   small: `/notes/${name}-small.webp`,
+  smallWidth: 480,
   width: 960,
   height: 425,
 });
 
 export const noteArt: Record<Denomination, NoteArt> = {
-  1: { src: "/notes/1.webp", small: "/notes/1-small.webp", width: 420, height: 420 },
+  1: {
+    src: "/notes/1.webp",
+    small: "/notes/1-small.webp",
+    smallWidth: 240,
+    width: 420,
+    height: 420,
+  },
   5: paper("5"),
   20: paper("20"),
   100: paper("100"),
