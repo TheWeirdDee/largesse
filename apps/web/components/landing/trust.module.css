@@ -44,7 +44,7 @@
 }
 
 .ends p[data-nothing="true"] {
-  opacity: 0.45;
+  opacity: 0.75;
 }
 
 .name {

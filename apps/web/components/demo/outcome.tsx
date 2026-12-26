@@ -36,10 +36,10 @@ export function Outcome({ party, onAgain }: { party: Party; onAgain: () => void 
   }
   return (
     <div className="ground-paper flex h-full flex-col justify-center overflow-y-auto p-6">
-      <h2 role="status" className="headline text-4xl">
+      <h2 className="headline text-4xl">
         {status === "settled" ? words.settledTitle : copy.console.status.partial}
       </h2>
-      <p className="mt-3 text-lg">
+      <p role="status" className="mt-3 text-lg">
         {status === "settled"
           ? words.settled(formatDollars(settlement?.paid ?? 0n), settlement?.hashes.length ?? 0)
           : copy.console.partial(guests.length - done)}

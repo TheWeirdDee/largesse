@@ -273,14 +273,10 @@ function Review({
   disabled: boolean;
   children: ReactNode;
 }) {
-  const row = "border-t border-ink/35 py-4";
+  const row = "relative border-t border-ink/35 py-4 pr-24";
+  const change = "absolute top-3 right-0";
   const edit = (step: number, what: string) => (
-    <Button
-      tone="bare"
-      className="-mr-4 self-start"
-      disabled={disabled}
-      onClick={() => onEdit(step)}
-    >
+    <Button tone="bare" className="-mr-4" disabled={disabled} onClick={() => onEdit(step)}>
       {words.edit}
       <span className="sr-only">{what}</span>
     </Button>
@@ -289,24 +285,20 @@ function Review({
     <>
       <Title>{words.review.title}</Title>
       <dl className="mt-7">
-        <div className={`${row} flex justify-between gap-4`}>
-          <div className="min-w-0">
-            <dt className="font-[620]">{words.party.name}</dt>
-            <dd className="headline text-3xl [overflow-wrap:anywhere]">{draft.name}</dd>
-            <dd className="mt-1.5">
-              {copy.register.host(draft.hostName)}
-              {draft.date ? `, ${longDate(draft.date)}` : ""}
-            </dd>
-          </div>
-          {edit(1, words.party.name)}
+        <div className={row}>
+          <dt className="font-[620]">{words.party.name}</dt>
+          <dd className="headline text-3xl [overflow-wrap:anywhere]">{draft.name}</dd>
+          <dd className="mt-1.5">
+            {copy.register.host(draft.hostName)}
+            {draft.date ? `, ${longDate(draft.date)}` : ""}
+          </dd>
+          <dd className={change}>{edit(1, words.party.name)}</dd>
         </div>
-        <div className={`${row} flex justify-between gap-4 border-b`}>
-          <div className="min-w-0">
-            <dt className="font-[620]">{words.review.paidTo}</dt>
-            <dd className="headline text-3xl [overflow-wrap:anywhere]">{draft.celebrantName}</dd>
-            <dd className="typed mt-1.5 break-all">{draft.address}</dd>
-          </div>
-          {edit(2, words.review.paidTo)}
+        <div className={`${row} border-b`}>
+          <dt className="font-[620]">{words.review.paidTo}</dt>
+          <dd className="headline text-3xl [overflow-wrap:anywhere]">{draft.celebrantName}</dd>
+          <dd className="typed mt-1.5 break-all">{draft.address}</dd>
+          <dd className={change}>{edit(2, words.review.paidTo)}</dd>
         </div>
       </dl>
       <p className="mt-5 text-lg font-[650]">{words.celebrant.fixed}</p>

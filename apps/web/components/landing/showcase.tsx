@@ -69,7 +69,7 @@ export function Showcase() {
             accepted={play.sprayed}
             pending={0n}
             status={play.count > 0 && left > 0n ? "landed" : "idle"}
-            blocked={left === 0n ? copy.guest.spray.usedUp : null}
+            blocked={left === 0n ? "usedUp" : null}
             carried
             onFlick={play.flick}
           />
