@@ -93,6 +93,13 @@ async function openParty(origin: string): Promise<string> {
   return code;
 }
 
+/** A browser that has just started spends seconds finding this computer's own fonts. */
+test.beforeAll(async ({ browser }) => {
+  const page = await browser.newPage();
+  await page.goto("/credits");
+  await page.close();
+});
+
 for (const path of PAGES) {
   test(`${path} on a slow phone`, async ({ browser, baseURL }) => {
     const address = path === "/p" ? `/p/${await openParty(baseURL ?? "")}` : path;
