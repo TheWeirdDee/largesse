@@ -1,0 +1,33 @@
+# Private planning files
+internal/
+PRD-largesse.md
+start-largesse.txt
+
+# Assistant files
+CLAUDE.md
+AGENTS.md
+.claude/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+.next/
+.vercel/
+target/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Test output
+test-results/
+playwright-report/
+coverage/
+
+# Local data
+*.db
+*.db-shm
+*.db-wal
