@@ -19,6 +19,7 @@ const OPENING: Denomination[] = [20, 5, 100, 1, 5, 20, 5, 100];
 /** Any note can always be picked: this is play, so there is no budget. */
 const PLENTY = 10n ** 12n;
 
+const SMALL = "/photos/drummer-small.webp";
 const area = (width: number): RainArea =>
   width >= 1024 ? { left: 0.54, right: 1, floor: 0.99 } : { left: 0, right: 1, floor: 0.985 };
 
@@ -37,11 +38,20 @@ export function Hero() {
 
   return (
     <section className={`${styles.hero} ground-olive`}>
+      {/* The biggest thing on the page, so it's asked for before the styles that place it. */}
+      <link rel="preload" as="image" href={SMALL} media="(max-width: 767px)" fetchPriority="high" />
+      <link
+        rel="preload"
+        as="image"
+        href={photos.drummer.src}
+        media="(min-width: 768px)"
+        fetchPriority="high"
+      />
       <div aria-hidden="true" className={`${styles.disc} worn`} />
       <div className={styles.figure}>
         <picture>
           {/* Grain hides the difference on a phone, where the big one would hold up the page. */}
-          <source media="(max-width: 767px)" srcSet="/photos/drummer-small.webp" />
+          <source media="(max-width: 767px)" srcSet={SMALL} />
           <img
             src={photos.drummer.src}
             width={photos.drummer.width}
