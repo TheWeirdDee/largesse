@@ -61,6 +61,8 @@ class PreviewRoom implements PartyRoom {
       this.refresh();
       if (event.data.type === "spray") this.announce(event.data.spray);
     };
+    // Storage can reach this tab after the message does, so its own event has the last word.
+    window.addEventListener("storage", this.onStorage);
     window.addEventListener("online", this.refresh);
     window.addEventListener("offline", this.refresh);
     this.refresh();
@@ -145,6 +147,7 @@ class PreviewRoom implements PartyRoom {
 
   leave(): void {
     this.wire.close();
+    window.removeEventListener("storage", this.onStorage);
     window.removeEventListener("online", this.refresh);
     window.removeEventListener("offline", this.refresh);
   }
@@ -187,6 +190,10 @@ class PreviewRoom implements PartyRoom {
     this.refresh();
     this.tell({ type: "changed" });
   }
+
+  private readonly onStorage = (event: StorageEvent) => {
+    if (event.key === partyKey(this.code)) this.refresh();
+  };
 
   private readonly refresh = () => {
     const party = read(this.code);
