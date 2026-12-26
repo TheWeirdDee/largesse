@@ -38,9 +38,9 @@ export function Invitation({ party, onJoin }: { party: Party; onJoin: () => void
         {party.date ? <p className="mt-1 text-lg">{longDate(party.date)}</p> : null}
       </div>
       <div aria-hidden="true" className={styles.fan}>
-        <Note denomination={20} large />
-        <Note denomination={5} large />
-        <Note denomination={100} large />
+        <Note denomination={20} large first />
+        <Note denomination={5} large first />
+        <Note denomination={100} large first />
       </div>
       <div className={styles.join}>
         <Button tone="cream" className="w-full text-xl" onClick={onJoin}>

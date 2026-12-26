@@ -202,12 +202,38 @@
   }
 }
 
+/* A phone held sideways: the names on the left, the notes and the way in on the right. */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
-  .fan {
-    display: none;
+  .invitation {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1.3fr) minmax(0, 1fr);
+    column-gap: 2rem;
+  }
+
+  .invitation > :nth-child(2) {
+    grid-column: 1 / -1;
+  }
+
+  .names {
+    grid-area: 2 / 1 / -1 / 2;
+    align-self: center;
+    padding-top: 0;
   }
 
   .title {
-    font-size: min(calc(60vw / (var(--longest) * 0.46)), 30svh);
+    font-size: min(calc(42vw / (var(--longest) * 0.46)), 26svh);
+  }
+
+  .fan {
+    grid-area: 2 / 2;
+  }
+
+  .join {
+    grid-area: 3 / 2;
+  }
+
+  .sun {
+    right: -8%;
+    width: 100svh;
   }
 }
