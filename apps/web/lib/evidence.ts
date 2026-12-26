@@ -49,6 +49,12 @@ export const runById = (id: string): Run | null => runs.find((run) => run.id ===
 
 export const seconds = (ms: number) => (ms / 1000).toFixed(1);
 
+/** The party on the deployed product with the most guests. */
+export const biggestParty = (): LiveRun | null =>
+  live
+    .filter(({ result }) => result === "pass")
+    .reduce<LiveRun | null>((best, run) => (run.guests > (best?.guests ?? 0) ? run : best), null);
+
 /** The biggest recorded settlement that went through, for the front page. */
 export function biggestBatch(): { guests: number; seconds: string; hash: string } | null {
   let best: Run | null = null;

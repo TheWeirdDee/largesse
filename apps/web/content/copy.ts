@@ -185,10 +185,11 @@ export const copy = {
       title: "Checked on the network",
       text: "These are recorded runs on Stellar testnet. Open any of them and read the transaction yourself.",
       rows: {
+        party: (guests: number) => `A party of ${guests}, all spraying at once`,
+        partyNote: (total: string, transactions: number) =>
+          `${total} paid to the celebrant ${inTransactions(transactions)}.`,
         batch: (guests: number) => `${guests} guest budgets settled in one transaction`,
         batchNote: "The most we tested. Real parties use 12 at a time, to leave room.",
-        open: "A budget opened and funded",
-        openNote: "From signing to confirmed.",
         recover: "A budget taken back without us",
         recoverNote: "No server involved, after the waiting period.",
         refused: "A forged note, refused by the contract",

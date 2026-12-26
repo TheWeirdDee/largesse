@@ -1,27 +1,28 @@
+import { formatDollars } from "@largesse/core/money";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { copy } from "@/content/copy";
-import { biggestBatch, runById, seconds } from "@/lib/evidence";
+import { biggestBatch, biggestParty, runById, seconds } from "@/lib/evidence";
 import { explorerTransaction, shorten } from "@/lib/network";
 
 const { proof } = copy.landing;
 
 /** A few recorded transactions, typed up like a ledger. Every figure comes from the evidence file. */
 export function Proof() {
-  const batch = biggestBatch();
-  const [open, recovery, bad] = [runById("open"), runById("recovery"), runById("bad-items")];
+  const [party, batch] = [biggestParty(), biggestBatch()];
+  const [recovery, bad] = [runById("recovery"), runById("bad-items")];
   const rows = [
+    party && {
+      what: proof.rows.party(party.guests),
+      note: proof.rows.partyNote(formatDollars(BigInt(party.total)), party.transactions.length),
+      took: seconds(party.settleMs),
+      hash: party.transactions[0],
+    },
     batch && {
       what: proof.rows.batch(batch.guests),
       note: proof.rows.batchNote,
       took: batch.seconds,
       hash: batch.hash,
-    },
-    open && {
-      what: proof.rows.open,
-      note: proof.rows.openNote,
-      took: open.openMs === null ? null : seconds(open.openMs),
-      hash: open.transactions[0]?.hash,
     },
     recovery && {
       what: proof.rows.recover,
