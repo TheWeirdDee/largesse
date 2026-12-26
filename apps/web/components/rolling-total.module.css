@@ -1,0 +1,25 @@
+.total {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.row {
+  display: flex;
+  line-height: 1.1;
+}
+
+.window {
+  display: block;
+  height: 1.1em;
+  overflow: hidden;
+}
+
+.reel {
+  display: block;
+  transition: translate 0.35s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+.reel > span {
+  display: block;
+  height: 1.1em;
+}

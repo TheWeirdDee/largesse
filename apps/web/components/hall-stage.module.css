@@ -1,0 +1,222 @@
+.stage {
+  container: hall / size;
+  isolation: isolate;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 35% 0%, #14503a 0%, #0b3022 46%, #07231a 100%);
+  color: var(--color-ivory);
+}
+
+.trim {
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(5px, 1.4cqh, 16px);
+  z-index: 1;
+}
+
+.rain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.frame {
+  --edge: clamp(0.75rem, 2.6cqw, 3.5rem);
+  /* Keep in step with rainArea in hall-stage.tsx. */
+  --strip: max(56px, min(17cqh, 20cqw));
+
+  position: relative;
+  display: grid;
+  height: 100%;
+  grid-template: auto minmax(0, 1fr) var(--strip) / minmax(0, 1fr);
+  grid-template-areas: "head" "middle" "strip";
+}
+
+.head {
+  grid-area: head;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--edge) + clamp(4px, 1.4cqh, 16px)) var(--edge) 0;
+}
+
+.title {
+  min-width: 0;
+}
+
+.party {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, min(3.1cqw, 6cqh), 4rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  /* An outline keeps the name readable when notes fall behind it. */
+  paint-order: stroke;
+  -webkit-text-stroke: 0.16em var(--color-night);
+}
+
+.notice {
+  margin-top: 0.35em;
+  color: var(--color-gold);
+  font-size: clamp(0.875rem, min(1.7cqw, 3.2cqh), 2rem);
+  font-weight: 600;
+}
+
+.total {
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, min(17cqw, 12cqh), 6rem);
+  paint-order: stroke;
+  -webkit-text-stroke: 0.08em var(--color-night);
+}
+
+.middle {
+  grid-area: middle;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 0 var(--edge);
+}
+
+.side {
+  display: none;
+}
+
+.top {
+  display: grid;
+  gap: 0.15em;
+  font-size: clamp(0.8rem, min(1.75cqw, 3.3cqh), 2.25rem);
+}
+
+.top li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.28em 0;
+  border-top: 1px solid rgb(185 208 192 / 0.28);
+  line-height: 1.3;
+}
+
+.top li:first-child {
+  color: var(--color-gold);
+  font-weight: 700;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.strip {
+  grid-area: strip;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 0 var(--strip-end, var(--edge)) 0 var(--edge);
+  background: var(--color-ivory);
+  color: var(--color-ink);
+  font-size: clamp(1.15rem, min(4.4cqw, 9cqh), 6rem);
+  z-index: 1;
+}
+
+.last {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em;
+  font-family: var(--font-display);
+  line-height: 1.1;
+  animation: called 0.35s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+.who {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.3em;
+}
+
+/* The place gives way before the name does. */
+.place {
+  min-width: 0;
+  flex-shrink: 99;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-quiet);
+  font-family: var(--font-sans);
+  font-size: 0.52em;
+  font-weight: 600;
+}
+
+.amount {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.note {
+  width: auto;
+  height: 1.15em;
+}
+
+.quiet {
+  color: var(--color-quiet);
+  font-size: 0.7em;
+  font-weight: 600;
+}
+
+.corner {
+  position: absolute;
+  right: clamp(0.5rem, 1.6cqw, 2rem);
+  bottom: calc(max(56px, min(17cqh, 20cqw)) + clamp(0.5rem, 1.6cqh, 1.5rem));
+  z-index: 2;
+}
+
+@keyframes called {
+  from {
+    opacity: 0;
+    transform: translateY(35%);
+  }
+}
+
+@container hall (min-width: 560px) {
+  .frame {
+    grid-template: auto minmax(0, 1fr) var(--strip) / 70cqw minmax(0, 1fr);
+    grid-template-areas: "head head" "middle side" "strip strip";
+  }
+
+  .head {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 2rem;
+  }
+
+  .title {
+    max-width: 52cqw;
+  }
+
+  .total {
+    font-size: clamp(2.5rem, min(8.4cqw, 17cqh), 12rem);
+    line-height: 1;
+  }
+
+  .frame[data-open="true"] .middle {
+    grid-column: 1 / -1;
+  }
+
+  .side {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 0;
+    padding: 1cqh var(--edge) 2.4cqh 0;
+  }
+}
