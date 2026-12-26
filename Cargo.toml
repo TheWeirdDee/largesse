@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["contracts/channel"]
+members = ["contracts/channel", "contracts/party"]
 
 # Used by the vendored channel, matching upstream.
 [workspace.dependencies]
