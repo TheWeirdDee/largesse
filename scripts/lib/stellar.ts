@@ -6,6 +6,7 @@ import {
   hash,
   Keypair,
   Networks,
+  NotFoundError,
   nativeToScVal,
   Operation,
   rpc,
@@ -27,6 +28,16 @@ export const horizon = new Horizon.Server(HORIZON_URL);
 const INCLUSION_FEE = "100000";
 const TIMEOUT_SECONDS = 60;
 const POLL_MS = 500;
+
+/** Returns null when the account doesn't exist yet. Any other failure is still an error. */
+export async function findAccount(address: string) {
+  try {
+    return await horizon.loadAccount(address);
+  } catch (error) {
+    if (error instanceof NotFoundError) return null;
+    throw error;
+  }
+}
 
 /** Reads a key from the Stellar CLI's own store. The secret stays in memory. */
 export function cliKey(name: string): Keypair {

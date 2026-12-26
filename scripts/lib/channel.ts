@@ -31,8 +31,10 @@ export function deploy(
 
 export interface ChannelTerms {
   token: string;
-  funder: Keypair;
-  commitmentKey: Keypair;
+  /** The guest's address. */
+  funder: string;
+  /** Raw ed25519 public key that signs the guest's commitments. */
+  commitmentKey: Uint8Array;
   to: string;
   deposit: bigint;
   waitLedgers: number;
@@ -40,15 +42,24 @@ export interface ChannelTerms {
 
 export const channelArgs = (terms: ChannelTerms): xdr.ScVal[] => [
   sc.address(terms.token),
-  sc.address(terms.funder.publicKey()),
-  sc.bytes(terms.commitmentKey.rawPublicKey()),
+  sc.address(terms.funder),
+  sc.bytes(terms.commitmentKey),
   sc.address(terms.to),
   sc.i128(terms.deposit),
   sc.u32(terms.waitLedgers),
 ];
 
-export async function openChannel(terms: ChannelTerms) {
-  const opened = await deploy(terms.funder, wasmHash(artifact("channel")), channelArgs(terms));
+export async function openChannel(
+  funder: Keypair,
+  commitmentKey: Keypair,
+  terms: Omit<ChannelTerms, "funder" | "commitmentKey">,
+) {
+  const args = channelArgs({
+    ...terms,
+    funder: funder.publicKey(),
+    commitmentKey: commitmentKey.rawPublicKey(),
+  });
+  const opened = await deploy(funder, wasmHash(artifact("channel")), args);
   return { channel: String(opened.returnValue), opened };
 }
 

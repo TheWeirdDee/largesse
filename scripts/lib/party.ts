@@ -25,10 +25,8 @@ export async function createParty(
 /** Opens a channel for a guest with a fresh spray key, as the guest app will. */
 export async function join(party: string, funder: Keypair, deposit: bigint, waitLedgers = 100) {
   const key = Keys.random();
-  const { channel, opened } = await openChannel({
+  const { channel, opened } = await openChannel(funder, key, {
     token: token(),
-    funder,
-    commitmentKey: key,
     to: party,
     deposit,
     waitLedgers,

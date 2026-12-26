@@ -1,5 +1,5 @@
 import { type Asset, type Keypair, Operation } from "@stellar/stellar-sdk";
-import { derivedKey, horizon, submitClassic } from "./stellar.js";
+import { derivedKey, findAccount, submitClassic } from "./stellar.js";
 
 /** A transaction carries at most 20 signatures: 17 guests, the funder and the issuer fit. */
 const GUESTS_PER_TRANSACTION = 17;
@@ -13,17 +13,7 @@ export async function fundGuests(
   dollarsEach: string,
 ): Promise<Keypair[]> {
   const guests = Array.from({ length: count }, (_, i) => derivedKey(deployer, `guest-${i}`));
-  const known = await Promise.all(
-    guests.map((guest) =>
-      horizon.loadAccount(guest.publicKey()).then(
-        () => true,
-        (error: { response?: { status?: number } }) => {
-          if (error.response?.status === 404) return false;
-          throw error;
-        },
-      ),
-    ),
-  );
+  const known = await Promise.all(guests.map((guest) => findAccount(guest.publicKey())));
   for (let start = 0; start < count; start += GUESTS_PER_TRANSACTION) {
     const group = guests.slice(start, start + GUESTS_PER_TRANSACTION);
     const fresh = group.filter((_, i) => !known[start + i]);
