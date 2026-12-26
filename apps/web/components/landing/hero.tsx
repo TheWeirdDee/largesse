@@ -39,16 +39,18 @@ export function Hero() {
     <section className={`${styles.hero} ground-olive`}>
       <div aria-hidden="true" className={`${styles.disc} worn`} />
       <div className={styles.figure}>
-        {/* biome-ignore lint/performance/noImgElement: a cut-out with alpha, already sized */}
-        <img
-          src={photos.drummer.src}
-          srcSet="/photos/drummer-small.webp 620w, /photos/drummer.webp 1100w"
-          sizes="(min-width: 1024px) 40vw, 80vw"
-          width={photos.drummer.width}
-          height={photos.drummer.height}
-          alt={photos.drummer.alt}
-          fetchPriority="high"
-        />
+        <picture>
+          {/* Grain hides the difference on a phone, where the big one would hold up the page. */}
+          <source media="(max-width: 767px)" srcSet="/photos/drummer-small.webp" />
+          {/* biome-ignore lint/performance/noImgElement: a cut-out with alpha, already sized */}
+          <img
+            src={photos.drummer.src}
+            width={photos.drummer.width}
+            height={photos.drummer.height}
+            alt={photos.drummer.alt}
+            fetchPriority="high"
+          />
+        </picture>
       </div>
       <h1 className={`display ${styles.title}`}>
         {hero.title.map((line) => (

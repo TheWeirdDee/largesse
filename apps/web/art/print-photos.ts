@@ -75,7 +75,7 @@ for (const job of jobs) {
   }
   const print = sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } });
   const done = await (job.cut ? print : print.removeAlpha())
-    .webp({ quality: job.cut ? 78 : 74, effort: 6 })
+    .webp({ quality: job.cut ? 58 : 74, alphaQuality: 70, effort: 6 })
     .toFile(path.join(folder, `${job.name}.webp`));
   console.log(job.name, `${info.width}x${info.height}`, `${Math.round(done.size / 1024)} KB`);
 }
