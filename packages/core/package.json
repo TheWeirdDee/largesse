@@ -32,6 +32,6 @@
   "devDependencies": {
     "typescript": "7.1.2",
     "vitest": "5.1.2",
-    "fast-check": "^4.0.0"
+    "fast-check": "4.11.1"
   }
 }
