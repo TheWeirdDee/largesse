@@ -50,6 +50,8 @@ interface Resting {
   angle: number;
 }
 
+const styleOf = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name);
+
 const MAX_FLYING = 60;
 /** Beyond this many waiting notes only the picture is shortened. Totals never come from here. */
 const MAX_WAITING = 90;
@@ -102,7 +104,7 @@ export class RainEngine {
 
   async load(): Promise<void> {
     await Promise.all([
-      document.fonts.load("700 20px 'Archivo Variable'"),
+      document.fonts.load(`700 20px ${styleOf("--font-archivo")}`),
       ...denominations.map(async (denomination) => {
         const image = new Image();
         image.src = noteArt[denomination].small;
@@ -347,6 +349,14 @@ export class RainEngine {
     this.redrawPile();
   }
 
+  /** Letters with dots and accents come from a second file, fetched the first time a name needs it. */
+  private relabel(font: string, name: string) {
+    document.fonts.load(font, name).then(
+      () => this.labels.delete(name),
+      () => console.warn("A name is shown in the browser's own font"),
+    );
+  }
+
   /** The guest's name on a strip of paper, so it reads over anything behind it. */
   private label(name: string): HTMLCanvasElement {
     const known = this.labels.get(name);
@@ -356,7 +366,8 @@ export class RainEngine {
     const made = document.createElement("canvas");
     const context = made.getContext("2d");
     if (context) {
-      const font = `700 ${size}px "Archivo Variable", sans-serif`;
+      const font = `700 ${size}px ${styleOf("--font-archivo")}, ${styleOf("--font-archivo-accents")}, sans-serif`;
+      if (!document.fonts.check(font, name)) this.relabel(font, name);
       context.font = font;
       made.width = Math.ceil(context.measureText(name).width + size * 0.9);
       made.height = Math.ceil(size * 1.5);

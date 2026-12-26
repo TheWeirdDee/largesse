@@ -25,8 +25,10 @@
   --color-bad: #8d271c;
   --color-bad-on-olive: #f0a596;
 
-  --font-sans: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
-  --font-typed: "Courier Prime", "Courier New", monospace;
+  --font-sans: var(--font-archivo), var(--font-archivo-accents), "Stand-in", sans-serif;
+  --font-wide: var(--font-archivo), var(--font-archivo-accents), "Stand-in Bold", sans-serif;
+  --font-narrow: var(--font-archivo), var(--font-archivo-accents), "Stand-in Narrow", sans-serif;
+  --font-typed: var(--font-courier-prime), "Courier New", monospace;
 
   --radius-slip: 0.2rem;
   --breakpoint-xs: 26rem;
@@ -36,6 +38,25 @@
   --shadow-sheet: 0 1px 0 rgb(28 34 23 / 0.25), 0 24px 44px -24px rgb(28 34 23 / 0.6);
 
   --ease-paper: cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+
+/* What a slow phone shows until Archivo arrives: its own font, scaled to take the same room. */
+@font-face {
+  font-family: "Stand-in";
+  src: local("Arial"), local("ArialMT"), local("Roboto");
+  size-adjust: 99%;
+}
+
+@font-face {
+  font-family: "Stand-in Bold";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold");
+  size-adjust: 88%;
+}
+
+@font-face {
+  font-family: "Stand-in Narrow";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold");
+  size-adjust: 77%;
 }
 
 @layer base {
@@ -124,6 +145,7 @@
 
 /* Type. */
 @utility display {
+  font-family: var(--font-wide);
   font-stretch: 86%;
   font-weight: 800;
   letter-spacing: -0.045em;
@@ -132,6 +154,7 @@
 }
 
 @utility headline {
+  font-family: var(--font-wide);
   font-stretch: 92%;
   font-weight: 760;
   letter-spacing: -0.035em;
@@ -139,6 +162,7 @@
 }
 
 @utility poster {
+  font-family: var(--font-narrow);
   font-stretch: 64%;
   font-weight: 850;
   letter-spacing: -0.02em;
@@ -147,6 +171,7 @@
 }
 
 @utility figures {
+  font-family: var(--font-narrow);
   font-stretch: 78%;
   font-weight: 780;
   font-variant-numeric: tabular-nums;
