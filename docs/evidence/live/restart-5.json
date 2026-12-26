@@ -1,0 +1,46 @@
+{
+  "id": "restart-5",
+  "at": "2026-12-26T12:30:21.793Z",
+  "what": "The server is restarted in the middle of a five-guest party. No total is lost and the party settles.",
+  "relay": "https://relay-production-e4fe647a.up.railway.app",
+  "pass": true,
+  "code": "8Z8P8W",
+  "status": "settled",
+  "ownWallets": false,
+  "sprayedTogether": true,
+  "keptThroughRestart": true,
+  "guests": 5,
+  "notes": 37,
+  "sprayed": "2490000000",
+  "paid": "2490000000",
+  "contract": "CAJT5JAMSUBIRRJFHIQE7AMQDYLRUW4YGYCMJPUH2HZLGWDUCG6WWLQC",
+  "transactions": [
+    "f70e2fb2bae7b705ae26e6b497768ce739e1be5b06a68d0f7c8dae27d1dbae15"
+  ],
+  "budgetTransactions": [
+    "f2ea1a9503fb281a257ddb7ae010fb615cf13e7b66f644ab3d84cc496c5bfe9a",
+    "e1aa411d2486bd931ce1fbdf2f8668f28780fe789ab5d86ce830281de388077b",
+    "ae93b626475afeb1f5e11abc1c2d06bf21106cc0ce2632620ad1de06300b7685",
+    "c5ea40fcb560f38ee2179243aaae82870317e0bfea69314ce0cdcf266acd4665",
+    "075cf67148b3caef19d1005f712e08bf67095393160426a5209836ec12e0850e"
+  ],
+  "milliseconds": {
+    "start": 465,
+    "join": [
+      3194,
+      3363,
+      3380,
+      8450,
+      4526
+    ],
+    "accepted": {
+      "median": 169.02219999999943,
+      "p95": 200.5540000000001
+    },
+    "hall": {
+      "median": 165.67819999999847,
+      "p95": 201.12839999999778
+    },
+    "settle": 2835
+  }
+}

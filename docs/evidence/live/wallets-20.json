@@ -1,0 +1,77 @@
+{
+  "id": "wallets-20",
+  "at": "2026-12-26T12:29:37.175Z",
+  "what": "Twenty guests with wallets of their own spray at the same time. Two settlement transactions pay the celebrant.",
+  "relay": "https://relay-production-e4fe647a.up.railway.app",
+  "pass": true,
+  "code": "EHMRW3",
+  "status": "settled",
+  "ownWallets": true,
+  "sprayedTogether": true,
+  "keptThroughRestart": null,
+  "guests": 20,
+  "notes": 172,
+  "sprayed": "11740000000",
+  "paid": "11740000000",
+  "contract": "CAQJLBY4HAFSKGGFPKJLESXO5RPDZHGWL6KSXBWK7BCELPBFLI3A4BDN",
+  "transactions": [
+    "cf4e9aa692214319f1f6b292d7d7b670fd20444a4a0eb7b1554fa3b9ab68c2ab",
+    "74bc43003c0600f6b948e193ad614a300663e8fd3efa46128f4b555c3d915a78"
+  ],
+  "budgetTransactions": [
+    "f21db5dbbb8e3ba4182163effe6b7d2fe3da3b3adb3099ea07354b3287365314",
+    "499e6990cc23b9e610021ffde5b8a216ed4e6b5ceaa9db6e9b93683b59e3fe2a",
+    "b7905ababc84bbe57dda9327aeccfbb377b10917b287b78a705005f08cd903cf",
+    "fadff3f1106e407aca10c794148ec3fbf873624848a9cfc87e80d44a50a48f4f",
+    "437ca4395505c321489a21efc0e6a6d35b76e3a2e463716c87d49c6c9c555270",
+    "0d81341dda71c25b15ebbb2e2614636c5d4ffd088e231c7ee501b4613c4cfa1e",
+    "2b3d472a4ec3ac7ee863da97c9b2660f9986d6823acbf54572e1c10fc2dc9057",
+    "d7bec3941b9f672c570f1424e774588fc43d443ee35fd4a1f5f7b9d5c8614aa3",
+    "eedec9fc112d2fc7c03d065c89fbe57e49e58b8947df5e65aee2d23b128291e0",
+    "08b1fd43767e2396f85e9dbbf1847e4cab0bc157932998b226ab2a660dbf5794",
+    "a02bac28cd678c31032dd5e15e49268c6c87f1dc6a01e984b35b238a0965dee8",
+    "bb57ead9007f24d80affd1cbc465f3bd048933304aac0a7a1be45a78776dd07c",
+    "d9cf1001cf80ef0c4cdfc6513b08da3dea80b19e8606fe7dcd15678e443e9322",
+    "68161ebcaf853fbf0cde4a2cdf307a5b651d5de1ff35239b4964c7d8d915c796",
+    "31010d99fbb0c894345f7dd313565608a7a53c775c5e1534d6fb42325a4bf8dc",
+    "a3d8d6f4a5bbb3c46e1a2650f0ff487f7366b492f6f14ee9d022025256a2406e",
+    "8bfc9d2ff577673a53cf73c9e14122d3620eaf4fd9c67470929091826c9ddc8f",
+    "819842a39e7d9a2e81b8dad5c60c27bf950537a51ba35cfa332742a7d1c43ca7",
+    "889fb362bf2412a7e1a93d94b19741ae08d74011d82748826190190e172a2b5c",
+    "73e584777518a5524f42ad479949e4cc5c6b9b41fe6843f1d6fbaead35367820"
+  ],
+  "milliseconds": {
+    "start": 5102,
+    "join": [
+      29353,
+      35225,
+      39850,
+      44794,
+      29186,
+      34306,
+      39196,
+      44363,
+      29479,
+      34732,
+      39708,
+      43869,
+      30470,
+      35700,
+      39391,
+      45036,
+      29418,
+      34511,
+      39517,
+      44555
+    ],
+    "accepted": {
+      "median": 175.7510000000184,
+      "p95": 304.7858000000124
+    },
+    "hall": {
+      "median": 172.50320000000647,
+      "p95": 301.76840000000084
+    },
+    "settle": 7679
+  }
+}

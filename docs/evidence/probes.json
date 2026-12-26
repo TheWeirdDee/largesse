@@ -1,0 +1,135 @@
+{
+  "at": "2026-12-26T12:40:36.462Z",
+  "relay": "https://relay-production-e4fe647a.up.railway.app",
+  "code": "BJFDW8",
+  "transactions": [
+    "97798512b2b53757e1b15ebb1d80a5246a3354ca3be625dd454efcd86baa6cff"
+  ],
+  "results": [
+    {
+      "what": "Join with someone else's budget",
+      "pass": true,
+      "got": "signature"
+    },
+    {
+      "what": "Take a budget to a different party",
+      "pass": true,
+      "got": "budget"
+    },
+    {
+      "what": "Join with a contract that isn't a budget",
+      "pass": true,
+      "got": "budget"
+    },
+    {
+      "what": "Joining twice gives the same seat",
+      "pass": true,
+      "got": "same"
+    },
+    {
+      "what": "An honest $5 note",
+      "pass": true,
+      "got": "ack"
+    },
+    {
+      "what": "The same note again counts once",
+      "pass": true,
+      "got": "ack"
+    },
+    {
+      "what": "Claim $20 with a signature for $10",
+      "pass": true,
+      "got": "signature"
+    },
+    {
+      "what": "Sign with a different key",
+      "pass": true,
+      "got": "signature"
+    },
+    {
+      "what": "Reuse one guest's signature for another",
+      "pass": true,
+      "got": "signature"
+    },
+    {
+      "what": "Skip ahead",
+      "pass": true,
+      "got": "base"
+    },
+    {
+      "what": "Go back to a smaller total",
+      "pass": true,
+      "got": "base"
+    },
+    {
+      "what": "Spray from a budget nobody opened",
+      "pass": true,
+      "got": "unknown"
+    },
+    {
+      "what": "Another honest $100 note",
+      "pass": true,
+      "got": "ack"
+    },
+    {
+      "what": "Spray more than the budget holds",
+      "pass": true,
+      "got": "budget"
+    },
+    {
+      "what": "End the party without the host's key",
+      "pass": true,
+      "got": "host"
+    },
+    {
+      "what": "End the party with a made-up key",
+      "pass": true,
+      "got": "host"
+    },
+    {
+      "what": "Hide a guest without the host's key",
+      "pass": true,
+      "got": "host"
+    },
+    {
+      "what": "Pause as the host",
+      "pass": true,
+      "got": "accepted"
+    },
+    {
+      "what": "Spray while paused",
+      "pass": true,
+      "got": "paused"
+    },
+    {
+      "what": "Carry on as the host",
+      "pass": true,
+      "got": "accepted"
+    },
+    {
+      "what": "Connect from another website",
+      "pass": true,
+      "got": "refused"
+    },
+    {
+      "what": "Send an oversized request",
+      "pass": true,
+      "got": "413"
+    },
+    {
+      "what": "End the party as the host",
+      "pass": true,
+      "got": "accepted"
+    },
+    {
+      "what": "Spray after the end",
+      "pass": true,
+      "got": "over"
+    },
+    {
+      "what": "The celebrant gets exactly what was sprayed",
+      "pass": true,
+      "got": "1050000000"
+    }
+  ]
+}
