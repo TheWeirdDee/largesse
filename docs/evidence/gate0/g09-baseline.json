@@ -1,0 +1,62 @@
+{
+  "id": "g09-baseline",
+  "startedAt": "2026-12-26T08:26:37.541Z",
+  "pass": true,
+  "method": "Sequential SAC transfers. confirmMs is send to confirmed, totalMs adds simulation.",
+  "medianConfirmMs": 4394,
+  "p95ConfirmMs": 4498,
+  "medianTotalMs": 4947,
+  "p95TotalMs": 5024,
+  "transfers": [
+    {
+      "hash": "a1afaa64c5b4bbd17005db8b67523e327fdfe82d99ff11598cc82d9ef7ae4da8",
+      "confirmMs": 2003,
+      "totalMs": 3494
+    },
+    {
+      "hash": "f068977a1559812d8ae9766183e4cff45b0f0fee853513bac3e49eb30db9705b",
+      "confirmMs": 4498,
+      "totalMs": 5004
+    },
+    {
+      "hash": "08220c9c2477b1c443caf2107a78d33b0859e3333715ac5c03258d6a96224535",
+      "confirmMs": 4397,
+      "totalMs": 4921
+    },
+    {
+      "hash": "d3b1dc897ae085d0e3e080654aaeac3445e5aaad3b000262167f2111deeab08b",
+      "confirmMs": 4384,
+      "totalMs": 4909
+    },
+    {
+      "hash": "8245ca75d8b947d413dceaddda929cf2decc1a00d5cd7a95230a5521c6113bc6",
+      "confirmMs": 4397,
+      "totalMs": 4947
+    },
+    {
+      "hash": "47405b6a81df858f65be8ad2e07676abe96c17d855943e4db61a5cc64d2be6fd",
+      "confirmMs": 4394,
+      "totalMs": 4967
+    },
+    {
+      "hash": "919bd3a98d47dfc419b6ff6b323a87f6e83d30c4c0c7261a52d19dee907cb7eb",
+      "confirmMs": 4391,
+      "totalMs": 4935
+    },
+    {
+      "hash": "2455df2635f91a528cb507cf416e0a1b16b3f0ff033f68779d26628ca3e4de24",
+      "confirmMs": 4478,
+      "totalMs": 5024
+    },
+    {
+      "hash": "3708dc4587e76a4a82952096f535c98e091316d6a83bf6c25147ace218e9e69b",
+      "confirmMs": 4388,
+      "totalMs": 4954
+    },
+    {
+      "hash": "9e331b7665c28fb3acf17f736ed50ac0ac92944acd28ba1b811b39862d645c6d",
+      "confirmMs": 4456,
+      "totalMs": 5010
+    }
+  ]
+}
