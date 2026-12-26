@@ -18,7 +18,9 @@ const FIRST_WAIT = 400;
 const LONGEST_WAIT = 8000;
 /** Two missed beats and a bit. A phone that slept or changed networks often gets no close event. */
 const SILENCE = BEAT_SECONDS * 2.5 * 1000;
-const FAILURES_BEFORE_GIVING_UP = 2;
+/** Long enough for a slow phone to connect. A line that never opens is dropped and tried again. */
+const OPENING = 8000;
+const FAILURES_BEFORE_GIVING_UP = 3;
 
 export type SocketLike = Pick<
   WebSocket,
@@ -99,13 +101,13 @@ export class Room {
     this.#retry = null;
     const socket = this.open(this.url);
     this.#socket = socket;
-    this.#listenForSilence();
+    this.#listenForSilence(OPENING);
     socket.onopen = () => {
       if (this.hostToken) this.send({ t: "host", token: this.hostToken });
     };
     socket.onmessage = ({ data }) => {
       if (socket !== this.#socket) return;
-      this.#listenForSilence();
+      this.#listenForSilence(SILENCE);
       const message: ServerMessage = JSON.parse(String(data));
       this.#take(message);
       for (const listener of this.#messages) listener(message);
@@ -115,9 +117,9 @@ export class Room {
     };
   }
 
-  #listenForSilence() {
+  #listenForSilence(patience: number) {
     if (this.#silence) clearTimeout(this.#silence);
-    this.#silence = setTimeout(this.drop, SILENCE);
+    this.#silence = setTimeout(this.drop, patience);
   }
 
   #lost(missing: boolean) {

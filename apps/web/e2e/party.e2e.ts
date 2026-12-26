@@ -161,6 +161,36 @@ test("the demo party, start to finish on a phone", async ({ browser }) => {
   await look(phone, "demo-3-settled");
 });
 
+test("a phone that can't get through keeps its notes", async ({ browser }) => {
+  const phone = await device(browser, PHONE);
+  let reachable = true;
+  await phone.context().routeWebSocket(/\/live$/, (socket) => {
+    if (reachable) socket.connectToServer();
+    else socket.close();
+  });
+  await phone.goto("/demo");
+  await phone.getByRole("button", { name: "Open the demo party" }).click();
+  await expect(phone.getByText("You're spraying as")).toBeVisible();
+  const code = new URL(phone.url()).hash.slice(1);
+
+  await phone.goto(`/p/${code}`);
+  await phone.getByRole("button", { name: "Join the party" }).click();
+  await phone.getByLabel("Your name").fill("Mama Tobi");
+  await phone.getByRole("button", { name: "Continue" }).click();
+  await phone.getByRole("button", { name: "Use a demo budget of $200" }).click();
+  await flick(phone, 20);
+  await sprayed(phone, "$20");
+
+  reachable = false;
+  await phone.reload();
+  await expect(phone.getByText("Reconnecting")).toBeVisible();
+  await flick(phone, 5);
+  await expect(phone.getByText("Saved. It will land when you're back online.")).toBeVisible();
+  await sprayed(phone, "$20");
+  reachable = true;
+  await sprayed(phone, "$25");
+});
+
 test("a code nobody has", async ({ page }) => {
   await page.goto("/p/ZZZZZZ");
   await expect(page.getByText("No party has that code.")).toBeVisible();

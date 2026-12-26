@@ -139,11 +139,23 @@ describe("a room", () => {
     expect(sockets).toHaveLength(1);
   });
 
+  it("gives up on a line that never opens, and tries another", () => {
+    const { room, sockets, arrive } = setup();
+    vi.advanceTimersByTime(8000);
+    expect(sockets[0]?.readyState).toBe(3);
+    vi.advanceTimersByTime(1000);
+    expect(sockets).toHaveLength(2);
+    arrive();
+    expect(room.getState()).toMatchObject({ kind: "ready", connected: true });
+  });
+
   it("says the server can't be reached, and keeps trying", () => {
     const { room, last, arrive } = setup();
     last().drop();
-    expect(room.getState()).toEqual({ kind: "loading" });
     vi.advanceTimersByTime(1000);
+    last().drop();
+    expect(room.getState()).toEqual({ kind: "loading" });
+    vi.advanceTimersByTime(2000);
     last().drop();
     expect(room.getState()).toEqual({ kind: "unreachable" });
     vi.advanceTimersByTime(5000);

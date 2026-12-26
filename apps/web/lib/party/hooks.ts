@@ -12,6 +12,8 @@ import { toParty } from "./types";
 import { sprayView } from "./views";
 
 const LOADING: RoomState = { kind: "loading" };
+const isCutOff = (state: RoomState) =>
+  state.kind === "unreachable" || (state.kind === "ready" && !state.connected);
 const never = () => () => {};
 
 /**
@@ -49,11 +51,11 @@ export function useRoom(
     room?.getState ?? (() => LOADING),
     () => LOADING,
   );
-  const opening = useMemo<RoomState>(
-    () => (first ? { kind: "ready", party: toParty(first), connected: true } : LOADING),
-    [first],
-  );
-  return { room, state: state.kind === "loading" ? opening : state };
+  const known = useMemo(() => first && toParty(first), [first]);
+  // A phone that can't get through still knows the party, so it carries on and keeps its notes.
+  const waiting = state.kind === "loading" || state.kind === "unreachable";
+  if (!known || !waiting) return { room, state };
+  return { room, state: { kind: "ready", party: known, connected: state.kind === "loading" } };
 }
 
 /** An answer normally takes a fraction of a second. After this long the connection is suspect. */
@@ -90,16 +92,15 @@ export function useSprayer(
       });
       const catchUp = () => {
         const state = room.getState();
-        if (state.kind !== "ready") return;
+        if (isCutOff(state)) one.offline();
+        if (state.kind !== "ready" || !state.connected) return;
         const guest = state.party.guests.find((each) => each.channel === ready.channel);
-        if (!state.connected) one.offline();
-        else if (guest) one.resume(guest.sprayed);
+        if (guest) one.resume(guest.sprayed);
       };
       stops.push(
         room.onMessage((message) => (message.t === "party" ? catchUp() : one.hear(message))),
         room.subscribe(() => {
-          const state = room.getState();
-          if (state.kind === "ready" && !state.connected) one.offline();
+          if (isCutOff(room.getState())) one.offline();
         }),
       );
       catchUp();
