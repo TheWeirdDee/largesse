@@ -45,7 +45,7 @@ export function Moment() {
           sizes="(min-width: 1024px) 66vw, 100vw"
           caption={moment.captions.family}
           frame="aspect-[5/4] lg:aspect-[3/2]"
-          className="col-span-12 -mr-[clamp(1rem,3.4vw,3rem)] lg:col-span-8 lg:mt-14 lg:mr-0 lg:-ml-[max(3rem,calc((100vw-90rem)/2+3rem))] lg:[&_figcaption]:pl-[max(3rem,calc((100vw-90rem)/2+3rem))]"
+          className="col-span-12 -mr-[clamp(1rem,3.4vw,3rem)] max-lg:[&_figcaption]:pr-[clamp(1rem,3.4vw,3rem)] lg:col-span-8 lg:mt-14 lg:mr-0 lg:-ml-[max(3rem,calc((100vw-90rem)/2+3rem))] lg:[&_figcaption]:pl-[max(3rem,calc((100vw-90rem)/2+3rem))]"
         />
         <Photo
           photo={photos.dancer}
