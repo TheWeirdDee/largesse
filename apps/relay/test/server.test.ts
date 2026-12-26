@@ -1,0 +1,245 @@
+import { dollars } from "@largesse/core";
+import type { ClientMessage, ServerMessage } from "@largesse/core/wire";
+import { Keypair } from "@stellar/stellar-sdk";
+import { describe, expect, it, onTestFinished } from "vitest";
+import { WebSocket } from "ws";
+import { startRelay } from "../src/server.js";
+import { CHANNEL_WASM, FakeChain, PASSPHRASE, TOKEN } from "./fake-chain.js";
+import { CELEBRANT, Phone, temporaryDatabase } from "./setup.js";
+
+const ORIGIN = "https://app.test";
+const TOKEN_A = "a".repeat(64);
+
+interface Reply {
+  code: string;
+  id: string;
+  channel: string;
+  error?: string;
+}
+
+async function relay() {
+  const chain = new FakeChain();
+  chain.holders.set(CELEBRANT, 0n);
+  const running = await startRelay({
+    port: 0,
+    databasePath: temporaryDatabase(),
+    allowedOrigins: [ORIGIN],
+    chain,
+    network: {
+      passphrase: PASSPHRASE,
+      rpcUrl: "https://rpc.test",
+      token: TOKEN,
+      assetCode: "USD",
+      assetIssuer: Keypair.random().publicKey(),
+      channelWasm: CHANNEL_WASM,
+      testCelebrant: CELEBRANT,
+    },
+  });
+  onTestFinished(() => running.stop());
+  const base = `http://127.0.0.1:${running.port}`;
+  const post = async (path: string, body: unknown, token?: string) => {
+    const response = await fetch(base + path, {
+      method: "POST",
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+      body: typeof body === "string" ? body : JSON.stringify(body),
+    });
+    const reply: { status: number; body: Reply } = {
+      status: response.status,
+      body: JSON.parse(await response.text()),
+    };
+    return reply;
+  };
+  return { ...running, chain, base, post };
+}
+
+const PARTY = {
+  name: "Mama turns 60",
+  celebrantName: "Mama",
+  celebrantAddress: CELEBRANT,
+  hostName: "Kemi",
+  date: null,
+  token: TOKEN_A,
+};
+
+/** A browser tab connected to one party. */
+async function tab(base: string, code: string, origin = ORIGIN) {
+  const socket = new WebSocket(`${base.replace("http", "ws")}/parties/${code}/live`, { origin });
+  const messages: ServerMessage[] = [];
+  const waiting: (() => void)[] = [];
+  socket.on("message", (raw) => {
+    messages.push(JSON.parse(String(raw)));
+    for (const check of [...waiting]) check();
+  });
+  await new Promise((resolve, reject) => {
+    socket.once("open", resolve);
+    socket.once("error", reject);
+  });
+  onTestFinished(() => socket.terminate());
+  return {
+    messages,
+    say: (message: ClientMessage) => socket.send(JSON.stringify(message)),
+    sayRaw: (text: string) => socket.send(text),
+    closed: () => new Promise<number>((resolve) => socket.once("close", resolve)),
+    hear: <T extends ServerMessage["t"]>(t: T, where: (m: ServerMessage) => boolean = () => true) =>
+      new Promise<Extract<ServerMessage, { t: T }>>((resolve) => {
+        const check = () => {
+          const found = messages.find(
+            (message): message is Extract<ServerMessage, { t: T }> =>
+              message.t === t && where(message),
+          );
+          if (!found) return;
+          waiting.splice(waiting.indexOf(check), 1);
+          resolve(found);
+        };
+        waiting.push(check);
+        check();
+      }),
+  };
+}
+
+const flickOf = (phone: Phone, note: 1 | 5 | 20 | 100): ClientMessage => {
+  const flick = phone.note(note);
+  return { ...flick, t: "spray", total: String(flick.total) };
+};
+
+async function joined(server: Awaited<ReturnType<typeof relay>>, code: string) {
+  const phone = new Phone();
+  const budget = await server.post(`/parties/${code}/demo-budget`, {
+    commitmentKey: phone.commitmentKey,
+  });
+  phone.channel = budget.body.channel;
+  const guest = { channel: phone.channel, name: "Ada", place: "Houston", openHash: null };
+  const reply = await server.post(`/parties/${code}/guests`, {
+    ...guest,
+    signature: phone.sign(0n),
+  });
+  phone.id = reply.body.id;
+  return phone;
+}
+
+describe("a whole demo party over the network", () => {
+  it("carries a note from one device to another and settles", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const phone = await joined(server, code);
+    const [hall, guest] = [await tab(server.base, code), await tab(server.base, code)];
+    guest.say(flickOf(phone, 20));
+    await guest.hear("ack", (m) => m.t === "ack" && m.total === String(dollars(20n)));
+    const { spray } = await hall.hear("spray");
+    expect(spray).toMatchObject({ guest: phone.id, note: 20, total: String(dollars(20n)) });
+
+    expect((await server.post(`/parties/${code}`, { do: "end" })).status).toBe(403);
+    expect((await server.post(`/parties/${code}`, { do: "end" }, TOKEN_A)).status).toBe(200);
+    const done = await hall.hear("party", (m) => m.t === "party" && m.party.status === "settled");
+    expect(done.party.guests[0]).toMatchObject({
+      paid: String(dollars(20n)),
+      returned: String(dollars(180n)),
+    });
+  });
+
+  it("won't put our money into anyone else's party", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/parties", PARTY)).body;
+    const reply = await server.post(`/parties/${code}/demo-budget`, {
+      commitmentKey: "a".repeat(64),
+    });
+    expect(reply).toEqual({ status: 400, body: { error: "budget" } });
+  });
+});
+
+describe("the live connection", () => {
+  it("only opens for pages of ours", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/parties", PARTY)).body;
+    await expect(tab(server.base, code, "https://elsewhere.test")).rejects.toThrow("403");
+  });
+
+  it.each(["hello", "[]", '{"t":"spray"}', '{"t":"spray","note":3}', "null"])(
+    "hangs up on %s",
+    async (text) => {
+      const server = await relay();
+      const { code } = (await server.post("/parties", PARTY)).body;
+      const page = await tab(server.base, code);
+      const closed = page.closed();
+      page.sayRaw(text);
+      expect(await closed).toBe(1008);
+    },
+  );
+
+  it("shows hidden names only to a screen that proves it is the host's", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const phone = await joined(server, code);
+    const [host, hall] = [await tab(server.base, code), await tab(server.base, code)];
+    host.say({ t: "host", token: TOKEN_A });
+    hall.say({ t: "host", token: "b".repeat(64) });
+    await host.hear("party", () => host.messages.length > 1);
+    await server.post(`/parties/${code}/guests/${phone.id}`, { hidden: true }, TOKEN_A);
+    expect((await host.hear("guest")).guest).toMatchObject({ name: "Ada", hidden: true });
+    expect((await hall.hear("guest")).guest).toMatchObject({ name: null, place: null });
+  });
+
+  it("slows a script down without losing its place", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const phone = await joined(server, code);
+    const page = await tab(server.base, code);
+    for (let i = 0; i < 40; i++) {
+      page.say(flickOf(phone, 1));
+      phone.total += dollars(1n);
+    }
+    const refused = await page.hear("refused", (m) => m.t === "refused" && m.reason === "slow");
+    expect(BigInt(refused.accepted)).toBe(BigInt(refused.total) - dollars(1n));
+  });
+});
+
+describe("bad requests", () => {
+  it.each([
+    ["an empty name", { name: "  " }, "input"],
+    ["a very long name", { name: "x".repeat(41) }, "input"],
+    ["a number for a name", { name: 5 }, "input"],
+    ["a bad address", { celebrantAddress: "GABC" }, "address"],
+    ["a bad date", { date: "tomorrow" }, "input"],
+    ["a short token", { token: "abc" }, "input"],
+  ])("refuses a party with %s", async (_, change, error) => {
+    const server = await relay();
+    const reply = await server.post("/parties", { ...PARTY, ...change });
+    expect(reply).toEqual({ status: 400, body: { error } });
+  });
+
+  it("strips characters that could disguise a name", async () => {
+    const server = await relay();
+    const name = "Ma\u202Ema\u200B\n60";
+    const { code } = (await server.post("/parties", { ...PARTY, name })).body;
+    const party = JSON.parse(await (await fetch(`${server.base}/parties/${code}`)).text());
+    expect(party.name).toBe("Ma ma 60");
+  });
+
+  it("refuses bodies that aren't JSON or are too large", async () => {
+    const server = await relay();
+    expect((await server.post("/parties", "{")).status).toBe(400);
+    expect(
+      (await fetch(`${server.base}/parties`, { method: "POST", body: "x".repeat(5000) })).status,
+    ).toBe(413);
+  });
+
+  it("never sends the host's token or a guest's key back", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const phone = await joined(server, code);
+    const text = await (await fetch(`${server.base}/parties/${code}`)).text();
+    expect(text).not.toContain(TOKEN_A);
+    expect(text).not.toContain(phone.commitmentKey);
+    expect(text).not.toContain(phone.sign(0n));
+  });
+
+  it("limits how much of our money one address can spend", async () => {
+    const server = await relay();
+    const statuses: number[] = [];
+    for (let i = 0; i < 14; i++) {
+      statuses.push((await server.post("/demo", { token: String(i).padStart(64, "0") })).status);
+    }
+    expect(statuses.filter((status) => status === 201)).toHaveLength(12);
+    expect(statuses.at(-1)).toBe(429);
+  });
+});
