@@ -1,14 +1,17 @@
 import { formatDollars, parseAmount } from "@largesse/core/money";
+import { ArrowUpRight, Check, Minus, X } from "lucide-react";
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { PageShell } from "@/components/page-shell";
 import { copy } from "@/content/copy";
-import { type Run, runs, seconds } from "@/lib/evidence";
+import { live, pending, runs, seconds, speed, suites } from "@/lib/evidence";
 import { explorerTransaction, shorten } from "@/lib/network";
 
-export const metadata: Metadata = { title: copy.evidence.title };
+const words = copy.evidence;
 
-const kinds: Record<string, string> = copy.evidence.kinds;
-const results: Record<string, string> = copy.evidence.results;
+export const metadata: Metadata = { title: words.pageTitle };
+
+const results: Record<string, string> = words.results;
 const date = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
@@ -17,88 +20,172 @@ const date = new Intl.DateTimeFormat("en-GB", {
 });
 
 export default function EvidencePage() {
-  const { columns } = copy.evidence;
+  const { groups } = words;
   return (
     <PageShell>
-      <div className="shell py-12 lg:py-16">
-        <h1 className="font-display text-5xl leading-[1.05] sm:text-6xl">{copy.evidence.title}</h1>
-        <p className="mt-4 max-w-2xl text-lg">{copy.evidence.intro}</p>
-        <p className="mt-2 max-w-2xl text-quiet">{copy.evidence.notMeasured}</p>
-        {runs.length === 0 ? (
-          <p className="mt-10 text-lg font-semibold">{copy.evidence.empty}</p>
-        ) : (
-          <table className="mt-10 block w-full border-b-2 border-ink text-left lg:table">
-            <thead className="hidden border-b-2 border-ink lg:table-header-group">
-              <tr className="[&>th]:py-3 [&>th]:pr-6 [&>th]:align-bottom [&>th]:font-semibold">
-                <th scope="col">{columns.kind}</th>
-                <th scope="col">{copy.evidence.what}</th>
-                <th scope="col">{columns.channels}</th>
-                <th scope="col">{columns.total}</th>
-                <th scope="col">{columns.open}</th>
-                <th scope="col">{columns.settle}</th>
-                <th scope="col">{columns.transactions}</th>
-                <th scope="col">{columns.result}</th>
-              </tr>
-            </thead>
-            <tbody className="block lg:table-row-group">
-              {runs.map((run) => (
-                <Row key={run.id} run={run} />
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <header className="ground-olive">
+        <div className="shell pt-12 pb-14 lg:pt-20 lg:pb-20">
+          <h1 className="display max-w-[8em] text-[clamp(3.4rem,14vw,10rem)]">{words.title}</h1>
+          <p className="mt-7 max-w-xl text-xl">{words.intro}</p>
+        </div>
+      </header>
+      <Group title={groups.live} text={groups.liveText}>
+        {live.map((run) => (
+          <Entry
+            key={run.id}
+            on={run.date}
+            result={run.result}
+            what={run.what}
+            facts={[
+              words.guests(run.guests),
+              words.notes(run.notes),
+              formatDollars(BigInt(run.total)),
+              words.settledIn(seconds(run.settleMs)),
+            ]}
+            links={run.transactions.map((hash) => ({ label: words.columns.settlement, hash }))}
+          />
+        ))}
+      </Group>
+      <Group title={groups.testnet} text={groups.testnetText} after={words.limits}>
+        {runs.map((run) => (
+          <Entry
+            key={run.id}
+            on={run.date}
+            result={run.result}
+            what={run.what}
+            facts={[
+              run.total === null ? null : formatDollars(parseAmount(run.total)),
+              run.openMs === null ? null : words.seconds(seconds(run.openMs)),
+              run.settleMs === null ? null : words.seconds(seconds(run.settleMs)),
+            ].filter((fact) => fact !== null)}
+            links={run.transactions}
+          />
+        ))}
+      </Group>
+      <Group title={groups.local} text={groups.localText}>
+        {suites.map((suite) => (
+          <Plain key={suite.name} title={suite.name} value={words.tests(suite.tests)}>
+            {suite.what}
+          </Plain>
+        ))}
+      </Group>
+      <Group title={groups.performance} text={groups.performanceText}>
+        {speed.map((one) => (
+          <Plain key={one.what} title={one.what} value={one.value}>
+            {one.conditions}
+          </Plain>
+        ))}
+      </Group>
+      <Group title={groups.pending} text={groups.pendingText}>
+        {pending.map((line) => (
+          <li key={line} className="headline border-t border-ink/35 py-4 text-2xl">
+            {line}
+          </li>
+        ))}
+      </Group>
     </PageShell>
   );
 }
 
-function Row({ run }: { run: Run }) {
-  const { columns } = copy.evidence;
-  const time = (ms: number | null) => (ms === null ? null : copy.evidence.seconds(seconds(ms)));
+function Group({
+  title,
+  text,
+  after,
+  children,
+}: {
+  title: string;
+  text: string;
+  after?: string;
+  children: ReactNode[];
+}) {
   return (
-    <tr className="grid grid-cols-2 gap-x-6 gap-y-2 border-t border-rule py-5 xs:grid-cols-3 lg:table-row lg:[&>td]:py-4 lg:[&>td]:pr-6 lg:[&>td]:align-top">
-      <td className="col-span-full lg:whitespace-nowrap">
-        <span className="font-display text-xl">{kinds[run.kind] ?? run.kind}</span>
-        <span className="ml-3 text-sm text-quiet lg:ml-0 lg:block">
-          {date.format(new Date(run.date))}
-        </span>
-      </td>
-      <td className="col-span-full max-w-md">{run.what}</td>
-      <Cell label={columns.channels} value={run.channels?.toString() ?? null} />
-      <Cell
-        label={columns.total}
-        value={run.total === null ? null : formatDollars(parseAmount(run.total))}
-      />
-      <Cell label={columns.open} value={time(run.openMs)} />
-      <Cell label={columns.settle} value={time(run.settleMs)} />
-      <td className="col-span-full lg:whitespace-nowrap">
-        {run.transactions.map((transaction) => (
-          <a
-            key={transaction.hash}
-            href={explorerTransaction(transaction.hash)}
-            target="_blank"
-            rel="noreferrer"
-            className="mr-5 inline-block py-1 underline underline-offset-4 lg:mr-0 lg:block lg:py-0"
-          >
-            {transaction.label} <span className="text-quiet">{shorten(transaction.hash, 4)}</span>
-          </a>
-        ))}
-      </td>
-      <td
-        className={`col-span-full font-semibold ${run.result === "fail" ? "text-coral-deep" : "text-fern"}`}
-      >
-        {results[run.result] ?? run.result}
-      </td>
-    </tr>
+    <section className="border-t-2 border-ink first-of-type:border-t-0">
+      <div className="shell grid gap-x-14 gap-y-6 py-12 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:py-20">
+        <div className="lg:sticky lg:top-8 lg:self-start">
+          <h2 className="headline text-[clamp(2.2rem,7vw,3.6rem)]">{title}</h2>
+          <p className="mt-3 max-w-sm text-lg">{text}</p>
+        </div>
+        <div>
+          <ul className="border-b border-ink/35">
+            {children.length > 0 ? (
+              children
+            ) : (
+              <li className="border-t border-ink/35 py-4 text-lg font-[620]">{words.empty}</li>
+            )}
+          </ul>
+          {after ? <p className="mt-5 max-w-2xl text-lg">{after}</p> : null}
+        </div>
+      </div>
+    </section>
   );
 }
 
-/** Hides its label on wide screens, where the column has one, and itself on small ones when empty. */
-function Cell({ label, value }: { label: string; value: string | null }) {
+function Entry({
+  on,
+  result,
+  what,
+  facts,
+  links,
+}: {
+  on: string;
+  result: string;
+  what: string;
+  facts: string[];
+  links: { label: string; hash: string }[];
+}) {
+  const Icon = result === "fail" ? X : result === "refused" ? Minus : Check;
   return (
-    <td className={value === null ? "hidden lg:table-cell" : ""}>
-      <span className="block text-sm text-quiet lg:hidden">{label}</span>
-      {value}
-    </td>
+    <li className="grid gap-x-8 gap-y-2 border-t border-ink/35 py-5 md:grid-cols-[minmax(0,1fr)_15rem]">
+      <div>
+        <p className="max-w-xl text-lg leading-snug font-[620]">{what}</p>
+        {facts.length > 0 ? (
+          <p className="mt-2 flex flex-wrap gap-x-5 text-lg tabular-nums">
+            {facts.map((fact) => (
+              <span key={fact}>{fact}</span>
+            ))}
+          </p>
+        ) : null}
+      </div>
+      <div>
+        <p
+          className={`flex items-center gap-1.5 font-[680] ${result === "fail" ? "text-bad" : "text-good"}`}
+        >
+          <Icon aria-hidden="true" strokeWidth={3} className="size-4.5 shrink-0" />
+          {results[result] ?? result}
+        </p>
+        <p className="typed">{date.format(new Date(on))}</p>
+        {links.map(({ label, hash }) => (
+          <a
+            key={hash}
+            href={explorerTransaction(hash)}
+            target="_blank"
+            rel="noreferrer"
+            className="typed link flex min-h-11 items-center gap-1.5 md:min-h-8"
+          >
+            {label} {shorten(hash, 4)}
+            <ArrowUpRight aria-hidden="true" className="size-4" />
+            <span className="sr-only">{copy.site.opensNew}</span>
+          </a>
+        ))}
+      </div>
+    </li>
   );
 }
+
+const Plain = ({
+  title,
+  value,
+  children,
+}: {
+  title: string;
+  value: string;
+  children: ReactNode;
+}) => (
+  <li className="grid gap-x-8 gap-y-1 border-t border-ink/35 py-4 md:grid-cols-[minmax(0,1fr)_15rem]">
+    <div>
+      <h3 className="text-lg font-[680]">{title}</h3>
+      <p className="max-w-xl">{children}</p>
+    </div>
+    <p className="figures text-3xl">{value}</p>
+  </li>
+);

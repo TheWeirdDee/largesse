@@ -1,5 +1,5 @@
 /** Rebuilds docs/evidence.json from the recorded script output. No number here is typed by hand. */
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const root = new URL("../docs/", import.meta.url);
 
@@ -158,5 +158,59 @@ const runs: Run[] = [
   },
 ];
 
-writeFileSync(new URL("evidence.json", root), `${JSON.stringify({ runs }, null, 2)}\n`);
-console.log(`${runs.length} runs written to docs/evidence.json`);
+interface LiveParty {
+  id: string;
+  at: string;
+  what?: string;
+  pass: boolean;
+  guests: number;
+  notes: number;
+  paid: string;
+  transactions: string[];
+  milliseconds: {
+    join: number[];
+    accepted: { median: number; p95: number };
+    hall: { median: number; p95: number };
+    settle: number;
+  };
+}
+
+const liveFolder = new URL("evidence/live/", root);
+const parties: LiveParty[] = existsSync(liveFolder)
+  ? readdirSync(liveFolder)
+      .filter((name) => name.endsWith(".json"))
+      .map((name) => JSON.parse(readFileSync(new URL(name, liveFolder), "utf8")))
+      .sort((a: LiveParty, b: LiveParty) => a.at.localeCompare(b.at))
+  : [];
+
+const live = parties.map((party) => ({
+  id: party.id,
+  date: party.at,
+  what: party.what ?? "A whole party on the deployed server, from the first budget to the payout.",
+  guests: party.guests,
+  notes: party.notes,
+  total: party.paid,
+  settleMs: party.milliseconds.settle,
+  result: party.pass ? "pass" : "fail",
+  transactions: party.transactions,
+}));
+
+interface Recorded {
+  suites: { name: string; tests: number; what: string }[];
+  speed: { what: string; value: string; conditions: string }[];
+}
+const recordedAt = new URL("evidence/tests.json", root);
+const recorded: Recorded = existsSync(recordedAt)
+  ? JSON.parse(readFileSync(recordedAt, "utf8"))
+  : { suites: [], speed: [] };
+
+/** Things nobody has run yet. Delete a line only when there is a record of it above. */
+const pending = [
+  "Flick speed on real phones, on mobile data",
+  "Funding a budget from a phone wallet, with Albedo and xBull",
+  "A security audit of either contract",
+];
+
+const evidence = { runs, live, ...recorded, pending };
+writeFileSync(new URL("evidence.json", root), `${JSON.stringify(evidence, null, 2)}\n`);
+console.log(`${runs.length} runs and ${live.length} live parties written to docs/evidence.json`);

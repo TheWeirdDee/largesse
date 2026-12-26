@@ -259,5 +259,13 @@
         }
       ]
     }
+  ],
+  "live": [],
+  "suites": [],
+  "speed": [],
+  "pending": [
+    "Flick speed on real phones, on mobile data",
+    "Funding a budget from a phone wallet, with Albedo and xBull",
+    "A security audit of either contract"
   ]
 }
