@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "evidence": "tsx evidence.ts"
   },
   "dependencies": {
     "@largesse/core": "workspace:*",

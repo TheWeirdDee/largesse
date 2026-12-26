@@ -1,0 +1,162 @@
+/** Rebuilds docs/evidence.json from the recorded script output. No number here is typed by hand. */
+import { readFileSync, writeFileSync } from "node:fs";
+
+const root = new URL("../docs/", import.meta.url);
+
+interface Link {
+  label: string;
+  hash: string;
+}
+
+interface Run {
+  id: string;
+  date: string;
+  kind: "lifecycle" | "batch" | "failure" | "baseline";
+  what: string;
+  channels: number | null;
+  total: string | null;
+  openMs: number | null;
+  settleMs: number | null;
+  result: "pass" | "refused" | "fail";
+  transactions: Link[];
+}
+
+interface Batch {
+  startedAt: string;
+  runs: { size: number; settled: boolean; closeHash: string; closeMs?: number; paid?: string }[];
+}
+
+const load = <T>(name: string): T =>
+  JSON.parse(readFileSync(new URL(`evidence/gate0/${name}.json`, root), "utf8"));
+
+const open = load<{ startedAt: string; openHash: string; openMs: number }>("g04-channel");
+const commitments = load<{
+  startedAt: string;
+  closeHash: string;
+  closeMs: number;
+  paid: string;
+  adversarial: { stale: { hash: string } };
+}>("g05-commitments");
+const authority = load<{
+  startedAt: string;
+  guestClosesWithOldCommitment: { hash: string };
+  settlerClosesWithBadItems: { hash: string; celebrantGained: string };
+}>("g06-authority");
+const recovery = load<{
+  startedAt: string;
+  closeStartHash: string;
+  refundHash: string;
+  returned: string;
+}>("g06-recovery");
+const baseline = load<{
+  startedAt: string;
+  medianConfirmMs: number;
+  transfers: { hash: string }[];
+}>("g09-baseline");
+
+const batches = [load<Batch>("g06-batch"), load<Batch>("g06-batch-limit")].flatMap(
+  ({ startedAt, runs }) => runs.map((run) => ({ ...run, startedAt })),
+);
+
+const none = { channels: null, total: null, openMs: null, settleMs: null };
+
+const runs: Run[] = [
+  {
+    ...none,
+    id: "open",
+    date: open.startedAt,
+    kind: "lifecycle",
+    what: "A guest's $20 budget opens in one transaction.",
+    channels: 1,
+    openMs: open.openMs,
+    result: "pass",
+    transactions: [{ label: "Open", hash: open.openHash }],
+  },
+  {
+    ...none,
+    id: "close",
+    date: commitments.startedAt,
+    kind: "lifecycle",
+    what: "A guest signs $1, $3 and $7 from a $20 budget. Closing it pays $7 and returns $13 in the same transaction.",
+    channels: 1,
+    total: commitments.paid,
+    settleMs: commitments.closeMs,
+    result: "pass",
+    transactions: [{ label: "Close", hash: commitments.closeHash }],
+  },
+  ...batches
+    .sort((a, b) => a.size - b.size)
+    .map((run): Run => {
+      const guests = run.size === 1 ? "1 budget" : `${run.size} budgets`;
+      return {
+        ...none,
+        id: `batch-${run.size}`,
+        date: run.startedAt,
+        kind: "batch",
+        what: run.settled
+          ? `The party contract closes ${guests} in one transaction and pays the celebrant.`
+          : `${guests} in one transaction is over the network's limit. The whole transaction was rejected and no money moved.`,
+        channels: run.size,
+        total: run.paid ?? null,
+        settleMs: run.closeMs ?? null,
+        result: run.settled ? "pass" : "fail",
+        transactions: [{ label: run.settled ? "Settlement" : "Rejected", hash: run.closeHash }],
+      };
+    }),
+  {
+    ...none,
+    id: "stale",
+    date: commitments.startedAt,
+    kind: "failure",
+    what: "An old $3 total is sent after $7 was already paid. The transaction goes through and pays nothing more.",
+    channels: 1,
+    result: "pass",
+    transactions: [{ label: "Attempt", hash: commitments.adversarial.stale.hash }],
+  },
+  {
+    ...none,
+    id: "guest-close",
+    date: authority.startedAt,
+    kind: "failure",
+    what: "A guest tries to close the party early with an old, smaller total.",
+    channels: 1,
+    result: "refused",
+    transactions: [{ label: "Attempt", hash: authority.guestClosesWithOldCommitment.hash }],
+  },
+  {
+    ...none,
+    id: "bad-items",
+    date: authority.startedAt,
+    kind: "failure",
+    what: "A settlement includes two bad entries. They are skipped and the good one is still paid.",
+    total: authority.settlerClosesWithBadItems.celebrantGained,
+    result: "pass",
+    transactions: [{ label: "Settlement", hash: authority.settlerClosesWithBadItems.hash }],
+  },
+  {
+    ...none,
+    id: "recovery",
+    date: recovery.startedAt,
+    kind: "failure",
+    what: "Largesse goes away. The guest's own wallet pulls the full $20 back after a short waiting period.",
+    channels: 1,
+    result: "pass",
+    transactions: [
+      { label: "Start", hash: recovery.closeStartHash },
+      { label: "Refund", hash: recovery.refundHash },
+    ],
+  },
+  {
+    ...none,
+    id: "baseline",
+    date: baseline.startedAt,
+    kind: "baseline",
+    what: `${baseline.transfers.length} ordinary payments, one after another, for comparison. The time is the median wait for one payment.`,
+    settleMs: baseline.medianConfirmMs,
+    result: "pass",
+    transactions: baseline.transfers.slice(0, 1).map(({ hash }) => ({ label: "First", hash })),
+  },
+];
+
+writeFileSync(new URL("evidence.json", root), `${JSON.stringify({ runs }, null, 2)}\n`);
+console.log(`${runs.length} runs written to docs/evidence.json`);

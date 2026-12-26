@@ -1,0 +1,263 @@
+{
+  "runs": [
+    {
+      "channels": 1,
+      "total": null,
+      "openMs": 4322,
+      "settleMs": null,
+      "id": "open",
+      "date": "2026-12-26T08:18:50.313Z",
+      "kind": "lifecycle",
+      "what": "A guest's $20 budget opens in one transaction.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "Open",
+          "hash": "6abdaad0ebecc9060d1234e835f1ab525cbdc5d5aeb54a6f507b567a7a85706c"
+        }
+      ]
+    },
+    {
+      "channels": 1,
+      "total": "7.0000000",
+      "openMs": null,
+      "settleMs": 5863,
+      "id": "close",
+      "date": "2026-12-26T08:19:20.794Z",
+      "kind": "lifecycle",
+      "what": "A guest signs $1, $3 and $7 from a $20 budget. Closing it pays $7 and returns $13 in the same transaction.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "Close",
+          "hash": "0ad3db5d82000bb9cef760d1c29a1274c63ad70883ecfc7e36fff700567e1011"
+        }
+      ]
+    },
+    {
+      "channels": 1,
+      "total": "1.0000000",
+      "openMs": null,
+      "settleMs": 3604,
+      "id": "batch-1",
+      "date": "2026-12-26T08:21:14.563Z",
+      "kind": "batch",
+      "what": "The party contract closes 1 budget in one transaction and pays the celebrant.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "Settlement",
+          "hash": "4276d8fbb3910c455bc844f17d2b6904d5eb57e8a46004d5acac67914e890285"
+        }
+      ]
+    },
+    {
+      "channels": 5,
+      "total": "10.0000000",
+      "openMs": null,
+      "settleMs": 2340,
+      "id": "batch-5",
+      "date": "2026-12-26T08:21:14.563Z",
+      "kind": "batch",
+      "what": "The party contract closes 5 budgets in one transaction and pays the celebrant.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "Settlement",
+          "hash": "23d15b2e6c13b94311b1fd4ce9d82c41eef55365b9c7269bb751bfe1af8cf2a9"
+        }
+      ]
+    },
+    {
+      "channels": 10,
+      "total": "26.0000000",
+      "openMs": null,
+      "settleMs": 2224,
+      "id": "batch-10",
+      "date": "2026-12-26T08:21:14.563Z",
+      "kind": "batch",
+      "what": "The party contract closes 10 budgets in one transaction and pays the celebrant.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "Settlement",
+          "hash": "90e17b89f559345bcff8777e3c91a3fbdf03b64d575c66240841d5684b774225"
+        }
+      ]
+    },
+    {
+      "channels": 11,
+      "total": "38.0000000",
+      "openMs": null,
+      "settleMs": 2232,
+      "id": "batch-11",
+      "date": "2026-12-26T08:23:10.469Z",
+      "kind": "batch",
+      "what": "The party contract closes 11 budgets in one transaction and pays the celebrant.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "Settlement",
+          "hash": "7c7816b5a775f7727a01f027c9d7562cfde5c1f7d76f2b868275a8a98ab56569"
+        }
+      ]
+    },
+    {
+      "channels": 12,
+      "total": "43.0000000",
+      "openMs": null,
+      "settleMs": 2961,
+      "id": "batch-12",
+      "date": "2026-12-26T08:23:10.469Z",
+      "kind": "batch",
+      "what": "The party contract closes 12 budgets in one transaction and pays the celebrant.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "Settlement",
+          "hash": "03727aff56d3893ff493fa438a1a1de20a430c8f7233341d1609649b774cdec6"
+        }
+      ]
+    },
+    {
+      "channels": 13,
+      "total": "49.0000000",
+      "openMs": null,
+      "settleMs": 2422,
+      "id": "batch-13",
+      "date": "2026-12-26T08:23:10.469Z",
+      "kind": "batch",
+      "what": "The party contract closes 13 budgets in one transaction and pays the celebrant.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "Settlement",
+          "hash": "9111ee3fd58aeacaddda515c97a95af2f6c07e61c6d39c3a22e94532aeadfcba"
+        }
+      ]
+    },
+    {
+      "channels": 14,
+      "total": null,
+      "openMs": null,
+      "settleMs": null,
+      "id": "batch-14",
+      "date": "2026-12-26T08:23:10.469Z",
+      "kind": "batch",
+      "what": "14 budgets in one transaction is over the network's limit. The whole transaction was rejected and no money moved.",
+      "result": "fail",
+      "transactions": [
+        {
+          "label": "Rejected",
+          "hash": "2ee5d0ff934644713c01ace73a2c7c7d6d94171a23167a0cdb04cbd8ceb75587"
+        }
+      ]
+    },
+    {
+      "channels": 20,
+      "total": null,
+      "openMs": null,
+      "settleMs": null,
+      "id": "batch-20",
+      "date": "2026-12-26T08:21:14.563Z",
+      "kind": "batch",
+      "what": "20 budgets in one transaction is over the network's limit. The whole transaction was rejected and no money moved.",
+      "result": "fail",
+      "transactions": [
+        {
+          "label": "Rejected",
+          "hash": "0a369a364708c6d0acdfe7a299874d5a362813d9c52a38ab5b107e96d93d3afb"
+        }
+      ]
+    },
+    {
+      "channels": 1,
+      "total": null,
+      "openMs": null,
+      "settleMs": null,
+      "id": "stale",
+      "date": "2026-12-26T08:19:20.794Z",
+      "kind": "failure",
+      "what": "An old $3 total is sent after $7 was already paid. The transaction goes through and pays nothing more.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "Attempt",
+          "hash": "160e7e0f486ec06659c18ca2767546e2c6a9e7434d521def8cded106b1304172"
+        }
+      ]
+    },
+    {
+      "channels": 1,
+      "total": null,
+      "openMs": null,
+      "settleMs": null,
+      "id": "guest-close",
+      "date": "2026-12-26T08:25:46.784Z",
+      "kind": "failure",
+      "what": "A guest tries to close the party early with an old, smaller total.",
+      "result": "refused",
+      "transactions": [
+        {
+          "label": "Attempt",
+          "hash": "832dab5a6d67afb0f0fe227bd8e1295dc4869591676325ff0e42e749aeeda3cb"
+        }
+      ]
+    },
+    {
+      "channels": null,
+      "total": "15.0000000",
+      "openMs": null,
+      "settleMs": null,
+      "id": "bad-items",
+      "date": "2026-12-26T08:25:46.784Z",
+      "kind": "failure",
+      "what": "A settlement includes two bad entries. They are skipped and the good one is still paid.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "Settlement",
+          "hash": "6375ba5d4defe99f0430c7219e0927991f8de1eb09d22ee9625df2f69bfdfb3b"
+        }
+      ]
+    },
+    {
+      "channels": 1,
+      "total": null,
+      "openMs": null,
+      "settleMs": null,
+      "id": "recovery",
+      "date": "2026-12-26T08:25:26.755Z",
+      "kind": "failure",
+      "what": "Largesse goes away. The guest's own wallet pulls the full $20 back after a short waiting period.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "Start",
+          "hash": "4f7fdd825bbe94d7cba342d645e59e6f8b59f304efaa4671b4be96519ef2151b"
+        },
+        {
+          "label": "Refund",
+          "hash": "6cc1ed19a981a9d19bc4e19eb30172a2c6778bd8d5b4def3634ea9fd5169d048"
+        }
+      ]
+    },
+    {
+      "channels": null,
+      "total": null,
+      "openMs": null,
+      "settleMs": 4394,
+      "id": "baseline",
+      "date": "2026-12-26T08:26:37.541Z",
+      "kind": "baseline",
+      "what": "10 ordinary payments, one after another, for comparison. The time is the median wait for one payment.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "First",
+          "hash": "a1afaa64c5b4bbd17005db8b67523e327fdfe82d99ff11598cc82d9ef7ae4da8"
+        }
+      ]
+    }
+  ]
+}
