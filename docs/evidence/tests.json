@@ -1,0 +1,72 @@
+{
+  "at": "2026-12-26T21:01:42.095Z",
+  "suites": [
+    {
+      "name": "Party contract",
+      "tests": 20,
+      "what": "Paying out in batches, skipping bad entries, and who may call what."
+    },
+    {
+      "name": "Budget contract",
+      "tests": 26,
+      "what": "The payment channel's own tests, from the Stellar repository it comes from."
+    },
+    {
+      "name": "Party server",
+      "tests": 59,
+      "what": "Joining, spraying, settling, restarting halfway, and refusing what isn't allowed."
+    },
+    {
+      "name": "Money and signatures",
+      "tests": 29,
+      "what": "Amounts, signed totals and reading budgets from the ledger."
+    },
+    {
+      "name": "Web app",
+      "tests": 29,
+      "what": "Lost connections, notes sent twice, refused notes, and the register download."
+    },
+    {
+      "name": "Whole parties in a browser",
+      "tests": 5,
+      "what": "A host, a hall and two guests with wallets on separate screens, the demo on a phone, and taking a budget back without the party server. Run on the deployed site."
+    },
+    {
+      "name": "Every page on every screen",
+      "tests": 16,
+      "what": "Eight pages at nine sizes from a small phone to a projector, with nothing sticking out, and checked against the WCAG 2.2 AA rules a tool can test."
+    },
+    {
+      "name": "Attempts to cheat",
+      "tests": 25,
+      "what": "Forged signatures, borrowed budgets, old totals and fake hosts, with honest notes in between, sent to the deployed party server."
+    }
+  ],
+  "speed": [
+    {
+      "what": "A note is accepted",
+      "value": "176 ms",
+      "conditions": "Median of 172 notes from 20 guests spraying together. 95 in 100 took under 305 ms. Sent from one laptop over the internet to the server in Amsterdam."
+    },
+    {
+      "what": "A party settles",
+      "value": "7.7 s",
+      "conditions": "From ending the party to the last confirmed payment, for 20 guests in two transactions."
+    },
+    {
+      "what": "The hall screen keeps up",
+      "value": "60 fps",
+      "conditions": "12 guests spraying together, on a 1920 by 1080 screen."
+    },
+    {
+      "what": "The front page shows",
+      "value": "2.4 s",
+      "conditions": "A 2019 laptop slowed to half speed, on a 1.6 Mbps connection with a 150 ms delay. The biggest part was there after 5.2 s. 1172 KB in all, 262 KB of it code."
+    },
+    {
+      "what": "The guest page shows",
+      "value": "2.0 s",
+      "conditions": "A 2019 laptop slowed to half speed, on a 1.6 Mbps connection with a 150 ms delay. The biggest part was there after 3.3 s. 654 KB in all, 204 KB of it code."
+    }
+  ]
+}
