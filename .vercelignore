@@ -1,0 +1,16 @@
+internal
+PRD-largesse.md
+start-largesse.txt
+CLAUDE.md
+AGENTS.md
+.claude
+.env
+.env.*
+!.env.example
+contracts
+scripts
+deploy
+target
+node_modules
+.next
+*.db
