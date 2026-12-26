@@ -1,11 +1,16 @@
-import type { Metadata } from "next";
 import { HallScreen } from "@/components/hall/hall-screen";
 import { copy } from "@/content/copy";
 import { cleanCode } from "@/lib/party/codes";
+import { lookAt, partyMetadata } from "@/lib/party/look";
 
-export const metadata: Metadata = { title: copy.hall.pageTitle };
+interface Props {
+  params: Promise<{ code: string }>;
+}
 
-export default async function HallPage({ params }: { params: Promise<{ code: string }> }) {
-  const { code } = await params;
-  return <HallScreen code={cleanCode(code)} />;
+export const generateMetadata = async ({ params }: Props) =>
+  partyMetadata((await params).code, copy.hall.pageTitle);
+
+export default async function HallPage({ params }: Props) {
+  const code = cleanCode((await params).code);
+  return <HallScreen code={code} first={await lookAt(code)} />;
 }

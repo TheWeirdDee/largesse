@@ -1,5 +1,6 @@
 "use client";
 
+import type { WireParty } from "@largesse/core/wire";
 import { Maximize, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { copy } from "@/content/copy";
@@ -34,8 +35,8 @@ function useAwake(): boolean {
 }
 
 /** The projector's page. */
-export function HallScreen({ code }: { code: string }) {
-  const { room, state } = useRoom(code);
+export function HallScreen({ code, first }: { code: string; first: WireParty | null }) {
+  const { room, state } = useRoom(code, null, first);
   const rustle = useRef<Rustle | null>(null);
   const [sound, setSound] = useState(false);
   const onNote = useCallback(() => rustle.current?.play(), []);
