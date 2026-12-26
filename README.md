@@ -1,5 +1,206 @@
 # Largesse
 
-Spray dollars at a party in Nigeria from anywhere, and settle when the party ends.
+**Spray dollars at a party in Nigeria from anywhere, and settle when the party ends.**
 
-Built on Stellar for Stellar Hacks: Full Orbit. Work in progress: the full README lands with the working product.
+At a Nigerian party you don't hand over an envelope. You dance up to the person being celebrated and
+put money on them, note by note, while the band sings your name. If you live abroad, that turns into
+a bank transfer nobody sees.
+
+With Largesse a guest sets a budget once, then flicks notes on a phone. Each one falls on the big
+screen in the hall with the guest's name on it. When the host ends the party, the celebrant is paid
+what was sprayed and every guest gets the rest of their budget back.
+
+- **Live site:** https://web-production-d32b1011.up.railway.app
+- **Try it in a minute:** [/demo](https://web-production-d32b1011.up.railway.app/demo). No wallet and
+  no sign-up. You play two guests and the host, with real transactions on Stellar testnet.
+- **What we ran:** [/evidence](https://web-production-d32b1011.up.railway.app/evidence), failures included.
+
+Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet with a test dollar. No real money
+moves.
+
+## Who it's for
+
+- **The guest abroad**, who holds dollars on Stellar and can't make it home on Saturday. They approve
+  one transaction, then nothing gets in the way of the fun: no fee, no wait and no pop-up per note.
+- **The host and the MC**, who need a hall screen that runs in any browser, one code to share, and a
+  register afterwards of who sprayed what.
+- **The celebrant**, who needs a Stellar account that can hold the dollar, and nothing else.
+
+## Why payment channels
+
+A guest might flick fifty notes in five minutes. As ordinary payments that is fifty fees, fifty
+wallet approvals and a five second wait for each, and the moment is gone. A one-way payment channel
+fits this ritual almost exactly: money only flows one way, the total only goes up, and the night has a
+clear end.
+
+1. **One deposit.** The guest's wallet deploys a channel contract and pays the budget into it. The
+   channel names a commitment key made in the guest's browser, the party contract as recipient, the
+   guest as funder, and a waiting period of 8,640 ledgers, about 12 hours.
+2. **Many signatures.** Each flick signs a new running total: $5, then $25, then $26. The party server
+   checks the signature, writes it to disk, acknowledges it and shows it in the hall. Nothing touches
+   the network, so there is no fee.
+3. **One settlement.** When the host ends the party, the server sends the last total of every guest to
+   the party contract, 12 guests to a transaction. The contract closes each channel, passes the money
+   to the celebrant, and each channel refunds its guest in the same transaction.
+4. **A way out.** If the server disappears, the guest's own wallet starts the closing, waits out the
+   period and takes back whatever wasn't paid. [/recover](https://web-production-d32b1011.up.railway.app/recover)
+   does this without talking to our server.
+
+## Where to check each claim
+
+| Criterion | Where to look |
+|---|---|
+| Working product | [/demo](https://web-production-d32b1011.up.railway.app/demo) from start to settlement. `pnpm demo` does it without a browser and prints every transaction. Whole parties on separate screens are tested in [`apps/web/e2e`](apps/web/e2e) |
+| Innovation | Payment channels for a crowd: many guests, one celebrant, settled in batches by [a contract that can only pay the celebrant](contracts/party/src/lib.rs). A guest's signature decides what they pay, never the server |
+| Market fit | The [front page](https://web-production-d32b1011.up.railway.app), the [invitation](apps/web/components/guest/invitation.tsx) and the [hall](apps/web/components/hall/hall-screen.tsx): a custom that already exists, for the people who miss it |
+| Code quality | [`packages/core`](packages/core) checks its bytes against the contract, the [settler](apps/relay/src/settler.ts) survives being stopped at any line, and [CI](.github/workflows/ci.yml) runs on every push |
+
+## On the network
+
+| What | Where |
+|---|---|
+| Test dollar | [`CA2OJKDE…VURIURUQ`](https://stellar.expert/explorer/testnet/contract/CA2OJKDEXUDJJYH7NM6I2VLMSDVWROYTBBEG5RDE66CAAKVXVURIURUQ), 7 decimals |
+| Party contract code | `f35cdc004b7bab8b87b361617170799985d97c1da361153665765dee67a09d68` |
+| Channel contract code | `34c91b5730d88aba93ec8acf7a61447c1c42a717f44111a3bd06a4b71b0eeee7` |
+| A party contract | [`CAQJLBY4…LFLI3A4BDN`](https://stellar.expert/explorer/testnet/contract/CAQJLBY4HAFSKGGFPKJLESXO5RPDZHGWL6KSXBWK7BCELPBFLI3A4BDN), from the 20-guest run below |
+
+Every party and every budget is a contract of its own, so there is no single address holding
+everyone's money. Both wasm files are in [`contracts/artifacts`](contracts/artifacts).
+
+### Recorded runs
+
+Scripts write these to [`docs/evidence`](docs/evidence), and [/evidence](https://web-production-d32b1011.up.railway.app/evidence) shows them all.
+
+| Run | Result | Transactions |
+|---|---|---|
+| Demo party on the live server, 2 guests, 19 notes | $127 paid, settled in 5.6 s | [da05d7b7](https://stellar.expert/explorer/testnet/tx/da05d7b7914bd19ad6548693caae401b227cabc5395a26a4e747f9d866736514) |
+| 20 guests with wallets of their own, spraying together, 172 notes | $1,174 paid in two transactions, 7.7 s | [cf4e9aa6](https://stellar.expert/explorer/testnet/tx/cf4e9aa692214319f1f6b292d7d7b670fd20444a4a0eb7b1554fa3b9ab68c2ab), [74bc4300](https://stellar.expert/explorer/testnet/tx/74bc43003c0600f6b948e193ad614a300663e8fd3efa46128f4b555c3d915a78) |
+| The server is restarted in the middle of a party | No total lost, $249 paid | [f70e2fb2](https://stellar.expert/explorer/testnet/tx/f70e2fb2bae7b705ae26e6b497768ce739e1be5b06a68d0f7c8dae27d1dbae15) |
+| 13 channels in one settlement | Closed, every refund right | [9111ee3f](https://stellar.expert/explorer/testnet/tx/9111ee3fd58aeacaddda515c97a95af2f6c07e61c6d39c3a22e94532aeadfcba) |
+| 14 channels in one settlement | Over the network's limit. Rejected whole, nothing moved | [2ee5d0ff](https://stellar.expert/explorer/testnet/tx/2ee5d0ff934644713c01ace73a2c7c7d6d94171a23167a0cdb04cbd8ceb75587) |
+| An old $3 total after $7 was paid | Paid nothing more | [160e7e0f](https://stellar.expert/explorer/testnet/tx/160e7e0f486ec06659c18ca2767546e2c6a9e7434d521def8cded106b1304172) |
+| A guest tries to close the party with an old total | Refused | [832dab5a](https://stellar.expert/explorer/testnet/tx/832dab5a6d67afb0f0fe227bd8e1295dc4869591676325ff0e42e749aeeda3cb) |
+| Largesse goes away and a guest takes $20 back alone | Returned in full, after a short waiting period set for the test | [4f7fdd82](https://stellar.expert/explorer/testnet/tx/4f7fdd825bbe94d7cba342d645e59e6f8b59f304efaa4671b4be96519ef2151b), [6cc1ed19](https://stellar.expert/explorer/testnet/tx/6cc1ed19a981a9d19bc4e19eb30172a2c6778bd8d5b4def3634ea9fd5169d048) |
+
+### Speed
+
+| What | Measured | How |
+|---|---|---|
+| A note is accepted | 176 ms median, 305 ms for the slowest 5 in 100 | 172 notes from 20 guests at once, from one laptop to a server in Amsterdam |
+| A party settles | 7.7 s | 20 guests, two transactions, from ending the party to the last confirmed payment |
+| The hall screen | 60 frames per second | 12 guests spraying together at 1920 by 1080 |
+| The guest page appears | 2.0 s | Processor at half speed, 1.6 Mbps, 150 ms delay |
+
+Real phones on mobile data haven't been measured yet.
+
+## How it fits together
+
+```
+ guest's phone                 party server                    Stellar testnet
+ wallet: opens the budget ───────────────────────────────────▶ channel contract, one per guest
+ browser key: signs totals ──▶ checks, stores, acknowledges
+ hall screen, host console ◀── every note, live
+                               last totals, 12 at a time ────▶ party contract ──▶ celebrant
+ wallet: takes the rest back ────────────────────────────────▶ channel contract ──▶ guest
+```
+
+- **Web app** (Next.js). The commitment key is made in the browser and stays there.
+- **Party server** (Hono, WebSockets, SQLite on a persistent disk). It reads each budget's full state
+  from the ledger before letting a guest in, and stores a note before acknowledging it.
+- **Settlement worker**, inside the same server. A batch is stored with its hash before it is sent, so
+  a restart follows the old transaction and never sends a second one for the same guest too early.
+- **Party contract** (Rust, Soroban). The celebrant, token, settler and channel code are fixed at
+  creation. There is no admin and no upgrade.
+
+| Contract call | Who may call | What it does |
+|---|---|---|
+| `settle_all` | Anyone, any time | Pays the celebrant what each signed total is worth. Channels stay open |
+| `close_all` | The settler only | Pays the rest and refunds each guest |
+| `pay_out` | Anyone | Sends whatever the party holds to the celebrant |
+
+## What you have to trust
+
+**Nobody can redirect the money.** A channel pays the party contract or refunds its guest. The party
+contract pays the celebrant. Neither knows another address, and the server can't change either.
+
+**Nobody can take more than a guest signed for.** The channel checks the guest's signature, and refuses
+anything above the deposit.
+
+**The server can underpay the celebrant.** This is the one thing you trust it with. Every older total a
+guest signed stays valid, and closing a channel is final. A dishonest or broken server could close with
+an old total. The celebrant would then get less than was sprayed, and the difference would go back to
+the guest, never to the server. That is why only the settler may close: otherwise a guest who
+sprayed $100 could close with their own first $1.
+
+What limits this: the server commits every note to disk before acknowledging it and settles from
+those same rows, the guest's browser keeps its last signed total, and the register shows the total
+accepted at the party next to what Stellar confirmed.
+
+## Limits
+
+- Testnet only, with a dollar issued by this project. It has no value.
+- Neither contract has been audited. The channel's authors say the same about theirs.
+- Guests' names come from the server. The network doesn't know them.
+- The key that signs notes lives in the browser's storage. Losing it stops the spraying, not the refund.
+- Money already paid to the celebrant can't be taken back by a guest.
+- Guests in the demo are accounts of ours, not people.
+- Wallets: Freighter, Albedo and xBull. Funding from a phone wallet hasn't been tested on a real phone.
+- One party server, on one machine. If it goes down mid-party, phones keep their notes and send them
+  when it is back.
+- A guest can't top up a budget yet.
+
+## Run it
+
+You need Node 22.13 or later and pnpm 11.
+
+```sh
+pnpm install
+pnpm demo          # plays a whole party on the live server and prints every transaction
+pnpm test          # server, core and web app
+cargo test --locked   # both contracts (Rust)
+```
+
+To run your own site and server:
+
+```sh
+cp .env.example .env              # then fill it in
+pnpm build
+pnpm --filter @largesse/relay dev # the party server
+pnpm --filter @largesse/web dev   # http://localhost:3000
+```
+
+| Variable | What it is |
+|---|---|
+| `STELLAR_NETWORK_PASSPHRASE`, `STELLAR_RPC_URL` | The network |
+| `ASSET_CODE`, `ASSET_ISSUER` | The dollar |
+| `CHANNEL_WASM_HASH`, `PARTY_WASM_HASH` | The two code hashes above |
+| `RELAY_DEPLOYER_SECRET` | Pays for creating party contracts |
+| `RELAY_SETTLER_SECRET` | The only account that may close budgets. It can't choose where money goes |
+| `RELAY_FAUCET_SECRET`, `DEMO_POOL_SECRETS` | Test dollars for visitors, and the demo guests' accounts |
+| `DEMO_CELEBRANT_ADDRESS` | Who demo parties pay |
+| `RELAY_DATABASE_PATH`, `RELAY_ALLOWED_ORIGINS`, `RELAY_PORT` | Where the server keeps its data, which sites may use it, and its port |
+| `NEXT_PUBLIC_RELAY_URL`, `NEXT_PUBLIC_SITE_URL` | Where the web app finds the server and itself |
+
+`scripts/relay-accounts.ts` makes and funds the server's testnet accounts.
+
+## The repository
+
+| Path | What it is |
+|---|---|
+| [`apps/web`](apps/web) | The site: landing page, guest, host, hall, demo, register, evidence, recovery |
+| [`apps/relay`](apps/relay) | The party server and settlement worker |
+| [`packages/core`](packages/core) | Money, signed totals, ledger reading and message types |
+| [`contracts/party`](contracts/party) | The contract that pays the celebrant |
+| [`contracts/channel`](contracts/channel) | The one-way channel, vendored without edits |
+| [`scripts`](scripts) | Headless parties, attempts to cheat, and the evidence they record |
+| [`docs`](docs) | Recorded evidence and the [first feasibility report](docs/gate0-report.md) |
+
+[AGENTS.md](AGENTS.md) has the conventions for changing the code.
+
+## Credits
+
+The channel contract is [stellar-experimental/one-way-channel](https://github.com/stellar-experimental/one-way-channel)
+at commit `25dea1b`, Apache-2.0, copied without edits ([licence](contracts/channel/LICENSE)). The
+photographs are from Wikimedia Commons under CC BY-SA 4.0, and [each one is credited](docs/photo-credits.md).
+The people in them aren't Largesse customers. The banknotes, textures and sounds were made for this
+project.
