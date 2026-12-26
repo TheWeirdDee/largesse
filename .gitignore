@@ -5,7 +5,7 @@ start-largesse.txt
 
 # Assistant files
 CLAUDE.md
-AGENTS.md
+apps/web/AGENTS.md
 .claude/
 
 # Secrets
