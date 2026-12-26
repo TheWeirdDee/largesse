@@ -1,0 +1,168 @@
+/**
+ * What the party server and the web app say to each other.
+ * Every amount is a decimal string of units, because JSON numbers can't hold them safely.
+ */
+
+export const NOTES = [1, 5, 20, 100] as const;
+export type NoteValue = (typeof NOTES)[number];
+
+/** A guest deposits between these, in dollars. */
+export const MIN_BUDGET = 1n;
+export const MAX_BUDGET = 1000n;
+
+/** How long a budget waits before its guest can take it back alone. About 12 hours of ledgers. */
+export const WAIT_LEDGERS = 8640;
+export const SECONDS_PER_LEDGER = 5;
+
+/** No 0, O, 1, I or L, so a code survives being shouted across a hall. */
+export const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+export const CODE_LENGTH = 6;
+
+export type PartyStatus = "open" | "paused" | "settling" | "partial" | "settled";
+export type BudgetState = "open" | "closing" | "closed" | "failed";
+
+export interface WireGuest {
+  id: string;
+  /** Null when the host has hidden it. The host still sees it. */
+  name: string | null;
+  place: string | null;
+  hidden: boolean;
+  channel: string;
+  deposit: string;
+  /** The latest total the server accepted and stored. */
+  sprayed: string;
+  state: BudgetState;
+  /** What Stellar confirmed was paid out of the budget and given back, once it has closed. */
+  paid: string | null;
+  returned: string | null;
+  openHash: string | null;
+  settlementHash: string | null;
+}
+
+export interface WireSpray {
+  /** Rises by at least one with every note at a party. */
+  seq: number;
+  guest: string;
+  note: NoteValue;
+  /** The guest's total after this note. */
+  total: string;
+  at: number;
+}
+
+export interface WireSettlement {
+  /** Confirmed transactions, oldest first. */
+  hashes: string[];
+  /** Confirmed as received by the celebrant. */
+  paid: string;
+  /** True while the celebrant's account can't take the money and the party contract keeps it. */
+  held: boolean;
+}
+
+export interface WireParty {
+  code: string;
+  name: string;
+  celebrantName: string;
+  celebrantAddress: string;
+  hostName: string;
+  date: string | null;
+  demo: boolean;
+  status: PartyStatus;
+  contract: string;
+  createHash: string | null;
+  guests: WireGuest[];
+  /** Newest first. */
+  recent: WireSpray[];
+  settlement: WireSettlement | null;
+}
+
+/** Why a note wasn't accepted. Only `base` and `slow` are worth sending again. */
+export type Refusal =
+  | "base" /* the total doesn't follow the last accepted one */
+  | "slow" /* too many at once */
+  | "paused"
+  | "over"
+  | "budget"
+  | "signature"
+  | "unknown";
+
+export type ClientMessage =
+  | {
+      t: "spray";
+      channel: string;
+      note: NoteValue;
+      /** The guest's new cumulative total, which is what the signature covers. */
+      total: string;
+      signature: string;
+    }
+  | { t: "host"; token: string };
+
+export type ServerMessage =
+  /** Everything about the party. Sent on connecting, and again whenever the host view changes. */
+  | { t: "party"; party: WireParty }
+  | { t: "guest"; guest: WireGuest }
+  | { t: "state"; status: PartyStatus; settlement: WireSettlement | null }
+  | { t: "spray"; spray: WireSpray }
+  /** The note is on disk. `total` repeats the one that was sent. */
+  | { t: "ack"; channel: string; total: string }
+  | { t: "refused"; channel: string; total: string; reason: Refusal; accepted: string }
+  /** Sent every few seconds, so a phone notices a dead connection. */
+  | { t: "beat" };
+
+export const BEAT_SECONDS = 15;
+
+export type ApiError =
+  | "input"
+  | "origin"
+  | "missing"
+  | "host"
+  | "closed"
+  | "full"
+  | "slow"
+  | "busy"
+  | "address"
+  | "receive"
+  | "budget"
+  | "signature"
+  | "network";
+
+export interface NewPartyBody {
+  name: string;
+  celebrantName: string;
+  celebrantAddress: string;
+  hostName: string;
+  date: string | null;
+  /** 32 random bytes in hex, made by the host's browser. The server keeps only a hash of it. */
+  token: string;
+}
+
+export interface JoinBody {
+  channel: string;
+  name: string;
+  place: string | null;
+  openHash: string | null;
+  /** Signs a total of zero, which proves the key and lets an unused budget be closed. */
+  signature: string;
+}
+
+export interface AccountReply {
+  exists: boolean;
+  /** Null when the account hasn't added the dollar. */
+  dollars: string | null;
+}
+
+export interface BudgetReply {
+  channel: string;
+  deposit: string;
+  hash: string | null;
+}
+
+/** What a browser needs to open a budget by itself. */
+export interface NetworkReply {
+  passphrase: string;
+  rpcUrl: string;
+  token: string;
+  assetCode: string;
+  assetIssuer: string;
+  channelWasm: string;
+  testCelebrant: string;
+}
