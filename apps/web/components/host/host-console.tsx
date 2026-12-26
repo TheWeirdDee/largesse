@@ -95,7 +95,7 @@ function Desk({ party, connected, token }: { party: Party; connected: boolean; t
         </div>
       </div>
       <div className={`shell ${styles.desk}`}>
-        <section className={styles.main}>
+        <section>
           <Figures party={party} />
           <Controls party={party} token={token} />
         </section>

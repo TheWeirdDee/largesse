@@ -29,17 +29,23 @@
 }
 
 @media (min-width: 1024px) {
+  /* The guests follow the total on the left, however tall the invitation on the right is. */
   .desk {
     grid-template-columns: minmax(0, 1fr) 24rem;
+    grid-template-rows: auto auto 1fr;
     column-gap: clamp(3rem, 6vw, 7rem);
     padding-top: 2.75rem;
   }
 
+  .side {
+    grid-area: 1 / 2 / span 2;
+  }
+
   .guests {
-    grid-column: 1;
+    grid-area: 2 / 1 / span 2;
   }
 
   .latest {
-    grid-column: 2;
+    grid-area: 3 / 2;
   }
 }
