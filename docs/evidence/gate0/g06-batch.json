@@ -1,0 +1,84 @@
+{
+  "id": "g06-batch",
+  "startedAt": "2026-12-26T08:21:14.563Z",
+  "pass": true,
+  "partyWasmHash": "f35cdc004b7bab8b87b361617170799985d97c1da361153665765dee67a09d68",
+  "largestSettled": 10,
+  "runs": [
+    {
+      "size": 1,
+      "settled": true,
+      "correct": true,
+      "party": "CDCSBO77IUOCDYDITPLPWJPSRNB3N4C3FKV44X7WQGIV3VCDJ2KCJ53M",
+      "partyHash": "1626e88a0703faf9ba6b03572a3cedc9a70cf29d15440efddcaab3df9a580814",
+      "closeHash": "4276d8fbb3910c455bc844f17d2b6904d5eb57e8a46004d5acac67914e890285",
+      "closeMs": 3604,
+      "paid": "1.0000000",
+      "refundsRight": 1,
+      "fee": "123288",
+      "eventBytes": 1624,
+      "resources": {
+        "instructions": 4245086,
+        "readBytes": 376,
+        "writeBytes": 1220,
+        "readOnlyEntries": 5,
+        "readWriteEntries": 5,
+        "transactionBytes": 1396,
+        "resourceFee": "144353"
+      }
+    },
+    {
+      "size": 5,
+      "settled": true,
+      "correct": true,
+      "party": "CATTP3BG4BJ6IF5MMXEHVZPUKIIQTBLX2JBH5MLUGFYQXNWZWFF7RF5W",
+      "partyHash": "70a954148880ddad0fdf8cc5cabc509f8bf34b6f9979222c37b7ff195c330d10",
+      "closeHash": "23d15b2e6c13b94311b1fd4ce9d82c41eef55365b9c7269bb751bfe1af8cf2a9",
+      "closeMs": 2340,
+      "paid": "10.0000000",
+      "refundsRight": 5,
+      "fee": "200159",
+      "eventBytes": 6100,
+      "resources": {
+        "instructions": 18038164,
+        "readBytes": 840,
+        "writeBytes": 4684,
+        "readOnlyEntries": 5,
+        "readWriteEntries": 17,
+        "transactionBytes": 3940,
+        "resourceFee": "228486"
+      }
+    },
+    {
+      "size": 10,
+      "settled": true,
+      "correct": true,
+      "party": "CCQL6EQRKAJJULQ4H2SV36ZVLRQFWSC466A4XRRB63E3HPIHT4ONOOYE",
+      "partyHash": "7e9aa1cead2915dc7bec1059bf0d5e8bbbdfbd1e0bb1e69e1e1059fa48f589ef",
+      "closeHash": "90e17b89f559345bcff8777e3c91a3fbdf03b64d575c66240841d5684b774225",
+      "closeMs": 2224,
+      "paid": "26.0000000",
+      "refundsRight": 10,
+      "fee": "298019",
+      "eventBytes": 11796,
+      "resources": {
+        "instructions": 35809802,
+        "readBytes": 1420,
+        "writeBytes": 9028,
+        "readOnlyEntries": 5,
+        "readWriteEntries": 32,
+        "transactionBytes": 7120,
+        "resourceFee": "336184"
+      }
+    },
+    {
+      "size": 20,
+      "settled": false,
+      "correct": true,
+      "party": "CBSTYIQCYB7E744F7EQIUZR5AQ3DP65BSMAJ233PCEZHMZUSTNLPJ2V6",
+      "stage": "apply",
+      "error": "{\"tx_failed\":[{\"op_inner\":{\"invoke_host_function\":\"resource_limit_exceeded\"}}]}",
+      "closeHash": "0a369a364708c6d0acdfe7a299874d5a362813d9c52a38ab5b107e96d93d3afb"
+    }
+  ]
+}

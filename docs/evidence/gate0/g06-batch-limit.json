@@ -1,0 +1,84 @@
+{
+  "id": "g06-batch-limit",
+  "startedAt": "2026-12-26T08:23:10.469Z",
+  "pass": true,
+  "partyWasmHash": "f35cdc004b7bab8b87b361617170799985d97c1da361153665765dee67a09d68",
+  "largestSettled": 13,
+  "runs": [
+    {
+      "size": 11,
+      "settled": true,
+      "correct": true,
+      "party": "CBSHOVPIOBAO5P7MZ7JMJYX4HFWPKKS35THBJ6Z66VOQQHZZOALFQU5T",
+      "partyHash": "f8dbfb582f289f3b2f6b3193ea3b4a163a057200688aa0e04de4f5e26fbcb1ce",
+      "closeHash": "7c7816b5a775f7727a01f027c9d7562cfde5c1f7d76f2b868275a8a98ab56569",
+      "closeMs": 2232,
+      "paid": "38.0000000",
+      "refundsRight": 11,
+      "fee": "331941",
+      "eventBytes": 13824,
+      "resources": {
+        "instructions": 39863883,
+        "readBytes": 1536,
+        "writeBytes": 10020,
+        "readOnlyEntries": 5,
+        "readWriteEntries": 35,
+        "transactionBytes": 7756,
+        "resourceFee": "374196"
+      }
+    },
+    {
+      "size": 12,
+      "settled": true,
+      "correct": true,
+      "party": "CBH7ABYSS4AGCKRJ7VQA22V66XXG3GCXPP6A56D4TRSIILMSN4KEEFTK",
+      "partyHash": "6d254fea69b10f967104a31bc96699346656f1f9a1b76fb42eb5517e8f14c670",
+      "closeHash": "03727aff56d3893ff493fa438a1a1de20a430c8f7233341d1609649b774cdec6",
+      "closeMs": 2961,
+      "paid": "43.0000000",
+      "refundsRight": 12,
+      "fee": "352822",
+      "eventBytes": 15044,
+      "resources": {
+        "instructions": 43481460,
+        "readBytes": 1652,
+        "writeBytes": 10900,
+        "readOnlyEntries": 5,
+        "readWriteEntries": 38,
+        "transactionBytes": 8392,
+        "resourceFee": "397237"
+      }
+    },
+    {
+      "size": 13,
+      "settled": true,
+      "correct": true,
+      "party": "CB7C7YP5VY62W3TD7VC2U3CJEE2RE5XBKDMCQJOLYMIS7UKHVINHWZPR",
+      "partyHash": "07acfa925f40ebc3d7e2815745a232497867d9f563141117fbcdbc22dab1484e",
+      "closeHash": "9111ee3fd58aeacaddda515c97a95af2f6c07e61c6d39c3a22e94532aeadfcba",
+      "closeMs": 2422,
+      "paid": "49.0000000",
+      "refundsRight": 13,
+      "fee": "373684",
+      "eventBytes": 16264,
+      "resources": {
+        "instructions": 47033083,
+        "readBytes": 1768,
+        "writeBytes": 11780,
+        "readOnlyEntries": 5,
+        "readWriteEntries": 41,
+        "transactionBytes": 9028,
+        "resourceFee": "420261"
+      }
+    },
+    {
+      "size": 14,
+      "settled": false,
+      "correct": true,
+      "party": "CC6IJ5PGSWI33VFXAWK5TIMJK54USJVUHSEXKISY6TSB7JG2DDIS466G",
+      "stage": "apply",
+      "error": "{\"tx_failed\":[{\"op_inner\":{\"invoke_host_function\":\"resource_limit_exceeded\"}}]}",
+      "closeHash": "2ee5d0ff934644713c01ace73a2c7c7d6d94171a23167a0cdb04cbd8ceb75587"
+    }
+  ]
+}

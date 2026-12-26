@@ -65,6 +65,8 @@ export interface Confirmed {
   feeCharged: string;
   returnValue: unknown;
   events: ContractEvent[];
+  /** Contract event bytes, which the network caps per transaction. */
+  eventBytes: number;
   resources: Resources | null;
 }
 
@@ -167,6 +169,7 @@ export async function send(
   while (performance.now() < deadline) {
     const found = await server.getTransaction(sent.hash);
     if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) {
+      const contractEvents = found.events.contractEventsXdr.flat();
       return {
         hash: sent.hash,
         ledger: found.ledger,
@@ -174,7 +177,8 @@ export async function send(
         simulateMs,
         feeCharged: found.resultXdr.feeCharged.toString(),
         returnValue: found.returnValue ? scValToNative(found.returnValue) : undefined,
-        events: found.events.contractEventsXdr.flat().map(readEvent),
+        events: contractEvents.map(readEvent),
+        eventBytes: contractEvents.reduce((sum, event) => sum + event.toXDR().length, 0),
         resources,
       };
     }
