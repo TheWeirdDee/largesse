@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
@@ -7,10 +8,13 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
  * The phone is this computer at half speed, on a 1.6 Mbps connection with a 150 ms delay.
  */
 const RELAY = process.env.E2E_RELAY_URL ?? "http://localhost:8787";
-const PAGES = ["/", "/demo", "/p/222222", "/how"];
+/** "/p" stands for the invitation to a real party, opened for this test. */
+const PAGES = ["/", "/p", "/demo", "/how"];
 
 interface PageSpeed {
   path: string;
+  /** Milliseconds until the first words or pictures were painted. Median of three visits. */
+  firstPaint: number;
   /** Milliseconds until the biggest thing on the screen was painted. Median of three visits. */
   largestPaint: number;
   layoutShift: number;
@@ -58,7 +62,8 @@ async function visit(browser: Browser, path: string) {
   await page.goto(path, { waitUntil: "load" });
   const seen = await page.evaluate(
     () =>
-      new Promise<{ paint: number; shift: number }>((resolve) => {
+      new Promise<{ first: number; paint: number; shift: number }>((resolve) => {
+        const first = performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0;
         let paint = 0;
         let shift = 0;
         new PerformanceObserver((list) => {
@@ -71,19 +76,31 @@ async function visit(browser: Browser, path: string) {
             }
           }
         }).observe({ type: "layout-shift", buffered: true });
-        setTimeout(() => resolve({ paint, shift }), 3000);
+        setTimeout(() => resolve({ first, paint, shift }), 3000);
       }),
   );
   await context.close();
   return { ...seen, script, total };
 }
 
+async function openParty(origin: string): Promise<string> {
+  const response = await fetch(`${RELAY}/demo`, {
+    method: "POST",
+    headers: { origin },
+    body: JSON.stringify({ token: randomBytes(32).toString("hex") }),
+  });
+  const { code } = JSON.parse(await response.text());
+  return code;
+}
+
 for (const path of PAGES) {
-  test(`${path} on a slow phone`, async ({ browser }) => {
+  test(`${path} on a slow phone`, async ({ browser, baseURL }) => {
+    const address = path === "/p" ? `/p/${await openParty(baseURL ?? "")}` : path;
     const visits = [];
-    for (let i = 0; i < 3; i++) visits.push(await visit(browser, path));
+    for (let i = 0; i < 3; i++) visits.push(await visit(browser, address));
     const page: PageSpeed = {
       path,
+      firstPaint: Math.round(median(visits.map(({ first }) => first))),
       largestPaint: Math.round(median(visits.map(({ paint }) => paint))),
       layoutShift: Number(Math.max(...visits.map(({ shift }) => shift)).toFixed(3)),
       scriptKB: Math.round(median(visits.map(({ script }) => script)) / 1024),
