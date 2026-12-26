@@ -420,6 +420,11 @@ export const copy = {
       unchecked: "Your budget is open on Stellar, but the party server hasn't checked it yet.",
       tooLate: "The party ended before your budget was checked. You can take it back yourself.",
       demoBusy: "There are no demo budgets free right now. Try again in a minute.",
+      crowded:
+        "Lots of people on this connection are setting up at once. Nothing was sent. Try again in a minute.",
+      noGrant:
+        "We can't give this wallet any more test dollars. Use another wallet, or try again tomorrow.",
+      serverDown: "We couldn't reach the party server. Nothing was sent. Try again.",
       checkAgain: "Check again",
       takeBack: "Take the budget back",
       failed: "The budget didn't open. Your dollars are still in your wallet.",

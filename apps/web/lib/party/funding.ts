@@ -23,7 +23,10 @@ export type FundingProblem =
   | "unconfirmed"
   | "unchecked"
   | "tooLate"
-  | "demoBusy";
+  | "demoBusy"
+  | "crowded"
+  | "noGrant"
+  | "serverDown";
 
 export interface ConnectedWallet {
   wallet: Wallet;
@@ -57,11 +60,18 @@ type Problem = { problem: FundingProblem };
 const isProblem = (error: unknown): error is Problem =>
   typeof error === "object" && error !== null && "problem" in error;
 
+const REFUSALS: Partial<Record<RelayError["reason"], FundingProblem>> = {
+  closed: "tooLate",
+  busy: "demoBusy",
+  full: "demoBusy",
+  slow: "crowded",
+  unreachable: "serverDown",
+};
+
 /** Puts every way this can go wrong into one of the sentences the guest can read. */
 function problemOf(error: unknown): FundingProblem {
   if (error instanceof RelayError) {
-    if (error.reason === "closed") return "tooLate";
-    return error.reason === "busy" || error.reason === "full" ? "demoBusy" : "networkDown";
+    return REFUSALS[error.reason] ?? "networkDown";
   }
   if (!isProblem(error)) {
     console.error(error);
@@ -73,6 +83,18 @@ function problemOf(error: unknown): FundingProblem {
     ...(error instanceof Error && error.name === "WalletError" ? { network: "wrongNetwork" } : {}),
   };
   return words[error.problem] ?? error.problem;
+}
+
+/** Asks for the account or the dollars this wallet still needs. */
+async function dollarsFor(address: string) {
+  try {
+    return await relay.setUpWallet(address);
+  } catch (error) {
+    if (error instanceof RelayError && error.reason === "busy") {
+      throw { problem: "noGrant" } satisfies Problem;
+    }
+    throw error;
+  }
 }
 
 const loadStellar = () => import("../stellar/budgets");
@@ -149,12 +171,12 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
       if (!connected) return;
       const { wallet, address } = connected;
       setBusy("settingUp");
-      let account = await relay.setUpWallet(address);
+      let account = await dollarsFor(address);
       if (account.dollars === null) {
         const stellar = await loadStellar();
         const signed = await sign(wallet, address, await stellar.prepareTrustline(address));
         await stellar.submit(signed);
-        account = await relay.setUpWallet(address);
+        account = await dollarsFor(address);
       }
       const amount = account.dollars === null ? null : BigInt(account.dollars);
       setConnected({ wallet, address, exists: account.exists, dollars: amount });
