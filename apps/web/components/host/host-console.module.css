@@ -1,0 +1,45 @@
+.desk {
+  display: grid;
+  gap: 2.5rem;
+  padding-block: 2rem 4rem;
+}
+
+.slip {
+  padding: 1.35rem 1.35rem 1.1rem;
+  box-shadow: var(--shadow-sheet);
+}
+
+.guest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1rem;
+  border-top: 1px solid rgb(35 37 29 / 0.3);
+  padding-block: 0.65rem;
+}
+
+.dialog {
+  width: min(100% - 2rem, 34rem);
+  margin: auto;
+  padding: clamp(1.4rem, 5vw, 2.25rem);
+}
+
+.dialog::backdrop {
+  background: rgb(18 22 14 / 0.66);
+}
+
+@media (min-width: 1024px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    column-gap: clamp(3rem, 6vw, 7rem);
+    padding-top: 2.75rem;
+  }
+
+  .guests {
+    grid-column: 1;
+  }
+
+  .latest {
+    grid-column: 2;
+  }
+}

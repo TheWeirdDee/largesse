@@ -1,0 +1,44 @@
+.layout {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: 2rem clamp(1rem, 5vw, 3rem) 4rem;
+}
+
+.preview {
+  position: relative;
+  height: 15rem;
+}
+
+.preview figcaption {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0.35rem 0.75rem;
+  background: var(--color-olive-dark);
+  color: var(--color-paper);
+  font-size: 0.875rem;
+}
+
+@media (min-width: 1024px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .sheet {
+    margin-inline: auto 0;
+    padding-block: 3.5rem 5rem;
+  }
+
+  .preview {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+  }
+}

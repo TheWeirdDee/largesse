@@ -1,0 +1,424 @@
+"use client";
+
+import { formatDollars } from "@largesse/core/money";
+import {
+  ArrowUpRight,
+  Eye,
+  EyeOff,
+  LoaderCircle,
+  Pause,
+  Play,
+  TriangleAlert,
+  Wifi,
+  WifiOff,
+} from "lucide-react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { copy } from "@/content/copy";
+import { explorerTransaction, shorten } from "@/lib/network";
+import { useRoom } from "@/lib/party/hooks";
+import { type HostAction, relay } from "@/lib/party/relay";
+import { hostTokens } from "@/lib/party/slips";
+import { type Guest, isLive, type Party } from "@/lib/party/types";
+import { lastMinute, ranked, settledCount, sprayView, totalSprayed } from "@/lib/party/views";
+import { useOrigin } from "@/lib/use-origin";
+import { Button, ButtonLink, buttonClass } from "../button";
+import { CopyButton } from "../copy-button";
+import { Message } from "../page-shell";
+import { Qr } from "../qr";
+import { ReloadButton } from "../reload-button";
+import { RollingTotal } from "../rolling-total";
+import styles from "./host-console.module.css";
+
+const words = copy.console;
+
+/** The host's side of a party. The private part of the link stays in this browser. */
+export function HostConsole({ code }: { code: string }) {
+  const [token, setToken] = useState<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    const linked = /^#([0-9a-f]{64})$/.exec(window.location.hash)?.[1];
+    if (linked) {
+      hostTokens.save(code, linked);
+      // Out of the address bar, so it isn't shared or photographed by accident.
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+    setToken(linked ?? hostTokens.find(code));
+  }, [code]);
+
+  if (token === undefined) return <Message title={copy.site.loading} />;
+  if (token === null) {
+    return (
+      <Message title={words.notHost} hint={words.notHostHint}>
+        <ButtonLink href="/host">{copy.site.nav.host}</ButtonLink>
+        <ButtonLink href={`/p/${code}`} tone="line">
+          {copy.guest.join}
+        </ButtonLink>
+      </Message>
+    );
+  }
+  return <Connected code={code} token={token} />;
+}
+
+function Connected({ code, token }: { code: string; token: string }) {
+  const { state } = useRoom(code, token);
+  if (state.kind === "loading") return <Message title={copy.site.loading} />;
+  if (state.kind === "missing") {
+    return <Message title={copy.guest.notFound} hint={copy.guest.notFoundHint} />;
+  }
+  if (state.kind === "unreachable") {
+    return (
+      <Message title={copy.site.unreachable} hint={copy.site.unreachableHint}>
+        <ReloadButton />
+      </Message>
+    );
+  }
+  return <Desk party={state.party} connected={state.connected} token={token} />;
+}
+
+function Desk({ party, connected, token }: { party: Party; connected: boolean; token: string }) {
+  return (
+    <div>
+      <div className="ground-olive">
+        <div className="shell flex flex-wrap items-center justify-between gap-x-8 gap-y-1 py-3">
+          <h1 className="headline text-2xl [overflow-wrap:anywhere]">{party.name}</h1>
+          <p role="status" className="flex items-center gap-4 font-[640]">
+            <span>{words.status[party.status]}</span>
+            <span className="flex items-center gap-1.5">
+              {connected ? (
+                <Wifi aria-hidden="true" className="size-5" />
+              ) : (
+                <WifiOff aria-hidden="true" className="size-5" />
+              )}
+              {connected ? words.connected : words.reconnecting}
+            </span>
+          </p>
+        </div>
+      </div>
+      <div className={`shell ${styles.desk}`}>
+        <section className={styles.main}>
+          <Figures party={party} />
+          <Controls party={party} token={token} />
+        </section>
+        <aside className={styles.side}>
+          {isLive(party) ? <Share party={party} token={token} /> : <Results party={party} />}
+        </aside>
+        <Guests party={party} token={token} />
+        <Latest party={party} />
+      </div>
+    </div>
+  );
+}
+
+function Figures({ party }: { party: Party }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 5000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <>
+      <p className="font-[650]">{isLive(party) ? words.total : words.finalTotal}</p>
+      <RollingTotal
+        amount={totalSprayed(party)}
+        className="figures mt-1 text-[clamp(4.6rem,20vw,11rem)]"
+      />
+      <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-2">
+        <Small name={words.budgets} count={party.guests.length} />
+        {isLive(party) ? (
+          <Small name={words.perMinute} count={lastMinute(party.recent, now)} />
+        ) : null}
+      </dl>
+    </>
+  );
+}
+
+const Small = ({ name, count }: { name: (count: number) => string; count: number }) => (
+  <div className="flex items-baseline gap-2.5">
+    <dd className="figures order-first text-3xl">{count}</dd>
+    <dt>{name(count)}</dt>
+  </div>
+);
+
+function Controls({ party, token }: { party: Party; token: string }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  const act = async (action: HostAction) => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await relay.act(party.code, token, action);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const done = settledCount(party);
+  const trouble = party.guests.filter(({ state }) => state === "failed").length;
+  const total = totalSprayed(party);
+
+  return (
+    <div className="mt-8">
+      {isLive(party) ? (
+        <div className="flex flex-wrap gap-3">
+          <Button
+            tone="line"
+            disabled={busy}
+            onClick={() => act(party.status === "paused" ? "resume" : "pause")}
+          >
+            {party.status === "paused" ? (
+              <Play aria-hidden="true" className="size-5" />
+            ) : (
+              <Pause aria-hidden="true" className="size-5" />
+            )}
+            {party.status === "paused" ? words.resume : words.pause}
+          </Button>
+          <Button tone="brick" disabled={busy} onClick={() => dialog.current?.showModal()}>
+            {words.end}
+          </Button>
+        </div>
+      ) : party.status === "settling" ? (
+        <div role="status">
+          <p className="flex items-center gap-3 text-xl font-[650]">
+            <LoaderCircle aria-hidden="true" className="size-6 animate-spin" />
+            {done > 0 ? words.settling(done, party.guests.length) : words.settlingFirst}
+          </p>
+          <div aria-hidden="true" className="mt-4 h-2 max-w-md bg-ink/15">
+            <div
+              className="h-full bg-brick transition-[width] duration-500"
+              style={{ width: `${(done / Math.max(1, party.guests.length)) * 100}%` }}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="max-w-xl">
+          <p role="status" className="text-xl font-[650]">
+            {party.status === "partial"
+              ? party.settlement?.held
+                ? words.held(party.celebrantName)
+                : words.partial(trouble)
+              : total > 0n
+                ? words.result(
+                    formatDollars(party.settlement?.paid ?? 0n),
+                    party.celebrantName,
+                    party.settlement?.hashes.length ?? 0,
+                  )
+                : words.resultEmpty}
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            {party.status === "partial" ? (
+              <Button disabled={busy} onClick={() => act("retry")}>
+                {words.retry}
+              </Button>
+            ) : null}
+            <ButtonLink
+              href={`/r/${party.code}`}
+              tone={party.status === "partial" ? "line" : "ink"}
+            >
+              {words.openRegister}
+            </ButtonLink>
+          </div>
+        </div>
+      )}
+      {failed ? (
+        <p role="alert" className="mt-4 flex gap-2.5 font-[620] text-bad">
+          <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+          {words.actionFailed}
+        </p>
+      ) : null}
+      <dialog ref={dialog} aria-labelledby="end-title" className={`${styles.dialog} ground-light`}>
+        <h2 id="end-title" className="display text-5xl">
+          {words.endTitle}
+        </h2>
+        <p className="mt-4 text-lg">
+          {total > 0n
+            ? words.endText(formatDollars(total), party.celebrantName, party.guests.length)
+            : words.endEmpty}
+        </p>
+        <div className="mt-7 flex flex-wrap gap-3">
+          <Button
+            tone="brick"
+            onClick={() => {
+              dialog.current?.close();
+              void act("end");
+            }}
+          >
+            {words.end}
+          </Button>
+          <Button tone="line" onClick={() => dialog.current?.close()}>
+            {words.cancel}
+          </Button>
+        </div>
+      </dialog>
+    </div>
+  );
+}
+
+function Share({ party, token }: { party: Party; token: string }) {
+  const origin = useOrigin();
+  const link = `${origin}/p/${party.code}`;
+  return (
+    <div className={`${styles.slip} ground-olive`}>
+      <h2 className="headline text-3xl">{words.share}</h2>
+      <div className="mt-4 flex items-end gap-5">
+        {origin ? (
+          <Qr value={link} label={words.qrLabel(party.code)} className="w-36 shrink-0" />
+        ) : (
+          <div className="size-36" />
+        )}
+        <p>
+          <span className="block">{words.code}</span>
+          <strong className="text-[2.1rem] font-[800] tracking-[0.03em]">{party.code}</strong>
+        </p>
+      </div>
+      <div className="mt-5 grid gap-3">
+        <CopyButton tone="cream" label={words.copyLink} done={words.linkCopied} text={() => link} />
+        <a
+          href={`/hall/${party.code}`}
+          target="_blank"
+          rel="noreferrer"
+          className={buttonClass("line")}
+        >
+          {words.openHall}
+          <ArrowUpRight aria-hidden="true" className="size-5" />
+        </a>
+        <p className="small-print">{words.openHallHint}</p>
+      </div>
+      <div className="mt-4 border-t border-paper/35 pt-3">
+        <CopyButton
+          tone="bare"
+          className="-ml-4"
+          label={words.keepLink}
+          text={() => `${origin}/host/${party.code}#${token}`}
+        />
+        <p className="small-print">{words.keepLinkHint}</p>
+        <p className="small-print mt-3">{words.dayCloses}</p>
+      </div>
+    </div>
+  );
+}
+
+function Results({ party }: { party: Party }) {
+  const hashes = party.settlement?.hashes ?? [];
+  if (hashes.length === 0) return null;
+  return (
+    <div className={`${styles.slip} ground-paper`}>
+      <h2 className="headline text-2xl">{copy.register.transactions}</h2>
+      <ul className="typed mt-3">
+        {hashes.map((hash) => (
+          <li key={hash} className="border-t border-ink/35">
+            <a
+              href={explorerTransaction(hash)}
+              target="_blank"
+              rel="noreferrer"
+              className="link inline-flex min-h-11 items-center gap-1.5"
+            >
+              {shorten(hash, 8)}
+              <ArrowUpRight aria-hidden="true" className="size-4" />
+              <span className="sr-only">{copy.site.opensNew}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Guests({ party, token }: { party: Party; token: string }) {
+  const guests = useMemo(() => {
+    const sprayed = ranked(party.guests);
+    return [...sprayed, ...party.guests.filter((guest) => guest.sprayed === 0n)];
+  }, [party.guests]);
+  return (
+    <section className={styles.guests}>
+      <h2 className="headline text-3xl">{words.guests}</h2>
+      {guests.length === 0 ? (
+        <p className="mt-4 max-w-md text-lg">{words.empty}</p>
+      ) : (
+        <>
+          <ul className="mt-4 border-b border-ink/30">
+            {guests.map((guest) => (
+              <GuestRow key={guest.id} guest={guest} party={party} token={token} />
+            ))}
+          </ul>
+          <p className="small-print mt-3 text-ink-soft">{words.hiddenHint}</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+function GuestRow({ guest, party, token }: { guest: Guest; party: Party; token: string }) {
+  const [failed, setFailed] = useState(false);
+  const share = Number((guest.sprayed * 1000n) / (guest.deposit || 1n)) / 10;
+  const Icon = guest.hidden ? Eye : EyeOff;
+  const state: Partial<Record<Guest["state"], ReactNode>> = {
+    closing: words.budgetSettling,
+    closed: guest.returned === null ? null : words.returned(formatDollars(guest.returned)),
+    failed: <span className="text-bad">{words.budgetFailed}</span>,
+  };
+  return (
+    <li className={styles.guest}>
+      <div className="min-w-0">
+        <p className={`truncate text-lg font-[680] ${guest.hidden ? "line-through" : ""}`}>
+          {guest.name}
+          {guest.place ? <span className="font-[450]"> {guest.place}</span> : null}
+        </p>
+        <div aria-hidden="true" className="mt-1.5 h-1 bg-ink/15">
+          <div className="h-full bg-olive" style={{ width: `${share}%` }} />
+        </div>
+      </div>
+      <p className="text-right tabular-nums">
+        <b className="font-[700]">
+          {words.sprayedOf(formatDollars(guest.sprayed), formatDollars(guest.deposit))}
+        </b>
+        <span className="small-print block">{state[guest.state]}</span>
+      </p>
+      {isLive(party) ? (
+        <button
+          type="button"
+          onClick={() => {
+            setFailed(false);
+            relay
+              .setHidden(party.code, token, guest.id, !guest.hidden)
+              .catch(() => setFailed(true));
+          }}
+          className={`grid size-11 place-items-center hover:bg-ink/10 ${failed ? "text-bad" : ""}`}
+        >
+          <Icon aria-hidden="true" className="size-5" />
+          <span className="sr-only">
+            {`${guest.hidden ? words.showName : words.hideName}: ${guest.name}`}
+          </span>
+        </button>
+      ) : null}
+    </li>
+  );
+}
+
+function Latest({ party }: { party: Party }) {
+  return (
+    <section className={styles.latest}>
+      <h2 className="headline text-3xl">{words.recent}</h2>
+      {party.recent.length === 0 ? (
+        <p className="mt-4 text-lg">{words.noSprays}</p>
+      ) : (
+        <ol className="mt-4">
+          {party.recent.slice(0, 8).map((spray) => {
+            const view = sprayView(party, spray);
+            return (
+              <li
+                key={spray.seq}
+                className="flex justify-between gap-4 border-t border-ink/30 py-2.5 text-lg"
+              >
+                <span className="truncate">{view.name}</span>
+                <b className="tabular-nums">${view.denomination}</b>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+}

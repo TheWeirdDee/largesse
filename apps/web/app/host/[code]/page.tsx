@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
+import { HostConsole } from "@/components/host/host-console";
 import { PageShell } from "@/components/page-shell";
-import { HostConsole } from "@/components/party/host-console";
 import { copy } from "@/content/copy";
 import { cleanCode } from "@/lib/party/codes";
 
 export const metadata: Metadata = {
-  title: copy.createParty.title,
+  title: copy.console.pageTitle,
   robots: { index: false },
 };
 
