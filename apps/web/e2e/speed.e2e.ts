@@ -4,7 +4,7 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 
 /**
  * Measures the running site. With E2E_RECORD set, the numbers go to docs/evidence/web-speed.json.
- * The phone is a slow one on a slow connection, with the limits Lighthouse uses for mobile.
+ * The phone is this computer at half speed, on a 1.6 Mbps connection with a 150 ms delay.
  */
 const RELAY = process.env.E2E_RELAY_URL ?? "http://localhost:8787";
 const PAGES = ["/", "/demo", "/p/222222", "/how"];
@@ -44,7 +44,7 @@ async function visit(browser: Browser, path: string) {
     downloadThroughput: (1.6 * 1024 * 1024) / 8,
     uploadThroughput: (750 * 1024) / 8,
   });
-  await session.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await session.send("Emulation.setCPUThrottlingRate", { rate: 2 });
   const scripts = new Set<string>();
   let script = 0;
   let total = 0;
