@@ -236,7 +236,19 @@ const result = {
     settle: settleMs,
   },
 };
-console.log(JSON.stringify(result, null, 2));
+const explorer = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
+for (const { name, sprayed: total, returned, openHash } of party.guests) {
+  console.log(
+    `${name} sprayed ${formatDollars(BigInt(total))}, ${formatDollars(BigInt(returned ?? 0))} went back`,
+  );
+  if (openHash) console.log(`  budget opened   ${explorer(openHash)}`);
+}
+console.log(
+  `celebrant paid ${formatDollars(BigInt(party.settlement?.paid ?? 0))} in ${settleMs} ms`,
+);
+for (const hash of party.settlement?.hashes ?? [])
+  console.log(`  settlement      ${explorer(hash)}`);
+console.log(pass ? "PASS: the ledger agrees with every total" : "FAIL: the ledger doesn't agree");
 if (options.record) {
   const folder = new URL("../docs/evidence/live/", import.meta.url);
   mkdirSync(folder, { recursive: true });

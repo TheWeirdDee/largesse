@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "pnpm --filter @largesse/core build && pnpm --filter @largesse/web dev",
     "build": "pnpm -r build",
+    "demo": "pnpm --filter @largesse/core build && pnpm --filter @largesse/scripts demo",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "lint": "biome check .",
