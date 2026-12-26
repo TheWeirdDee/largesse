@@ -7,6 +7,33 @@ const inTransactions = (count: number) =>
   count === 1 ? "in one transaction" : `in ${count} transactions`;
 
 export const copy = {
+  site: {
+    name: "Largesse",
+    description:
+      "Spray dollars at a party in Lagos from anywhere. Every flick lands on the hall screen with your name.",
+    nav: {
+      how: "How it works",
+      evidence: "Evidence",
+      host: "Start a party",
+      demo: "Run a demo party",
+      menu: "Menu",
+      close: "Close",
+      label: "Main",
+    },
+    skip: "Skip to content",
+    footer: "Spray from anywhere. Settle once.",
+    source: "Source code",
+    notFound: "There's nothing at this address.",
+    goHome: "Go to the front page",
+    broke: "Something broke on this page.",
+    tryAgain: "Try again",
+    loading: "Loading",
+    unreachable: "Can't reach the party server. Try again.",
+    previewBar: "Design preview. Nothing here is on Stellar yet.",
+    noTransaction: "The transaction link goes here once this runs on Stellar.",
+    transaction: "See the transaction",
+  },
+
   landing: {
     line: "Spray dollars at a party in Lagos from anywhere.",
     paragraph:
@@ -15,6 +42,73 @@ export const copy = {
     startParty: "Start a party",
     joinLabel: "Got a party code?",
     join: "Join",
+    codeInvalid: "A party code has 6 letters and numbers.",
+    play: {
+      party: "Your flick lands here",
+      name: "You",
+      invite: "Go on, flick a note.",
+      about: "This hall is for play. No money moves.",
+      refill: "Fill it up again",
+    },
+    problem: {
+      title: "You're in Houston. The party is in Lagos.",
+      lines: [
+        "At a Nigerian party you honour someone by spraying them. You walk up while they dance and put money on them, note by note, with the whole hall watching.",
+        "From abroad, you send cash through a cousin and nobody sees it land. Or the app wants a Nigerian card, a Nigerian bank or a Nigerian phone number, and you sit it out.",
+      ],
+      answer:
+        "Largesse puts you back in the room, with your own dollars and your name on the wall.",
+    },
+    programme: {
+      title: "Order of programme",
+      items: [
+        {
+          title: "The party opens",
+          who: "Host",
+          text: "The host names the party and the person it's for, then puts the QR on the hall screen.",
+        },
+        {
+          title: "You fund a budget",
+          who: "Guests",
+          text: "Pick an amount and approve it once in your wallet. That's the only approval of the night.",
+        },
+        {
+          title: "Spraying",
+          who: "Everyone",
+          text: "Flick a note up off your phone. It falls on the hall screen with your name, ready for the MC to call out.",
+        },
+        {
+          title: "The party closes",
+          who: "Host",
+          text: "The celebrant is paid everything that was sprayed. What you didn't spray comes back to you.",
+        },
+      ],
+    },
+    trust: {
+      title: "Your budget has two ways out. To the celebrant, or back to you.",
+      facts: [
+        {
+          title: "Nobody can redirect it",
+          text: "The celebrant's account is fixed the moment the party is created. The host can't change it, and neither can we.",
+        },
+        {
+          title: "Nobody can take more than you flicked",
+          text: "Your phone signs each new total. Anything above your budget is refused.",
+        },
+        {
+          title: "You can always get it back",
+          text: "If Largesse disappears in the middle of a party, your wallet can pull your budget back after about 12 hours.",
+        },
+      ],
+      recorded: (guests: number, seconds: string) =>
+        `In a recorded test run, ${guests} guests' budgets closed in one transaction, in ${seconds} seconds.`,
+      open: "Open that transaction",
+      evidence: "See every recorded run",
+    },
+    last: {
+      title: "See a whole party in a minute",
+      text: "Two guests, a hall screen and the settlement at the end. No wallet and no sign-up.",
+    },
     lastParty: (total: string, guests: number, transactions: number) =>
       `Last party: ${total} sprayed by ${plural(guests, "guest", "guests")}, settled ${inTransactions(transactions)}`,
   },
@@ -37,10 +131,39 @@ export const copy = {
     unreachable: "Can't reach the party server. Try again.",
     settlementFailed: (guest: string) => `${guest}'s channel didn't close.`,
     retry: "Retry",
+    title: "Demo party",
+    intro:
+      "You play both guests. Flick their notes, watch the hall, then end the party and see where the money went.",
+    dollars: "Test dollars on Stellar testnet.",
+    playing: "Playing as",
+    switchGuest: "Choose a guest",
+    paying: "Paying the celebrant",
+    register: "Register",
+    openRegister: "Open the register",
+    recordedRuns: "Read the recorded runs",
+    nothingSprayed: "Flick something first, then end the party.",
   },
 
   createParty: {
     title: "Start a party",
+    intro: "You'll get a QR for your guests and a screen for the hall. It takes about a minute.",
+    partyNamePlaceholder: "Ada and Femi's wedding",
+    celebrantNameHint: "The person being sprayed. Shown when they're paid.",
+    celebrantAddressHint: "Everything sprayed is paid here. It can't be changed after this.",
+    required: "Fill this in.",
+    checking: "Checking the account",
+    canReceive: "This account can receive dollars.",
+    checkFailed: "Couldn't check that account. Look at your connection and try again.",
+    stepsCopied: "Steps copied",
+    steps: (code: string, issuer: string) =>
+      [
+        "To receive dollars from the party:",
+        "1. Open your Stellar wallet and switch it to testnet.",
+        "2. Choose to add an asset or a trustline.",
+        `3. Enter the asset code ${code} and this issuer: ${issuer}`,
+        "4. Approve it, then send your address (it starts with G) to the host.",
+      ].join("\n"),
+    previewFill: "Fill in a test party",
     partyName: "Party name",
     celebrantName: "Celebrant's name",
     celebrantAddress: "Celebrant's Stellar address",
@@ -78,10 +201,29 @@ export const copy = {
     settled: "Party closed",
     partial: (failed: number) =>
       `${plural(failed, "channel", "channels")} didn't close. Retry below.`,
+    linkCopied: "Link copied",
+    code: "Party code",
+    qrLabel: (code: string) => `QR code for joining party ${code}`,
+    showName: "Show name",
+    resume: "Resume spraying",
+    guests: "Guests",
+    sprayedOf: (sprayed: string, deposit: string) => `${sprayed} of ${deposit}`,
+    noSprays: "No sprays yet.",
+    cancel: "Keep going",
+    result: (total: string, celebrant: string, transactions: number) =>
+      `${total} paid to ${celebrant} ${inTransactions(transactions)}.`,
+    resultEmpty: "Nobody sprayed. Every budget went back.",
+    returned: (amount: string) => `${amount} returned`,
+    closedRow: "Closed",
+    closingRow: "Closing",
+    failedRow: "Didn't close",
+    status: { open: "Open", paused: "Paused", settling: "Closing", settled: "Closed" },
     tokenInvalid: "This host link doesn't work. Open the one you got when you created the party.",
   },
 
   guest: {
+    pageTitle: "Join the party",
+    whoSprays: "Who's spraying?",
     yourName: "Your name",
     yourNameHint: "Shown on the hall screen",
     yourPlace: "Where you're from (optional)",
@@ -106,9 +248,25 @@ export const copy = {
     retry: "Retry",
     waiting: "Waiting to send",
     duplicateTab: "This party is open in another tab",
+    useThisTab: "Use this tab",
+    joining: "You're joining",
+    forWhom: (celebrant: string) => `For ${celebrant}`,
+    nameMissing: "Type your name first.",
+    otherAmount: "Amount in dollars",
+    amountInvalid: "Type a whole dollar amount from $1 to $1,000.",
+    testDollars: "Test dollars on Stellar testnet.",
+    left: "left",
+    padHint: "Flick a note up, or tap it",
+    sending: "Sending",
+    flick: (amount: string) => `Flick ${amount}`,
+    openRegister: "Open the register",
+    closing: "The party is closing",
+    yours: "You sprayed",
+    cameBack: "Came back to you",
   },
 
   hall: {
+    pageTitle: "Hall screen",
     sound: "Sound",
     waiting: "Waiting for the first spray",
     reconnecting: "Reconnecting",
@@ -116,7 +274,14 @@ export const copy = {
     settling: "Closing the party",
     ended: (total: string, guests: number, celebrant: string, transactions: number) =>
       `Party closed. ${total} sprayed by ${plural(guests, "guest", "guests")}. Paid to ${celebrant} ${inTransactions(transactions)}.`,
+    endedEmpty: "Party closed. Nobody sprayed.",
     notFound: "That party code doesn't exist",
+    topSprayers: "Top sprayers",
+    scan: "Scan to spray",
+    or: "or enter the code",
+    soundOn: "Sound on",
+    fullScreen: "Full screen",
+    screen: (party: string) => `Hall screen for ${party}`,
   },
 
   register: {
@@ -137,12 +302,35 @@ export const copy = {
     print: "Print",
     notSettled: "The register opens when the party closes",
     partial: "Some channels are still closing",
+    forWhom: (celebrant: string) => `Sprayed for ${celebrant}`,
+    guests: (count: number) => plural(count, "guest", "guests"),
+    total: "Total sprayed",
+    settlement: "Settlement",
+    fromPreview: "Totals from the design preview",
+    toHall: "Go to the hall screen",
+    empty: "Nobody joined this party.",
+    pending: "Not yet",
     notFound: "That party code doesn't exist",
   },
 
   evidence: {
     title: "Evidence",
+    intro:
+      "Every row is a real run on Stellar testnet, including the ones that failed. The numbers come from script output kept in the repo.",
     empty: "No recorded runs yet.",
+    kinds: {
+      lifecycle: "Lifecycle",
+      batch: "Batch",
+      demo: "Demo",
+      party: "Party",
+      failure: "Failure",
+      baseline: "Baseline",
+    },
+    results: { pass: "Worked", refused: "Refused, as it should be", fail: "Failed" },
+    what: "What happened",
+    none: "None",
+    seconds: (value: string) => `${value} s`,
+    notMeasured: "Flick times on a phone are not measured yet.",
     columns: {
       date: "Date",
       kind: "Kind",
@@ -160,6 +348,7 @@ export const copy = {
 
   how: {
     title: "How it works",
+    try: "Try it with a demo party",
     lines: [
       "Host creates a party.",
       "Guest funds a budget.",
