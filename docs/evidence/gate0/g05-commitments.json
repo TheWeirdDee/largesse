@@ -1,0 +1,67 @@
+{
+  "id": "g05-commitments",
+  "startedAt": "2026-12-26T08:19:20.794Z",
+  "pass": true,
+  "bytesEqualPrepareCommitment": [
+    {
+      "amount": "0.0000000",
+      "equal": true
+    },
+    {
+      "amount": "1.0000000",
+      "equal": true
+    },
+    {
+      "amount": "3.0000000",
+      "equal": true
+    },
+    {
+      "amount": "7.0000000",
+      "equal": true
+    },
+    {
+      "amount": "19.9999999",
+      "equal": true
+    }
+  ],
+  "channel": "CBIQFCFTHK24JDBL762HO2W43GH5OVEQW5DXFNNHIBS4PYNMSTN3E5YD",
+  "closeHash": "0ad3db5d82000bb9cef760d1c29a1274c63ad70883ecfc7e36fff700567e1011",
+  "closeMs": 5863,
+  "paid": "7.0000000",
+  "refunded": "13.0000000",
+  "adversarial": {
+    "stale": {
+      "pass": true,
+      "hash": "160e7e0f486ec06659c18ca2767546e2c6a9e7434d521def8cded106b1304172",
+      "extraPaid": "0.0000000"
+    },
+    "oversized": {
+      "pass": true,
+      "error": "simulate: HostError: Error(Contract, #10)",
+      "channel": "CBARU5I5IFADJPFBTPBN6ULWOHYTIHIKWLX5SN4Y2R6XDR43R6BNVJ2U",
+      "kept": "20.0000000"
+    },
+    "wrongSigner": {
+      "pass": true,
+      "error": "simulate: HostError: Error(Crypto, InvalidInput)",
+      "channel": "CBWETZCRFPWUEHEC3USE5ISZCAS4FJD7B5P5HZQY67YPKYXL64WPXPBL",
+      "kept": "20.0000000"
+    },
+    "wrongChannel": {
+      "pass": true,
+      "error": "simulate: HostError: Error(Crypto, InvalidInput)",
+      "channel": "CCB7OGX5JE6SK2GRJZQINHCBTNBXDMLLTNMPCWG6ZJNVMOGF3C6JWTNH",
+      "kept": "20.0000000"
+    },
+    "unsignedZero": {
+      "pass": true,
+      "error": "simulate: HostError: Error(Crypto, InvalidInput)",
+      "channel": "CD3QBVA3WIVR2CA74DQHZFD3VOKXF25DP3YJB3KJXFMRXJE32BQSMGDU",
+      "kept": "20.0000000"
+    }
+  },
+  "signedZero": {
+    "hash": "918780e90077712d879dbd36db6d6531483a3069608cda41f3b3bae0e177adcf",
+    "refunded": "20.0000000"
+  }
+}
