@@ -1,1 +1,126 @@
 @import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-night: #07231a;
+  --color-forest: #0b3022;
+  --color-leaf: #124433;
+  --color-fern: #2a6b51;
+  --color-mist: #b9d0c0;
+  --color-ivory: #fbf6e6;
+  --color-paper: #edf2e6;
+  --color-sheet: #fbfcf6;
+  --color-rule: #c6d1bc;
+  --color-ink: #12241b;
+  --color-quiet: #4a5f54;
+  --color-gold: #f0b93a;
+  --color-brass: #7d560f;
+  --color-coral: #c5421e;
+  --color-coral-deep: #9d3114;
+  --color-indigo: #31459a;
+
+  --font-display: "Caprasimo", "Cooper Black", Georgia, serif;
+  --font-sans: "Figtree Variable", "Segoe UI", system-ui, sans-serif;
+
+  --radius-note: 0.5rem;
+  --breakpoint-xs: 26rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+    min-width: 20rem;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--color-ink);
+  }
+
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-ink);
+  }
+}
+
+/* Strip-woven cloth, laid as a trim. The one brand pattern; used once or twice per screen. */
+@utility woven {
+  background:
+    repeating-linear-gradient(90deg, rgb(7 35 26 / 0.16) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(
+      90deg,
+      #c5421e 0 34px,
+      #f0b93a 34px 38px,
+      #fbf6e6 38px 52px,
+      #f0b93a 52px 56px,
+      #0b3022 56px 86px,
+      #fbf6e6 86px 89px,
+      #31459a 89px 108px,
+      #fbf6e6 108px 111px,
+      #0b3022 111px 130px,
+      #f0b93a 130px 134px
+    );
+}
+
+@utility shell {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 78rem;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
