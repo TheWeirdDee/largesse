@@ -1,3 +1,5 @@
+import { once } from "node:events";
+import { connect } from "node:net";
 import { dollars, hexToBytes, verifyCommitment } from "@largesse/core";
 import type { ClientMessage, ServerMessage, SignedTotals } from "@largesse/core/wire";
 import { Keypair } from "@stellar/stellar-sdk";
@@ -229,6 +231,31 @@ describe("the live connection", () => {
     const server = await relay();
     const { code } = (await server.post("/parties", PARTY)).body;
     await expect(tab(server.base, code, "https://elsewhere.test")).rejects.toThrow("403");
+  });
+
+  it("outlives a visitor who is turned away and hangs up rudely", async () => {
+    const server = await relay();
+    await Promise.all(
+      Array.from({ length: 20 }, async () => {
+        const visitor = connect(server.port, "127.0.0.1");
+        visitor.on("error", () => {});
+        visitor.write(
+          [
+            "GET /parties/ABCDEF/live HTTP/1.1",
+            "Host: relay.test",
+            "Connection: Upgrade",
+            "Upgrade: websocket",
+            "Sec-WebSocket-Version: 13",
+            "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
+            "Origin: https://elsewhere.test\r\n\r\n",
+          ].join("\r\n"),
+        );
+        await once(visitor, "data");
+        visitor.resetAndDestroy();
+        await once(visitor, "close");
+      }),
+    );
+    expect((await fetch(`${server.base}/health`)).status).toBe(200);
   });
 
   it.each(["hello", "[]", '{"t":"spray"}', '{"t":"spray","note":3}', "null"])(

@@ -61,8 +61,12 @@ export async function startRelay(options: RelayOptions) {
   server.on("upgrade", (request, socket, head) => {
     const code = LIVE_PATH.exec(request.url ?? "")?.[1];
     const address = clientOf(request, addressHeader);
-    const refuse = (status: string) =>
+    // Nobody else listens for this yet, and an error nobody listens for would end the process.
+    socket.on("error", () => socket.destroy());
+    const refuse = (status: string) => {
+      socket.once("finish", () => socket.destroy());
       socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
+    };
     if (!connections.take(address)) {
       refuse("429 Too Many Requests");
       return;
