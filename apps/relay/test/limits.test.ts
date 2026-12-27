@@ -1,7 +1,12 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
-import { BUDGETS_PER_DAY, DEMOS_PER_DAY, GRANTS_PER_DAY } from "../src/demo.js";
+import {
+  BUDGETS_PER_DAY,
+  DEMOS_PER_DAY,
+  GRANTS_PER_DAY,
+  GRANTS_PER_NEW_WALLET,
+} from "../src/demo.js";
 import { ALLOWED, Allowances, AT_ONCE, Doors, Limiter, networkOf, Shared } from "../src/limits.js";
-import { PARTIES_PER_DAY } from "../src/parties.js";
+import { MAX_GUESTS, PARTIES_PER_DAY } from "../src/parties.js";
 
 describe("a limiter", () => {
   it("lets a burst through and then keeps to its pace", () => {
@@ -58,6 +63,10 @@ describe("a visitor's share of the day", () => {
     expect(got).toBeGreaterThanOrEqual(ALLOWED[kind][0]);
     expect(got).toBeLessThanOrEqual(everybody / 2);
     expect(allowances.take(kind, "somebody else")).toBe(true);
+  });
+
+  it("is enough for a full party where everybody comes with a new wallet", () => {
+    expect(GRANTS_PER_DAY).toBeGreaterThanOrEqual(MAX_GUESTS * GRANTS_PER_NEW_WALLET);
   });
 });
 

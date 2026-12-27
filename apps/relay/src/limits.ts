@@ -74,7 +74,7 @@ export const ALLOWED = {
   party: [60, 40 / DAY],
   demo: [150, 100 / DAY],
   demoBudget: [400, 300 / DAY],
-  walletGrant: [80, 60 / DAY],
+  walletGrant: [160, 120 / DAY],
   /** Questions we pass on to a public Stellar server. A join that works isn't counted. */
   account: [90, 2],
   join: [120, 1 / 5],

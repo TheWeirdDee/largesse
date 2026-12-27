@@ -21,9 +21,12 @@ export const DEMOS_PER_DAY = 500;
 export const BUDGETS_PER_DEMO = 12;
 /** Every demo budget ties up our test dollars until its party settles. */
 export const BUDGETS_PER_DAY = 2000;
-export const GRANTS_PER_DAY = 300;
-/** Opening an account and paying into it are one each. The rest are for when Stellar fails us. */
-const GRANTS_PER_WALLET = 4;
+/** Opening an account and paying into it are one each. */
+export const GRANTS_PER_NEW_WALLET = 2;
+/** Room for a full party of new wallets. Opening an account costs our faucet 5 test lumens. */
+export const GRANTS_PER_DAY = 600;
+/** Twice what it takes, for when Stellar fails us. */
+const GRANTS_PER_WALLET = 2 * GRANTS_PER_NEW_WALLET;
 
 const DETAILS = {
   name: "Bisi turns 60",
