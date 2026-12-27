@@ -2,6 +2,7 @@ import { formatDollars } from "@largesse/core/money";
 import { CloudOff, Hourglass, LoaderCircle } from "lucide-react";
 import { copy } from "@/content/copy";
 import { explorerTransaction, shorten } from "@/lib/network";
+import { payoutWaits } from "@/lib/party/books";
 import { type Slip, slips } from "@/lib/party/slips";
 import { undelivered } from "@/lib/party/sprayer";
 import type { Guest, Party } from "@/lib/party/types";
@@ -19,6 +20,8 @@ export function Farewell({ party, guest, slip }: { party: Party; guest: Guest; s
   const settled = guest.state === "closed" && guest.paid !== null && guest.returned !== null;
   const waiting = guest.state === "refund_pending";
   const stuck = guest.state === "failed" || waiting;
+  /** Out of this budget, and not known to have reached the celebrant. */
+  const onItsWay = (settled || waiting) && (guest.paid ?? 0n) > 0n && payoutWaits(party);
   /** Thrown while this phone was cut off, and still here when the party ended. */
   const lost = undelivered((slips.find(slip.code, slip.seat) ?? slip).unsent, guest.sprayed);
   return (
@@ -34,7 +37,7 @@ export function Farewell({ party, guest, slip }: { party: Party; guest: Guest; s
           {settled || waiting ? (
             <>
               <Line
-                name={words.paid(party.celebrantName)}
+                name={(onItsWay ? words.collected : words.paid)(party.celebrantName)}
                 value={formatDollars(guest.paid ?? 0n)}
               />
               <Line name={words.back} value={formatDollars(guest.returned ?? 0n)} />
@@ -60,6 +63,12 @@ export function Farewell({ party, guest, slip }: { party: Party; guest: Guest; s
                 : words.waiting}
           </p>
         )}
+        {onItsWay ? (
+          <p role="status" className="mt-4 flex gap-3 text-lg font-[620]">
+            <Hourglass aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-wait" />
+            {words.payoutWaits(party.celebrantName)}
+          </p>
+        ) : null}
         {lost > 0n ? (
           <p className="mt-4 flex gap-3 text-lg font-[620]">
             <CloudOff aria-hidden="true" className="mt-0.5 size-6 shrink-0" />

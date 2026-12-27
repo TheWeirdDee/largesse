@@ -375,6 +375,10 @@ export const copy = {
     openRegister: "Open the register",
     held: (celebrant: string, amount: string) =>
       `${celebrant}'s account couldn't take ${amount}, so the party contract is keeping it for them. They need to add the test dollar to their wallet again. We keep trying.`,
+    unseen: (celebrant: string, amount: string) =>
+      `We can't see yet whether ${amount} reached ${celebrant}'s account. We keep checking.`,
+    short: (amount: string) =>
+      `${amount} of what was sprayed wasn't collected, because the budget it came from was emptied first. It went back to the guest, and it can't be collected any more.`,
     refunds: (count: number, amount: string) =>
       `${amount} is still in ${plural(count, "guest's budget", "guests' budgets")}, because their ${count === 1 ? "wallet" : "wallets"} couldn't take it back. We keep trying, and they can take it back themselves.`,
     demoRefunds: (amount: string) =>
@@ -523,6 +527,9 @@ export const copy = {
       sprayed: "You sprayed",
       back: "Came back to you",
       paid: (celebrant: string) => `Paid to ${celebrant}`,
+      collected: (celebrant: string) => `Collected for ${celebrant}`,
+      payoutWaits: (celebrant: string) =>
+        `We haven't seen this reach ${celebrant}'s account yet. The party contract can't send it anywhere else.`,
       waiting: "Your budget is being settled.",
       failed: "Your budget hasn't settled yet. We keep trying, or you can take it back yourself.",
       remaining: "Still in your budget",
@@ -557,6 +564,7 @@ export const copy = {
     partialText: (done: number, total: number) => `${done} of ${total} budgets settled`,
     refundText: (celebrant: string) => `${celebrant} is paid. A refund is still on its way.`,
     heldText: (celebrant: string) => `Payment is waiting for ${celebrant}'s account.`,
+    unseenText: (celebrant: string) => `Checking that ${celebrant} has the money`,
     thanks: (celebrant: string) => `Thank you from ${celebrant}`,
     settled: (guests: number, transactions: number) =>
       `${plural(guests, "guest", "guests")}, settled ${inTransactions(transactions)}`,
@@ -579,7 +587,7 @@ export const copy = {
       place: "Place",
       deposit: "Budget",
       sprayed: "Sprayed",
-      paid: "Paid out",
+      paid: "Collected",
       returned: "Returned",
       remaining: "Still in budget",
       budget: "Budget contract",
@@ -590,15 +598,16 @@ export const copy = {
     received: "Reached the celebrant",
     matches: "Complete",
     differs: "Doesn't match",
+    payout: "Payout waiting",
     refund: "Refund waiting",
     pending: "Not settled yet",
     takeBack: "Take it back",
     checkHint:
-      "Complete means the celebrant's part was paid out, the rest was returned and nothing is left in the budget.",
+      "Complete means the celebrant has their part, the rest was returned and nothing is left in the budget.",
     books: {
       title: "Where every dollar went",
       deposited: "Put into budgets",
-      paid: "Paid out for the celebrant",
+      paid: "Collected for the celebrant",
       returned: "Returned to guests",
       remaining: "Still in guest budgets",
       received: (celebrant: string) => `Reached ${celebrant}'s account`,

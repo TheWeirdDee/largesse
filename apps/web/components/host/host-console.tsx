@@ -29,6 +29,7 @@ import {
   looseEndLines,
   ranked,
   settledCount,
+  shortfallLine,
   sprayView,
   totalSprayed,
 } from "@/lib/party/views";
@@ -192,6 +193,7 @@ function Controls({ party, token }: { party: Party; token: string }) {
   const done = settledCount(party);
   const paused = party.status === "paused";
   const total = totalSprayed(party);
+  const short = shortfallLine(party);
 
   return (
     <div className="mt-8">
@@ -253,6 +255,12 @@ function Controls({ party, token }: { party: Party; token: string }) {
                   : words.resultEmpty}
               </p>
             )}
+            {short ? (
+              <p className="flex gap-3">
+                <TriangleAlert aria-hidden="true" className="mt-1 size-5 shrink-0 text-bad" />
+                {short}
+              </p>
+            ) : null}
           </div>
           <div className="mt-5 flex flex-wrap gap-3">
             {party.status === "partial" ? (

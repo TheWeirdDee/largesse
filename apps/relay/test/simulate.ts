@@ -62,6 +62,17 @@ const orders: Record<string, (value: string) => unknown> = {
   holdPayouts: () => {
     now.chain.trouble.payoutHeld = true;
   },
+  /** The ledger won't show what this party's contract holds. */
+  hideParty: (code) => {
+    now.chain.trouble.unseen = new Set([now.relay.store.party(code)?.contract ?? ""]);
+  },
+  /** The guest waited out the 12 hours and took the whole budget back. */
+  empty: (guest) => {
+    const budget = now.chain.ledger.get(now.relay.store.guest(guest)?.channel ?? "");
+    if (!budget) throw new Error("No such guest");
+    budget.closesAt = 1;
+    budget.balance = 0n;
+  },
   silence: () => {
     now.chain.trouble.unreachable = true;
   },

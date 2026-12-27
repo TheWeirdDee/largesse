@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { dollars } from "@largesse/core";
 import { describe, expect, it } from "vitest";
 import { Store } from "../src/store.js";
-import { temporaryDatabase } from "./setup.js";
+import { newGuest, newParty, open, temporaryDatabase } from "./setup.js";
 
 /** The tables as the first deployed version made them, with the parts this test reads. */
 const FIRST_VERSION = `
@@ -73,5 +73,41 @@ describe("opening a database from the first version", () => {
     const store = new Store(path);
     expect(store.guest("b")?.remaining).toBe(dollars(80n));
     store.close();
+  });
+});
+
+describe("opening a database from the second version", () => {
+  it("keeps a party that is waiting for a refund and a payout, and can still finish it", async () => {
+    const relay = open();
+    const code = await newParty(relay);
+    const phone = await newGuest(relay, code, dollars(20n));
+    phone.spray(relay, 5);
+    const funder = relay.chain.ledger.get(phone.channel)?.funder ?? "";
+    relay.chain.trouble = { cannotReceive: new Set([funder]), payoutHeld: true };
+    relay.parties.end(code);
+    await relay.settler.idle();
+    const before = relay.parties.view(code, true);
+    relay.close();
+
+    // The same tables without what the third version added.
+    const db = new DatabaseSync(relay.path);
+    db.exec("ALTER TABLE parties DROP COLUMN read_at; PRAGMA user_version = 2");
+    db.close();
+
+    const upgraded = open(relay.path, relay.chain);
+    expect(upgraded.parties.view(code, true)).toEqual(before);
+    expect(before).toMatchObject({
+      status: "partial",
+      settlement: { received: "0", held: String(dollars(5n)) },
+      guests: [{ state: "refund_pending", remaining: String(dollars(15n)) }],
+    });
+    relay.chain.trouble = {};
+    upgraded.parties.retry(code);
+    await upgraded.settler.idle();
+    expect(upgraded.parties.view(code, true)).toMatchObject({
+      status: "settled",
+      settlement: { received: String(dollars(5n)), held: "0" },
+      guests: [{ state: "closed", returned: String(dollars(15n)), remaining: "0" }],
+    });
   });
 });

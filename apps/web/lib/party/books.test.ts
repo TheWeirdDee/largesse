@@ -1,7 +1,7 @@
 import { dollars } from "@largesse/core/money";
 import { describe, expect, it } from "vitest";
 import { copy } from "@/content/copy";
-import { booksOf, checkOf, isBalanced, looseEnds } from "./books";
+import { booksOf, checkOf, isBalanced, looseEnds, payoutWaits, shortfall } from "./books";
 import type { Guest, Party } from "./types";
 import { looseEndLines } from "./views";
 
@@ -71,7 +71,32 @@ describe("the register's check", () => {
     ["something is still in the budget", guest({ remaining: usd(1) }), "differs"],
     ["it hasn't been collected", untouched, "pending"],
   ])("when %s", (_, one, check) => {
-    expect(checkOf(one)).toBe(check);
+    expect(checkOf(one, false)).toBe(check);
+  });
+
+  it("isn't complete while the celebrant's part hasn't arrived", () => {
+    expect(checkOf(guest({}), true)).toBe("payout");
+    expect(checkOf(bounced, true)).toBe("refund");
+    // Nothing of this budget is on its way to anybody.
+    expect(checkOf(guest({ sprayed: 0n, paid: 0n, returned: usd(100) }), true)).toBe("matches");
+  });
+});
+
+describe("a payout", () => {
+  it("waits until the celebrant has everything that was collected", () => {
+    expect(payoutWaits(party([guest({}), guest({})], 40))).toBe(false);
+    expect(payoutWaits(party([guest({}), guest({})], 20, 20))).toBe(true);
+    expect(payoutWaits(party([guest({})], 0))).toBe(true);
+  });
+});
+
+describe("what can't be collected any more", () => {
+  it("counts only budgets that are empty", () => {
+    const emptied = guest({ paid: usd(5), returned: usd(95) });
+    expect(shortfall(party([guest({}), emptied], 25))).toBe(usd(15));
+    expect(shortfall(party([guest({}), bounced, untouched], 40))).toBe(0n);
+    // Someone may have collected a note the server never saw. That isn't missing.
+    expect(shortfall(party([guest({ paid: usd(21), returned: usd(79) })], 21))).toBe(0n);
   });
 });
 
@@ -83,6 +108,7 @@ describe("what is left to do", () => {
       refunds: 1,
       refundAmount: usd(80),
       held: usd(20),
+      unseen: 0n,
     });
     expect(looseEndLines(open)).toEqual([
       copy.console.partial(1),
@@ -90,5 +116,6 @@ describe("what is left to do", () => {
       copy.console.refunds(1, "$80"),
     ]);
     expect(looseEndLines(party([guest({})], 20))).toEqual([]);
+    expect(looseEndLines(party([guest({})], 0))).toEqual([copy.console.unseen("Mama", "$20")]);
   });
 });

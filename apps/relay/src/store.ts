@@ -17,6 +17,8 @@ export interface PartyRow {
   received: bigint;
   /** What the party contract still keeps because the celebrant's account couldn't take it. */
   held: bigint;
+  /** The ledger these books were last read at. An older reading says nothing new. */
+  readAt: number;
 }
 
 export interface GuestRow {
@@ -59,7 +61,7 @@ export interface BatchRow {
   guests: string[];
 }
 
-export type NewParty = Omit<PartyRow, "status" | "received" | "held">;
+export type NewParty = Omit<PartyRow, "status" | "received" | "held" | "readAt">;
 export type NewGuest = Pick<
   GuestRow,
   "id" | "code" | "channel" | "commitmentKey" | "name" | "place" | "deposit" | "signature"
@@ -159,8 +161,10 @@ const REMAINING = `
   ) STRICT;
 `;
 
+const READ_AT = "ALTER TABLE parties ADD COLUMN read_at INTEGER NOT NULL DEFAULT 0";
+
 /** Run once each, in order. The database remembers how many it has had. */
-const VERSIONS = [FIRST, REMAINING];
+const VERSIONS = [FIRST, REMAINING, READ_AT];
 
 type Row = Record<string, SQLOutputValue>;
 
@@ -199,6 +203,7 @@ const toParty = (row: Row): PartyRow => ({
   createHash: maybeText(row, "create_hash"),
   received: BigInt(text(row, "received")),
   held: BigInt(text(row, "held")),
+  readAt: number(row, "read_at"),
 });
 
 const toGuest = (row: Row): GuestRow => ({
@@ -316,15 +321,19 @@ export class Store {
     );
   }
 
-  /**
-   * Everything that leaves a budget goes through the party contract, and the contract pays nobody
-   * but the celebrant. So what it no longer holds has reached them, whoever sent the transaction.
-   */
-  recordPayout(code: string, held: bigint) {
-    const left = this.guests(code).reduce((sum, { paid }) => sum + (paid ?? 0n), 0n);
-    this.#sql("UPDATE parties SET received = ?, held = ? WHERE code = ?").run(
-      String(left > held ? left - held : 0n),
+  /** What has left a party's budgets for the celebrant, whether or not it has reached them. */
+  collected(code: string): bigint {
+    return this.guests(code).reduce((sum, { paid }) => sum + (paid ?? 0n), 0n);
+  }
+
+  recordPayout(
+    code: string,
+    { received, held, readAt }: Pick<PartyRow, "received" | "held" | "readAt">,
+  ) {
+    this.#sql("UPDATE parties SET received = ?, held = ?, read_at = ? WHERE code = ?").run(
+      String(received),
       String(held),
+      readAt,
       code,
     );
   }

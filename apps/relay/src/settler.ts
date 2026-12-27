@@ -70,8 +70,10 @@ export class Settler {
       ...open.map(({ channel }) => channel),
       party.contract,
     ]);
-    // The host may have asked for another try while we were reading.
-    if (this.store.party(code)?.status !== "partial") return;
+    // The host may have asked for another try while we were reading. And a node that's behind may
+    // show the ledger from before the settlement, which would undo what is known since.
+    const { status, readAt } = this.store.party(code) ?? party;
+    if (status !== "partial" || reading.latestLedger < readAt) return;
     this.store.transaction(() => this.#book(code, open, reading, null));
     this.#finish(code);
     if (this.store.party(code)?.status !== "partial") return;
@@ -211,8 +213,24 @@ export class Settler {
         log("budget isn't finished", { code, guest: guest.id, state: standing.state });
       }
     }
-    const contract = this.store.party(code)?.contract ?? "";
-    this.store.recordPayout(code, balances.get(contract) ?? 0n);
+    this.#bookPayout(code, balances, latestLedger);
+  }
+
+  /**
+   * Everything that leaves a budget goes through the party contract, and the contract pays nobody
+   * but the celebrant. So what it no longer holds has reached them, whoever sent the transaction.
+   */
+  #bookPayout(code: string, balances: BudgetReading["balances"], readAt: number) {
+    const party = this.store.party(code);
+    if (!party) return;
+    const collected = this.store.collected(code);
+    const seen = balances.get(party.contract);
+    // A party that never collected anything has no balance to show. Otherwise it's unknown, and the
+    // last figures stand until the ledger shows it.
+    const held = seen ?? (collected === 0n ? 0n : null);
+    if (held === null) log("couldn't see what the party holds", { code });
+    const received = held === null || held > collected ? party.received : collected - held;
+    this.store.recordPayout(code, { received, held: held ?? party.held, readAt });
   }
 
   /** The ledger as it stands once the settlement has been applied. Null when stopping. */
@@ -221,13 +239,15 @@ export class Settler {
     guests: GuestRow[],
     ledger: number,
   ): Promise<BudgetReading | null> {
-    const contract = this.store.party(code)?.contract;
-    const asked = guests.map(({ channel }) => channel).concat(contract ?? []);
+    const party = this.store.party(code);
+    if (!party) return null;
+    const asked = [...guests.map(({ channel }) => channel), party.contract];
+    const from = Math.max(ledger, party.readAt);
     let failures = 0;
     while (!this.#stopped) {
       try {
         const reading = await this.chain.budgets(asked);
-        if (reading.latestLedger >= ledger) return reading;
+        if (reading.latestLedger >= from) return reading;
         failures = 0;
       } catch (error) {
         failures++;
@@ -259,10 +279,11 @@ export class Settler {
     const party = this.store.party(code);
     if (party?.status === "settling" || party?.status === "partial") {
       const waiting = this.store.guests(code).filter(({ state }) => state !== "closed").length;
-      const status = waiting > 0 || party.held > 0n ? "partial" : "settled";
+      const arrived = party.held === 0n && party.received === this.store.collected(code);
+      const status = waiting === 0 && arrived ? "settled" : "partial";
       if (status !== party.status) {
         this.store.setStatus(code, status);
-        log("party finished", { code, status, waiting });
+        log("party finished", { code, status, waiting, arrived });
       }
       if (status === "settled") this.#rests.delete(code);
     }

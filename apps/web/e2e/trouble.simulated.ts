@@ -85,7 +85,7 @@ test("a refund that bounces keeps the party open until the money is back", async
   await expect(row).not.toContainText("Complete");
   const books = host.locator("section", { hasText: "Where every dollar went" });
   await expect(books).toContainText("Put into budgets$600");
-  await expect(books).toContainText("Paid out for the celebrant$20");
+  await expect(books).toContainText("Collected for the celebrant$20");
   await expect(books).toContainText("Returned to guests$400");
   await expect(books).toContainText("Still in guest budgets$180");
   await expect(books).toContainText("It adds up.");
@@ -107,13 +107,22 @@ test("a refund that bounces keeps the party open until the money is back", async
 });
 
 test("money the celebrant's account can't take isn't shown as received", async ({ browser }) => {
-  const { code, host } = await night(browser);
+  const { code, host, phone } = await night(browser);
   await make("holdPayouts");
   await endParty(host);
   await expect(host.getByText(/Bisi's account couldn't take \$20/)).toBeVisible();
+  // The guest's own refund is back, but nobody may tell them that Bisi has been paid.
+  await expect(phone.getByText("Collected for Bisi")).toBeVisible();
+  await expect(phone.getByText(/We haven't seen this reach Bisi's account yet/)).toBeVisible();
+  await expect(phone.getByText("Paid to Bisi")).toBeHidden();
+  await look(phone, "trouble-held-receipt");
+
   await host.goto(`/r/${code}`);
+  const row = host.getByRole("row", { name: /Aunty Ronke/ });
+  await expect(row).toContainText("Payout waiting");
+  await expect(row).not.toContainText("Complete");
   const books = host.locator("section", { hasText: "Where every dollar went" });
-  await expect(books).toContainText("Paid out for the celebrant$20");
+  await expect(books).toContainText("Collected for the celebrant$20");
   await expect(books).toContainText("Reached Bisi's account$0");
   await expect(books).toContainText("Kept by the party contract for now$20");
   await look(host, "trouble-held-register");
@@ -122,6 +131,44 @@ test("money the celebrant's account can't take isn't shown as received", async (
   await make(`recheck/${code}`);
   await expect(books).toContainText("Reached Bisi's account$20");
   await expect(books).not.toContainText("Kept by the party contract");
+  await expect(row).toContainText("Complete");
+  await expect(phone.getByText("Paid to Bisi")).toBeVisible();
+  await expect(phone.getByText(/We haven't seen this reach/)).toBeHidden();
+});
+
+test("a payout nobody can see yet isn't called paid", async ({ browser }) => {
+  const { code, host, phone } = await night(browser);
+  const hall = await device(browser, { viewport: { width: 1920, height: 1080 } });
+  await hall.goto(`/hall/${code}`);
+  await make(`hideParty/${code}`);
+  await endParty(host);
+  await expect(
+    host.getByText(/We can't see yet whether \$20 reached Bisi's account/),
+  ).toBeVisible();
+  await expect(host.getByText("Partly settled")).toBeVisible();
+  await expect(hall.getByText("Checking that Bisi has the money")).toBeVisible();
+  await expect(phone.getByText("Paid to Bisi")).toBeHidden();
+  await look(host, "trouble-unseen-console");
+
+  await make("heal");
+  await make(`recheck/${code}`);
+  await expect(host.getByText("$20 paid to Bisi in one transaction.")).toBeVisible();
+  await expect(hall.getByText("Thank you from Bisi")).toBeVisible();
+  await expect(phone.getByText("Paid to Bisi")).toBeVisible();
+});
+
+test("money that was sprayed and never collected is named", async ({ browser }) => {
+  const { code, host, guest } = await night(browser);
+  await make(`empty/${guest}`);
+  await endParty(host);
+  const missing = host.getByText(/\$20 of what was sprayed wasn't collected/);
+  await expect(missing).toBeVisible();
+  await look(host, "trouble-short-console");
+  await host.goto(`/r/${code}`);
+  await expect(missing).toBeVisible();
+  const row = host.getByRole("row", { name: /Aunty Ronke/ });
+  await expect(row).toContainText("Doesn't match");
+  await look(host, "trouble-short-register");
 });
 
 test("a party that ends while the network is down settles once it's back", async ({ browser }) => {

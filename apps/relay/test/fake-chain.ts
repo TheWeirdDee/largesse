@@ -1,5 +1,12 @@
 import { randomBytes } from "node:crypto";
-import { type Budget, dollars, hexToBytes, verifyCommitment, WAIT_LEDGERS } from "@largesse/core";
+import {
+  type Budget,
+  type BudgetReading,
+  dollars,
+  hexToBytes,
+  verifyCommitment,
+  WAIT_LEDGERS,
+} from "@largesse/core";
 import { Networks, StrKey } from "@stellar/stellar-sdk";
 import { type Chain, ChainError, type Item, type Outcome, type Prepared } from "../src/chain.js";
 
@@ -34,8 +41,10 @@ export class FakeChain implements Chain {
     unreachable?: boolean;
     /** Nothing answers this many times in a row, and then it does. */
     unreachableFor?: number;
-    /** Budgets whose balance the ledger doesn't show. */
+    /** Contracts whose balance the ledger doesn't show. */
     unseen?: Set<string>;
+    /** Readings come from a node that has only got this far. */
+    behind?: BudgetReading;
     /** This many transactions are accepted and then never included. */
     drop?: number;
     /** This many apply on the network while the sender only sees an error. */
@@ -72,8 +81,13 @@ export class FakeChain implements Chain {
     return { exists: true, dollars: this.holders.get(address) ?? null };
   }
 
-  async budgets(contracts: string[]) {
+  async budgets(contracts: string[]): Promise<BudgetReading> {
     this.#reach();
+    return this.trouble.behind ?? this.read(contracts);
+  }
+
+  /** The ledger as it is now. Kept and handed out later, it is what a node that's behind says. */
+  read(contracts: string[]): BudgetReading {
     const budgets = new Map<string, Budget>();
     const balances = new Map<string, bigint>();
     for (const contract of contracts) {

@@ -281,9 +281,11 @@ export class Parties {
   }
 
   #settlement(party: PartyRow): WireSettlement | null {
-    if (party.status === "open" || party.status === "paused") return null;
+    const hashes = this.store.confirmedBatches(party.code);
+    // A guest who left early is settled while the party goes on, and their receipt needs this.
+    if ((party.status === "open" || party.status === "paused") && hashes.length === 0) return null;
     return {
-      hashes: this.store.confirmedBatches(party.code),
+      hashes,
       received: String(party.received),
       held: String(party.held),
     };

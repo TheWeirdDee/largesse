@@ -20,9 +20,11 @@ function noticeFor(party: Party, connected: boolean): string | null {
   if (party.status === "paused") return words.paused;
   const done = settledCount(party);
   if (party.status === "partial") {
-    const { unsettled, held } = looseEnds(party);
+    const { unsettled, held, unseen } = looseEnds(party);
     if (unsettled > 0) return words.partialText(done, party.guests.length);
-    return held > 0n ? words.heldText(party.celebrantName) : words.refundText(party.celebrantName);
+    if (held > 0n) return words.heldText(party.celebrantName);
+    if (unseen > 0n) return words.unseenText(party.celebrantName);
+    return words.refundText(party.celebrantName);
   }
   if (party.status !== "settling") return null;
   return done > 0 ? words.partialText(done, party.guests.length) : words.finalizing;

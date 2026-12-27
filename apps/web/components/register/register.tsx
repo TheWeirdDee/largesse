@@ -8,11 +8,11 @@ import { copy } from "@/content/copy";
 import { longDate } from "@/lib/dates";
 import { download } from "@/lib/download";
 import { explorerAccount, explorerContract, explorerTransaction, shorten } from "@/lib/network";
-import { booksOf, checkOf, isBalanced } from "@/lib/party/books";
+import { booksOf, checkOf, isBalanced, payoutWaits } from "@/lib/party/books";
 import { registerCsv } from "@/lib/party/csv";
 import { useRoom } from "@/lib/party/hooks";
 import { type Guest, isLive, type Party } from "@/lib/party/types";
-import { looseEndLines, publicName, totalSprayed } from "@/lib/party/views";
+import { looseEndLines, publicName, shortfallLine, totalSprayed } from "@/lib/party/views";
 import { Button, ButtonLink } from "../button";
 import { CopyButton } from "../copy-button";
 import { Message } from "../page-shell";
@@ -58,6 +58,8 @@ function Book({ party }: { party: Party }) {
   );
   const received = party.settlement?.received ?? 0n;
   const settled = party.status === "settled";
+  const waits = payoutWaits(party);
+  const short = shortfallLine(party);
   return (
     <div className={styles.page}>
       <article className={`${styles.sheet} ground-light`}>
@@ -78,7 +80,7 @@ function Book({ party }: { party: Party }) {
               tone="line"
               size="small"
               onClick={() =>
-                download(`largesse-${party.code}.csv`, "text/csv", registerCsv(guests))
+                download(`largesse-${party.code}.csv`, "text/csv", registerCsv(party, guests))
               }
             >
               {words.exportCsv}
@@ -114,6 +116,13 @@ function Book({ party }: { party: Party }) {
           </div>
         )}
 
+        {short ? (
+          <p className="mt-5 flex max-w-3xl gap-2.5 text-lg font-[640]">
+            <TriangleAlert aria-hidden="true" className="mt-1 size-5 shrink-0 text-bad" />
+            {short}
+          </p>
+        ) : null}
+
         {guests.length === 0 ? (
           <p className="mt-10 text-xl">{words.empty}</p>
         ) : (
@@ -131,7 +140,7 @@ function Book({ party }: { party: Party }) {
             </thead>
             <tbody>
               {guests.map((guest) => (
-                <Row key={guest.id} guest={guest} demo={party.demo} />
+                <Row key={guest.id} guest={guest} waits={waits} demo={party.demo} />
               ))}
             </tbody>
           </table>
@@ -207,13 +216,14 @@ const Entry = ({ name, amount, part }: { name: string; amount: bigint; part?: bo
 const checks = {
   matches: { icon: Check, tone: "text-good" },
   differs: { icon: TriangleAlert, tone: "text-bad" },
+  payout: { icon: Hourglass, tone: "text-wait" },
   refund: { icon: Hourglass, tone: "text-wait" },
   pending: { icon: null, tone: "" },
 } as const;
 
-function Row({ guest, demo }: { guest: Guest; demo: boolean }) {
+function Row({ guest, waits, demo }: { guest: Guest; waits: boolean; demo: boolean }) {
   const { columns } = words;
-  const check = checkOf(guest);
+  const check = checkOf(guest, waits);
   const { icon: Icon, tone } = checks[check];
   const amount = (units: bigint | null) => (units === null ? "…" : formatDollars(units));
   return (

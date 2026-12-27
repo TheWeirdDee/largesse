@@ -401,6 +401,8 @@ describe("a guest who takes their budget back early", () => {
     expect(view.status).toBe("open");
     expect(view.guests.map(({ state }) => state)).toEqual(["open", "closed", "open"]);
     expect(received(relay, contract)).toBe(leaver?.total);
+    // Their receipt says whether the celebrant has it, although nobody else is settled yet.
+    expect(view.settlement).toMatchObject({ received: String(leaver?.total), held: "0" });
     expect(leaver?.spray(relay, 1)).toMatchObject({ ok: false, reason: "over" });
     expect(phones[2]?.spray(relay, 1).ok).toBe(true);
   });

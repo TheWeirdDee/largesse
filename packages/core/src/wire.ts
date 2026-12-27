@@ -66,7 +66,7 @@ export interface WireSpray {
 export interface WireSettlement {
   /** Confirmed transactions, oldest first. */
   hashes: string[];
-  /** What reached the celebrant's account. It can be less than what left the budgets. */
+  /** What is known to have reached the celebrant. It can be less than what left the budgets. */
   received: string;
   /** What the party contract still keeps because the celebrant's account couldn't take it. */
   held: string;

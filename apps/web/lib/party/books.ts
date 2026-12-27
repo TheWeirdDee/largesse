@@ -3,7 +3,7 @@ import type { Guest, Party } from "./types";
 /** Where every dollar of a party is, as last read from Stellar. */
 export interface Books {
   deposited: bigint;
-  /** Left the budgets for the celebrant. */
+  /** Collected: left the budgets for the celebrant, but may not have reached them. */
   paid: bigint;
   /** Went back to the guests. */
   returned: bigint;
@@ -33,17 +33,34 @@ export function booksOf({ guests, settlement }: Party): Books {
 export const isBalanced = ({ deposited, paid, returned, remaining, received, held }: Books) =>
   deposited === paid + returned + remaining && paid === received + held;
 
-export type Check = "matches" | "differs" | "refund" | "pending";
+/**
+ * True while money that was collected isn't known to have reached the celebrant. The party contract
+ * pays out one sum for everybody, so then it can't be said of any one guest's money that it did.
+ */
+export function payoutWaits(party: Party): boolean {
+  const { paid, received } = booksOf(party);
+  return paid !== received;
+}
+
+/** What was sprayed from budgets that were emptied before it was collected. */
+export const shortfall = ({ guests }: Party): bigint =>
+  guests.reduce((sum, { state, sprayed, paid }) => {
+    const missing = state === "closed" && paid !== null ? sprayed - paid : 0n;
+    return missing > 0n ? sum + missing : sum;
+  }, 0n);
+
+export type Check = "matches" | "differs" | "payout" | "refund" | "pending";
 
 /**
- * What the register may say about one budget. "Matches" needs the whole deposit accounted for and
- * out of the budget. The celebrant having been paid isn't enough.
+ * What the register may say about one budget. "Matches" needs the whole deposit accounted for, out
+ * of the budget and arrived. A closed budget isn't enough, and neither is a paid celebrant.
  */
-export function checkOf(guest: Guest): Check {
+export function checkOf(guest: Guest, waits: boolean): Check {
   if (guest.state === "refund_pending") return "refund";
   if (guest.state !== "closed" || guest.paid === null || guest.returned === null) return "pending";
   const whole = guest.remaining === 0n && guest.paid + guest.returned === guest.deposit;
-  return whole && guest.paid === guest.sprayed ? "matches" : "differs";
+  if (!whole || guest.paid !== guest.sprayed) return "differs";
+  return waits && guest.paid > 0n ? "payout" : "matches";
 }
 
 /** What still has to happen before a party that has ended is settled. */
@@ -55,14 +72,19 @@ export interface LooseEnds {
   refundAmount: bigint;
   /** Waiting for the celebrant's account to take it. */
   held: bigint;
+  /** Collected, and not yet seen with the celebrant or in the party contract. */
+  unseen: bigint;
 }
 
-export function looseEnds({ guests, settlement }: Party): LooseEnds {
+export function looseEnds(party: Party): LooseEnds {
+  const { guests } = party;
+  const { paid, received, held } = booksOf(party);
   const refunds = guests.filter(({ state }) => state === "refund_pending");
   return {
     unsettled: guests.length - refunds.length - guests.filter((g) => g.state === "closed").length,
     refunds: refunds.length,
     refundAmount: refunds.reduce((sum, { remaining }) => sum + (remaining ?? 0n), 0n),
-    held: settlement?.held ?? 0n,
+    held,
+    unseen: paid > received + held ? paid - received - held : 0n,
   };
 }
