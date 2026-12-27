@@ -81,6 +81,14 @@ export class RelayClient {
   }
 }
 
+/** A new account that can hold the dollar, and has none yet. */
+export async function newWallet(relay: RelayClient, network: NetworkReply): Promise<Keypair> {
+  const wallet = Keypair.random();
+  await relay.call<AccountReply>(`/accounts/${wallet.publicKey()}/dollars`, {});
+  await holdDollar(network, wallet);
+  return wallet;
+}
+
 /** A new wallet that asks for test dollars and pays for its own budget, like any real guest. */
 export async function ownBudget(
   relay: RelayClient,
@@ -89,13 +97,9 @@ export async function ownBudget(
   commitmentKey: string,
   deposit: bigint,
 ): Promise<{ channel: string; hash: string; wallet: Keypair }> {
-  const wallet = Keypair.random();
+  const wallet = await newWallet(relay, network);
   const address = wallet.publicKey();
-  const setUp = () => relay.call<AccountReply>(`/accounts/${address}/dollars`, {});
-  await setUp();
-  const asset = new Asset(network.assetCode, network.assetIssuer);
-  await submitClassic(wallet, [Operation.changeTrust({ asset })]);
-  const { dollars: held } = await setUp();
+  const { dollars: held } = await relay.call<AccountReply>(`/accounts/${address}/dollars`, {});
   if (BigInt(held ?? 0) < deposit) throw new Error("The wallet didn't get its dollars");
   const salt = randomBytes(32);
   const { hash } = await submitContract(
@@ -123,9 +127,12 @@ export async function dropDollar(network: NetworkReply, wallet: Keypair): Promis
   const line = account?.balances.find(
     (one) => "asset_issuer" in one && one.asset_issuer === network.assetIssuer,
   );
-  if (!line) throw new Error("The wallet holds no dollars");
+  if (!line) throw new Error("The wallet doesn't hold the dollar");
+  const { balance: amount } = line;
   await submitClassic(wallet, [
-    Operation.payment({ destination: network.assetIssuer, asset, amount: line.balance }),
+    ...(Number(amount) > 0
+      ? [Operation.payment({ destination: network.assetIssuer, asset, amount })]
+      : []),
     Operation.changeTrust({ asset, limit: "0" }),
   ]);
 }

@@ -12,12 +12,17 @@
  *                   totals the host downloaded. The server only has the refunds left to do
  *   --bounce        with --own: one wallet drops the dollar, so its refund bounces. Then it takes the
  *                   dollar again and the party is settled for good
+ *   --mixed         with --own and 3 guests or more: one guest's refund and the celebrant's payout
+ *                   bounce in the same settlement. The celebrant's account is mended first, then
+ *                   the guest takes the refund out of the contract alone. With --restart the server
+ *                   restarts while both are waiting
  *   --record <id>   keep the result in docs/evidence/live, with --what "<sentence>"
  */
 import { randomBytes, randomInt } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import {
+  type AccountReply,
   type BudgetReply,
   bytesToHex,
   dollars,
@@ -34,12 +39,14 @@ import {
   DEPOSIT,
   dropDollar,
   holdDollar,
+  newWallet,
   ownBudget,
   publicHex,
   RelayClient,
   type Tab,
 } from "./lib/relay.js";
 import { percentile } from "./lib/report.js";
+import { invoke, submitContract } from "./lib/stellar.js";
 import { checkTotals, payCelebrant } from "./lib/totals.js";
 
 const { positionals, values: options } = parseArgs({
@@ -51,16 +58,22 @@ const { positionals, values: options } = parseArgs({
     restart: { type: "boolean", default: false },
     bounce: { type: "boolean", default: false },
     "without-us": { type: "boolean", default: false },
+    mixed: { type: "boolean", default: false },
     record: { type: "string" },
     what: { type: "string" },
   },
 });
 const [url, origin] = positionals;
 if (!url || !origin) throw new Error("Usage: live-party.ts <relay url> <origin> [options]");
-if ((options.bounce || options["without-us"]) && !options.own) {
-  throw new Error("--bounce and --without-us need --own");
+if ((options.bounce || options["without-us"] || options.mixed) && !options.own) {
+  throw new Error("--bounce, --without-us and --mixed need --own");
 }
 const count = Number(options.guests);
+if (options.mixed && (count < 3 || options.bounce)) {
+  throw new Error("--mixed needs 3 guests, and does what --bounce does by itself");
+}
+/** The server looks at unfinished parties again every five minutes. */
+const NOTICED_WITHIN_MS = 11 * 60_000;
 
 const NOTES: NoteValue[] = [5, 20, 1, 5, 5, 1, 20, 1, 5, 1];
 /** Opening budgets a few at a time keeps the public testnet server from turning us away. */
@@ -90,12 +103,14 @@ interface Guest {
 }
 
 const network = await relay.call<NetworkReply>("/network");
+/** Only when the script has to act for the celebrant. Otherwise the server's test account. */
+const celebrant = options.mixed ? await newWallet(relay, network) : null;
 const [{ code }, startMs] = await timed(() =>
   options.own
     ? relay.call<{ code: string }>("/parties", {
         name: "Test party with real wallets",
         celebrantName: "Test celebrant",
-        celebrantAddress: network.testCelebrant,
+        celebrantAddress: celebrant?.publicKey() ?? network.testCelebrant,
         hostName: "Largesse test script",
         date: null,
         token: hostToken,
@@ -184,7 +199,11 @@ async function spray(part: (notes: NoteValue[]) => NoteValue[]) {
 }
 
 let kept: boolean | null = null;
-if (options.restart) {
+/** False when something was wrong while money was outstanding. */
+let waited = true;
+/** The transaction a guest took their own refund with. */
+let refundTaken: string | null = null;
+if (options.restart && !options.mixed) {
   await spray((notes) => notes.slice(0, 5));
   console.log("RESTART THE SERVER NOW");
   await relay.throughRestart();
@@ -247,6 +266,49 @@ const inDollars = ({ agree, ...amounts }: Books) => ({
   serverAgrees: agree,
 });
 
+/** What a restart mustn't change. */
+const standing = ({ status, settlement, guests: seats }: WireParty) =>
+  JSON.stringify([status, settlement, seats]);
+
+/** Mends one account at a time, and checks after each that the server says only what is true. */
+async function mend(payee: Keypair, wallet: Keypair, channel: string): Promise<WireParty> {
+  if (options.restart) {
+    const before = standing(party);
+    console.log("RESTART THE SERVER NOW");
+    await relay.throughRestart(NOTICED_WITHIN_MS);
+    party = await relay.call<WireParty>(`/parties/${code}`);
+    kept = standing(party) === before;
+    console.log("back, with the refund and the payout still waiting:", kept);
+    hall = await relay.connect(code);
+  }
+  await holdDollar(network, payee);
+  party = await settle("retry");
+  const paid = await readBooks(party);
+  const { dollars: arrived } = await relay.call<AccountReply>(`/accounts/${payee.publicKey()}`);
+  waited &&=
+    party.status === "partial" &&
+    paid.agree &&
+    paid.held === 0n &&
+    paid.remaining === DEPOSIT - (bounced?.total ?? 0n) &&
+    arrived === String(sprayed);
+  console.log("the celebrant's account has", formatDollars(BigInt(arrived ?? 0)));
+  console.log("with only the refund left", party.status, inDollars(paid));
+
+  const transactions = party.settlement?.hashes.length;
+  await holdDollar(network, wallet);
+  const noticed = hall.until(
+    (m) => m.t === "party" && m.party.status === "settled",
+    NOTICED_WITHIN_MS,
+  );
+  const { hash } = await submitContract(wallet, invoke(channel, "refund", []));
+  console.log("the guest took the refund", hash);
+  refundTaken = hash;
+  await noticed;
+  party = await relay.call<WireParty>(`/parties/${code}`);
+  waited &&= party.settlement?.hashes.length === transactions;
+  return party;
+}
+
 let withoutUs: { paid: string; transactions: string[] } | null = null;
 if (options["without-us"]) {
   const file = await relay.call<SignedTotals>(`/parties/${code}/totals`, undefined, hostToken);
@@ -259,12 +321,12 @@ if (options["without-us"]) {
   console.log("paid without the server", withoutUs);
 }
 
-const bounced = options.bounce ? guests[0] : undefined;
+const bounced = options.bounce || options.mixed ? guests[0] : undefined;
 if (bounced?.wallet) await dropDollar(network, bounced.wallet);
+if (celebrant) await dropDollar(network, celebrant);
 const [ended, settleMs] = await timed(() => settle("end"));
 let party = ended;
 let whileWaiting: Books | null = null;
-let waited = true;
 if (bounced?.wallet) {
   whileWaiting = await readBooks(party);
   const shown = party.guests.find(({ channel }) => channel === bounced.channel);
@@ -272,10 +334,15 @@ if (bounced?.wallet) {
     party.status === "partial" &&
     shown?.state === "refund_pending" &&
     whileWaiting.agree &&
-    whileWaiting.remaining === DEPOSIT - bounced.total;
+    whileWaiting.remaining === DEPOSIT - bounced.total &&
+    whileWaiting.held === (celebrant ? sprayed : 0n);
   console.log("while the refund waits", party.status, inDollars(whileWaiting));
-  await holdDollar(network, bounced.wallet);
-  party = await settle("retry");
+  if (celebrant) {
+    party = await mend(celebrant, bounced.wallet, bounced.channel);
+  } else {
+    await holdDollar(network, bounced.wallet);
+    party = await settle("retry");
+  }
 }
 const books = await readBooks(party);
 console.log("in the end", party.status, inDollars(books));
@@ -309,6 +376,8 @@ const result = {
   books: inDollars(books),
   whileRefundWaited: whileWaiting && inDollars(whileWaiting),
   paidWithoutUs: withoutUs,
+  payoutBounced: options.mixed,
+  refundTakenByGuest: refundTaken,
   contract: party.contract,
   transactions: party.settlement?.hashes,
   budgetTransactions: party.guests.map(({ openHash }) => openHash),
