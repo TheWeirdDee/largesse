@@ -16,10 +16,14 @@
  *                   bounce in the same settlement. The celebrant's account is mended first, then
  *                   the guest takes the refund out of the contract alone. With --restart the server
  *                   restarts while both are waiting
+ *   --leave         with --own and 3 guests or more: one guest starts taking the budget back while the
+ *                   party goes on. The server has to notice, settle that budget alone and let the
+ *                   others go on spraying
  *   --again         with --own: once the party is settled, everybody asks for it again. The host
  *                   repeats the request, the same transactions are sent again, and a guest collects
  *                   the signed totals once more. No account may have changed
- *   --record <id>   keep the result in docs/evidence/live, with --what "<sentence>"
+ *   --record <id>   keep the result in docs/evidence/live, with --what "<sentence>", and the totals
+ *                   the host can download in docs/evidence/totals
  */
 import { randomBytes, randomInt } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -64,16 +68,19 @@ const { positionals, values: options } = parseArgs({
     "without-us": { type: "boolean", default: false },
     mixed: { type: "boolean", default: false },
     again: { type: "boolean", default: false },
+    leave: { type: "boolean", default: false },
     record: { type: "string" },
     what: { type: "string" },
   },
 });
 const [url, origin] = positionals;
 if (!url || !origin) throw new Error("Usage: live-party.ts <relay url> <origin> [options]");
-if ((options.bounce || options["without-us"] || options.mixed || options.again) && !options.own) {
-  throw new Error("--bounce, --without-us, --mixed and --again need --own");
+const { bounce, mixed, again, leave } = options;
+if ((bounce || options["without-us"] || mixed || again || leave) && !options.own) {
+  throw new Error("--bounce, --without-us, --mixed, --again and --leave need --own");
 }
 const count = Number(options.guests);
+if (leave && count < 3) throw new Error("--leave needs 3 guests");
 if (options.mixed && (count < 3 || options.bounce)) {
   throw new Error("--mixed needs 3 guests, and does what --bounce does by itself");
 }
@@ -225,7 +232,7 @@ if (options.restart && !options.mixed) {
 } else {
   await spray((notes) => notes);
 }
-const sprayed = guests.reduce((sum, { total }) => sum + total, 0n);
+let sprayed = guests.reduce((sum, { total }) => sum + total, 0n);
 console.log("sprayed", formatDollars(sprayed), "ack median", percentile(ackTimes, 0.5).toFixed(1));
 
 /** Has the host do something, waits for it to be over, and says how the party stands. */
@@ -328,6 +335,31 @@ if (options["without-us"]) {
   console.log("paid without the server", withoutUs);
 }
 
+/** A guest who takes the budget back during the party, and how long the server took to notice. */
+let left: { askHash: string; noticedAfterMs: number; settled: string | null } | null = null;
+if (leave) {
+  const [leaver, stays] = guests;
+  if (!leaver?.wallet || !stays) throw new Error("There is nobody to leave");
+  const gone = hall.until(
+    (m) =>
+      m.t === "party" &&
+      m.party.guests.some(({ id, state }) => id === leaver.id && state === "closed"),
+    NOTICED_WITHIN_MS,
+  );
+  const asked = await submitContract(leaver.wallet, invoke(leaver.channel, "close_start", []));
+  console.log("a guest asked for the budget back", asked.hash);
+  const [, noticedAfterMs] = await timed(() => gone);
+  const now = await relay.call<WireParty>(`/parties/${code}`);
+  const seat = now.guests.find(({ id }) => id === leaver.id);
+  waited &&=
+    now.status === "open" &&
+    seat?.paid === String(leaver.total) &&
+    seat.returned === String(DEPOSIT - leaver.total);
+  left = { askHash: asked.hash, noticedAfterMs, settled: seat?.settlementHash ?? null };
+  console.log("settled alone while the party goes on", waited, left);
+  await flick(stays, 5);
+  sprayed += dollars(5n);
+}
 const bounced = options.bounce || options.mixed ? guests[0] : undefined;
 if (bounced?.wallet) await dropDollar(network, bounced.wallet);
 if (payee) await dropDollar(network, payee);
@@ -407,6 +439,7 @@ const result = {
   payoutBounced: options.mixed,
   askedAgain: repeated,
   refundTakenByGuest: refundTaken,
+  leftEarly: left,
   contract: party.contract,
   transactions: party.settlement?.hashes,
   budgetTransactions: party.guests.map(({ openHash }) => openHash),
@@ -435,5 +468,10 @@ if (options.record) {
   const folder = new URL("../docs/evidence/live/", import.meta.url);
   mkdirSync(folder, { recursive: true });
   writeFileSync(new URL(`${options.record}.json`, folder), `${JSON.stringify(result, null, 2)}\n`);
+  // Demo parties have a host too: the script. Anybody can check the party with this file.
+  const totals = await relay.call<SignedTotals>(`/parties/${code}/totals`, undefined, hostToken);
+  const beside = new URL("../docs/evidence/totals/", import.meta.url);
+  mkdirSync(beside, { recursive: true });
+  writeFileSync(new URL(`${options.record}.json`, beside), `${JSON.stringify(totals, null, 2)}\n`);
 }
 process.exitCode = pass ? 0 : 1;

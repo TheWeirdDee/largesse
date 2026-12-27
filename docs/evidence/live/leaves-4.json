@@ -1,0 +1,63 @@
+{
+  "id": "leaves-4",
+  "at": "2026-12-27T18:53:25.273Z",
+  "what": "One of four guests starts taking the budget back while the party goes on. The server notices, pays the celebrant what that guest had sprayed and returns the rest. The others spray on",
+  "relay": "https://relay-production-e4fe647a.up.railway.app",
+  "pass": true,
+  "code": "BE3DRN",
+  "status": "settled",
+  "ownWallets": true,
+  "sprayedTogether": false,
+  "keptThroughRestart": null,
+  "guests": 4,
+  "notes": 28,
+  "sprayed": "1900000000",
+  "received": "1900000000",
+  "books": {
+    "deposited": "$400",
+    "paid": "$190",
+    "returned": "$210",
+    "remaining": "$0",
+    "held": "$0",
+    "serverAgrees": true
+  },
+  "whileRefundWaited": null,
+  "paidWithoutUs": null,
+  "payoutBounced": false,
+  "askedAgain": null,
+  "refundTakenByGuest": null,
+  "leftEarly": {
+    "askHash": "0dab3693e9b35f616b413bbd4cab539d3e37f0f290f6ee2cb64e514a13389440",
+    "noticedAfterMs": 75050,
+    "settled": "54ae5b0bb2c0071d7551a21577e03a2a0ce68c60b3c81eac0c911fbdf7241ea2"
+  },
+  "contract": "CD752QDBZ7IYHYV336NWX577NU3UIK4CWV6CUY2SMGVJPX37YPAWWBAL",
+  "transactions": [
+    "54ae5b0bb2c0071d7551a21577e03a2a0ce68c60b3c81eac0c911fbdf7241ea2",
+    "5201c8558136564e1d3cd09897dbf73bc1a5b92a5caf9fd786a5c805e099cef9"
+  ],
+  "budgetTransactions": [
+    "f6da50ed9658b131828bc9a92f9ef46e7e49c0d847018cde9a52ce48a9f8438c",
+    "ca79839c9511c97398e2ab8c2fe2c8a8b61825e3015ff99c2a0aba7f1594fbfd",
+    "2c3ba3bb498c42eb280a86b30ce274cedf03747b3cd5ea3f4c574d2b401711aa",
+    "f947d34382212e38ae55a03f64a2d6a7136ca0c8fb4643e8572d59d769cd37ae"
+  ],
+  "milliseconds": {
+    "start": 5961,
+    "join": [
+      29984,
+      35391,
+      39059,
+      47367
+    ],
+    "accepted": {
+      "median": 185.12699999999313,
+      "p95": 255.99679999999353
+    },
+    "hall": {
+      "median": 220.0503000000026,
+      "p95": 290.1634000000049
+    },
+    "settle": 5338
+  }
+}
