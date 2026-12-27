@@ -153,7 +153,7 @@ for (const [kind, screen] of Object.entries(SCREENS)) {
   }
 }
 
-test("a host sends the link, the celebrant sets up on a phone, and the party starts", async ({
+test("a host sends the link, the celebrant sets up on a phone, and is paid", async ({
   browser,
 }) => {
   const wallet = new TestWallet();
@@ -182,6 +182,26 @@ test("a host sends the link, the celebrant sets up on a phone, and the party sta
 
   await expect(host.getByText("This account can receive dollars.")).toBeVisible();
   const code = await createParty(host);
+
+  // The point of it all: what a guest sprays reaches the account that was just set up.
+  const guest = await device(browser, PHONE);
+  const payer = new TestWallet();
+  await payer.installIn(guest.context());
+  await guest.goto(`/p/${code}`);
+  await guest.getByRole("button", { name: "Join the party" }).click();
+  await guest.getByLabel("Your name").fill("Aunty Ronke");
+  await guest.getByRole("button", { name: "Continue" }).click();
+  await guest.getByRole("button", { name: "Freighter" }).click();
+  await guest.getByRole("button", { name: "Set it up with free test dollars" }).click();
+  await guest.getByText("$20", { exact: true }).click();
+  await guest.getByRole("button", { name: "Fund $20" }).click();
+  await flick(guest, 5);
+  await sprayed(guest, "$5");
+  await host.getByRole("button", { name: "End the party" }).click();
+  await host.getByRole("dialog").getByRole("button", { name: "End the party" }).click();
+  await expect(host.getByText("$5 paid to Test celebrant in one transaction.")).toBeVisible();
+  expect(await onLedger(wallet.address)).toEqual({ exists: true, dollars: "5.0000000" });
+  expect(await onLedger(payer.address)).toEqual({ exists: true, dollars: "245.0000000" });
   await record(`link, party ${code}`, wallet.address);
 });
 
