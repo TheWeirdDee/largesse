@@ -19,14 +19,15 @@ const slip: Slip = {
   unsent: [],
 };
 
-/** A browser's storage: a normal one, one that is full, or one that may not be touched. */
-function browser(kind: "normal" | "full" | "blocked") {
+/** A browser's storage: a normal one, one that is (nearly) full, or one that may not be touched. */
+function browser(kind: "normal" | "nearly full" | "full" | "blocked") {
   const store = new Map<string, string>();
   const storage = {
     getItem: (name: string) => store.get(name) ?? null,
     removeItem: (name: string) => store.delete(name),
     setItem(name: string, text: string) {
-      if (kind === "full") throw new DOMException("Full", "QuotaExceededError");
+      if (kind === "full" || (kind === "nearly full" && text.length > 2000))
+        throw new DOMException("Full", "QuotaExceededError");
       Object.defineProperty(storage, name, { value: text, enumerable: true, configurable: true });
       store.set(name, text);
     },
@@ -62,6 +63,20 @@ describe("keeping a budget slip", () => {
     expect(slips.save(slip)).toBe(true);
     expect(slips.isUnsaved(slip)).toBe(false);
     expect(slips.all()).toEqual([slip]);
+  });
+
+  it("isn't promised by a browser that only has room for a few words", () => {
+    browser("nearly full");
+    expect(slips.canKeep()).toBe(false);
+    const unsent = Array.from({ length: 20 }, (_, i) => ({
+      note: 1 as const,
+      total: String(i),
+      signature: "ab".repeat(64),
+    }));
+    expect(slips.save(slip)).toBe(true);
+    expect(slips.save({ ...slip, unsent })).toBe(false);
+    expect(slips.isUnsaved(slip)).toBe(true);
+    expect(slips.find(slip.code)?.unsent).toHaveLength(20);
   });
 
   it.each(["full", "blocked"] as const)(

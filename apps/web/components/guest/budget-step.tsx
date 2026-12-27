@@ -17,6 +17,7 @@ import {
 import type { Slip } from "@/lib/party/slips";
 import type { Party } from "@/lib/party/types";
 import { Button, ButtonLink } from "../button";
+import { CopyButton } from "../copy-button";
 import { Note } from "../note";
 import { ReloadButton } from "../reload-button";
 import { TestnetMark } from "../testnet-mark";
@@ -76,12 +77,16 @@ export function BudgetStep({
           <p className="mt-4 text-lg">{words.explain}</p>
           {party.demo ? (
             <DemoBudget funding={funding} />
+          ) : funding.forgetful || problem === "forgetful" ? (
+            <Forgetful code={party.code} />
           ) : (
             <OwnBudget funding={funding} choice={choice} onChoose={setChoice} />
           )}
         </>
       )}
-      {problem && !stage ? <Problem key={problem} text={sentence(problem, wait)} sudden /> : null}
+      {problem && problem !== "forgetful" && !stage ? (
+        <Problem key={problem} text={sentence(problem, wait)} sudden />
+      ) : null}
     </StepSheet>
   );
 }
@@ -95,6 +100,21 @@ function DemoBudget({ funding }: { funding: Funding }) {
       </Button>
       <p className="mt-4 text-ink-soft">{words.demoHint}</p>
     </div>
+  );
+}
+
+/** In a browser that can't keep the slip, the only thing to offer is the way to another one. */
+function Forgetful({ code }: { code: string }) {
+  return (
+    <>
+      <Problem text={words.forgetful} />
+      <CopyButton
+        tone="ink"
+        className="mt-6 w-full"
+        label={copy.console.copyLink}
+        text={() => `${window.location.origin}/p/${code}`}
+      />
+    </>
   );
 }
 
@@ -169,7 +189,6 @@ function OwnBudget({
         ) : null}
       </fieldset>
       <Hand amount={valid ? amount : 0} />
-      {funding.forgetful ? <Problem text={words.forgetful} /> : null}
       {connected ? (
         <>
           <Account connected={connected} onChange={funding.disconnect} />
@@ -185,11 +204,7 @@ function OwnBudget({
               }}
             >
               {busy === "preparing" ? <Spinner /> : null}
-              {busy === "preparing"
-                ? words.preparing
-                : funding.forgetful
-                  ? words.fundAnyway(`$${amount || 0}`)
-                  : words.fund(`$${amount || 0}`)}
+              {busy === "preparing" ? words.preparing : words.fund(`$${amount || 0}`)}
             </Button>
           )}
         </>

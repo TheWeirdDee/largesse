@@ -30,12 +30,16 @@ const lines = {
   landed: { text: copy.guest.spray.landed, icon: Check },
   waiting: { text: copy.guest.spray.waiting, icon: CloudOff },
   held: { text: copy.guest.spray.held, icon: Pause },
+  waitingUnsaved: { text: copy.guest.spray.waitingUnsaved, icon: TriangleAlert },
+  heldUnsaved: { text: copy.guest.spray.heldUnsaved, icon: TriangleAlert },
   refused: { text: copy.guest.spray.refused, icon: TriangleAlert },
   offline: { text: copy.guest.spray.offline, icon: CloudOff },
   paused: { text: copy.guest.spray.paused, icon: Pause },
   steadying: { text: copy.guest.spray.steadying, icon: LoaderCircle },
   usedUp: { text: copy.guest.spray.usedUp, icon: Check },
 } as const;
+
+const unsavedLines = { waiting: "waitingUnsaved", held: "heldUnsaved" } as const;
 
 const affordable = (denomination: Denomination, left: bigint) =>
   Number(left / dollars(BigInt(denomination)));
@@ -57,6 +61,7 @@ export function SprayPanel({
   status,
   blocked = null,
   carried = false,
+  unsaved = false,
   page = false,
   header,
   footer,
@@ -68,6 +73,8 @@ export function SprayPanel({
   status: SprayStatus;
   blocked?: Blocked | null;
   carried?: boolean;
+  /** True when the browser can't keep the notes that are waiting. */
+  unsaved?: boolean;
   /** True when it fills a phone, which may then be held sideways. */
   page?: boolean;
   header?: ReactNode;
@@ -81,7 +88,7 @@ export function SprayPanel({
   /** Notes still on the phone. What became of them matters more than why no more can go. */
   const kept = pending > 0n && (status === "waiting" || status === "held");
   const shown = kept ? status : (blocked ?? status);
-  const { text, icon: Icon } = lines[shown];
+  const { text, icon: Icon } = lines[unsaved && kept ? unsavedLines[status] : shown];
 
   return (
     <div data-page={page || undefined} className={`${styles.panel} ground-olive`}>

@@ -53,6 +53,27 @@ async function readyToFund(browser: Browser, origin: string) {
 
 const fund = (phone: Page) => phone.getByRole("button", { name: "Fund $20" }).click();
 
+test("a budget whose slip can't be kept is never sent to Stellar", async ({ browser, baseURL }) => {
+  const { wallet, phone } = await readyToFund(browser, baseURL ?? "");
+  let sent = 0;
+  phone.on("request", (request) => {
+    if (request.postData()?.includes('"sendTransaction"')) sent++;
+  });
+  // The storage fills up between the check and the slip.
+  await phone.evaluate(() => {
+    const keep = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name, text) {
+      if (name.startsWith("largesse.slip.")) throw new DOMException("Full", "QuotaExceededError");
+      keep.call(this, name, text);
+    };
+  });
+  const signatures = wallet.asked;
+  await fund(phone);
+  await expect(phone.getByText("This browser can't keep a budget safe.")).toBeVisible();
+  expect(wallet.asked).toBe(signatures + 1);
+  expect(sent).toBe(0);
+});
+
 test("a page closed while Stellar confirms finds its budget again", async ({
   browser,
   baseURL,

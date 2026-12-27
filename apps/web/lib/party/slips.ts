@@ -29,6 +29,8 @@ export interface Slip {
 const PREFIX = "largesse.slip.";
 const HOST_PREFIX = "largesse.host.";
 const PROBE = "largesse.probe";
+/** Room for a slip and a long evening of notes that couldn't be sent. */
+const PROBE_TEXT = "1".repeat(32_000);
 const nameOf = (code: string, seat: Seat) => `${PREFIX}${code}.${seat}`;
 
 /** Holds what the browser refuses to store, as some private windows do. It goes with the page. */
@@ -72,7 +74,7 @@ function read(name: string): Slip | null {
 export const slips = {
   /** Asked before any money moves: would a slip still be here after a refresh? */
   canKeep(): boolean {
-    const kept = keep(PROBE, "1");
+    const kept = keep(PROBE, PROBE_TEXT) && recall(PROBE) === PROBE_TEXT;
     slips.forget(PROBE);
     return kept;
   },

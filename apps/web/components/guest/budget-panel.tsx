@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { copy } from "@/content/copy";
 import { useSprayer } from "@/lib/party/hooks";
 import type { Room } from "@/lib/party/room";
-import type { Slip } from "@/lib/party/slips";
+import { type Slip, slips } from "@/lib/party/slips";
 import type { Party } from "@/lib/party/types";
 import { useSoleTab } from "@/lib/use-sole-tab";
 import { Button } from "../button";
@@ -65,6 +65,7 @@ export function BudgetPanel({
       pending={pending}
       status={connected ? status : pending > 0n ? "waiting" : "offline"}
       blocked={blocked}
+      unsaved={slips.isUnsaved(slip)}
       page={page}
       header={header}
       footer={footer}

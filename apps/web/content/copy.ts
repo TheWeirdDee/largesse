@@ -478,8 +478,7 @@ export const copy = {
       noGrant:
         "We can't give this wallet any more test dollars. Use another wallet, or try again tomorrow.",
       forgetful:
-        "This browser won't keep your budget once you close the page, as in some private windows. Open the invitation in a normal window instead. If you go on, keep this page open until the party settles.",
-      fundAnyway: (amount: string) => `Fund ${amount} anyway`,
+        "This browser can't keep a budget safe. Private windows and full phones do that. Nothing was funded. Open the invitation in a normal window, or on another device, and join from there.",
       walletsBroken: "The wallets didn't load. Check your connection and load the page again.",
       help: {
         title: "First time with a Stellar wallet?",
@@ -516,6 +515,8 @@ export const copy = {
       landed: "Landed in the hall",
       waiting: "Saved on this phone. It hasn't reached the party yet.",
       held: "Saved on this phone until the host carries on.",
+      waitingUnsaved: "Not sent yet, and this browser can't save it. Keep this page open.",
+      heldUnsaved: "Waiting for the host, and this browser can't save it. Keep this page open.",
       refused: "That note wasn't accepted, so it wasn't counted.",
       paused: "The host has paused spraying.",
       steadying: "Getting your notes ready",
@@ -529,6 +530,7 @@ export const copy = {
       slip: "Keep a copy of your budget slip",
       slipHint: "It lets you take the budget back from another device.",
       unsaved: "This browser won't remember your budget. Keep this page open, or copy your slip.",
+      unsavedDemo: "This browser won't remember you. Keep this page open.",
       broken: "Part of this page didn't load, so you can't spray yet.",
     },
     otherTab: "You're spraying from another tab",

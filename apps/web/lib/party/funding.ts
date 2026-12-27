@@ -24,6 +24,7 @@ export type FundingProblem =
   | "demoBusy"
   | "crowded"
   | "noGrant"
+  | "forgetful"
   | "serverDown";
 
 export interface ConnectedWallet {
@@ -38,7 +39,7 @@ export interface Funding {
   wallets: Wallet[];
   /** True when the wallet code couldn't be fetched. */
   broken: boolean;
-  /** True when this browser won't remember the budget once the page is closed. */
+  /** True when this browser can't keep a slip. Then nobody's own money goes into a budget here. */
   forgetful: boolean;
   connected: ConnectedWallet | null;
   /** What is happening right now, or null when it's the guest's turn. */
@@ -197,6 +198,7 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
   const fund = (amount: bigint) =>
     run(async () => {
       if (!connected) return;
+      if (!slips.canKeep()) throw { problem: "forgetful" } satisfies Problem;
       const { wallet, address } = connected;
       setBusy("preparing");
       const stellar = await loadStellar();
@@ -218,7 +220,11 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
         demo: false,
         openHash: unsigned.hash,
       };
-      slips.save(slip);
+      // Without the slip the guest couldn't spray from this budget, so it isn't opened either.
+      if (!slips.save(slip)) {
+        slips.remove(slip);
+        throw { problem: "forgetful" } satisfies Problem;
+      }
       setBusy("confirm");
       try {
         await stellar.submit(signed);

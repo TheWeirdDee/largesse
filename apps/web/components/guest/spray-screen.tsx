@@ -47,8 +47,10 @@ export function SprayScreen({
                 {connected ? words.live : words.reconnecting}
               </p>
             </div>
-            {!slip.demo && slips.isUnsaved(slip) ? (
-              <p className="small-print font-[620] text-wait-on-olive">{words.unsaved}</p>
+            {slips.isUnsaved(slip) ? (
+              <p className="small-print font-[620] text-wait-on-olive">
+                {slip.demo ? words.unsavedDemo : words.unsaved}
+              </p>
             ) : null}
           </>
         }

@@ -37,6 +37,21 @@ for (const wallet of ["Albedo", "xBull"]) {
   });
 }
 
+test("a browser that can't keep a budget is never asked for money", async ({ browser }) => {
+  const phone = await device(browser, PHONE);
+  await phone.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("Full", "QuotaExceededError");
+    };
+  });
+  await atTheWallets(phone);
+  await expect(phone.getByText("This browser can't keep a budget safe.")).toBeVisible();
+  await expect(phone.getByRole("button", { name: "Copy the invitation link" })).toBeVisible();
+  await expect(phone.getByRole("button", { name: "Albedo" })).toHaveCount(0);
+  await expect(phone.getByRole("button", { name: /^Fund/ })).toHaveCount(0);
+  await look(phone, "funding-forgetful");
+});
+
 test("a guest who closes the wallet's window can try again", async ({ browser }) => {
   const phone = await device(browser, PHONE);
   await phone.addInitScript(() => {

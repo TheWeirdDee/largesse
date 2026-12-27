@@ -271,14 +271,58 @@ test("a browser that can't keep a budget slip says so", async ({ browser }) => {
   });
   // Spraying still works for as long as the page is open.
   await joinDemo(page, code, "Uncle Bayo");
+  await expect(page.getByText("This browser won't remember you.")).toBeVisible();
   await flick(page, 5);
   await sprayed(page, "$5");
+  // Nothing is called saved that isn't.
+  await page.context().setOffline(true);
+  await flick(page, 1);
+  await waiting(page, "$1");
+  await expect(page.getByText("Not sent yet, and this browser can't save it.")).toBeVisible();
+  await expect(page.getByText("Saved on this phone")).toHaveCount(0);
+  await look(page, "trouble-unsaved-note");
+  await page.context().setOffline(false);
+  await sprayed(page, "$6");
 
   await page.goto(`/host/${code}#${token}`);
   await expect(page.getByText("This browser won't remember that you're the host.")).toBeVisible();
   await look(page, "trouble-host-forgetful");
   await page.reload();
   await expect(page.getByRole("button", { name: "End the party" })).toBeVisible();
+});
+
+test("a phone that fills up during the party says so and loses no note", async ({ browser }) => {
+  const { phone } = await night(browser);
+  await phone.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("Full", "QuotaExceededError");
+    };
+  });
+  await phone.context().setOffline(true);
+  await flick(phone, 5);
+  await expect(phone.getByText("Not sent yet, and this browser can't save it.")).toBeVisible();
+  await phone.context().setOffline(false);
+  await sprayed(phone, "$25");
+  // The older slip is still there, and the server knows the rest.
+  await phone.reload();
+  await sprayed(phone, "$25");
+});
+
+test("a phone whose storage was cleared charges nothing twice and leads to the budget", async ({
+  browser,
+}) => {
+  const { code, host, phone } = await night(browser);
+  const channel = await phone.evaluate((key) => {
+    const slip = JSON.parse(localStorage.getItem(key) ?? "{}");
+    localStorage.clear();
+    return slip.channel;
+  }, `largesse.slip.${code}.me`);
+  await phone.reload();
+  await expect(phone.getByRole("button", { name: "Join the party" })).toBeVisible();
+  await endParty(host);
+  await expect(host.getByText("$20 paid to Bisi in one transaction.")).toBeVisible();
+  await phone.goto(`/r/${code}`);
+  await expect(phone.locator(`a[href*="${channel}"]`).first()).toBeAttached();
 });
 
 test("the host sees whose phones are connected", async ({ browser }) => {
