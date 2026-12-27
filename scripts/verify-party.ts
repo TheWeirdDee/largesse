@@ -136,7 +136,8 @@ if (values.json) {
   console.log(JSON.stringify(result, (_, one) => (typeof one === "bigint" ? String(one) : one), 2));
 } else {
   const money = (amount: bigint | null) => (amount === null ? "?" : formatDollars(amount));
-  console.log(`Party contract  ${party}`);
+  // Checked above. Taken out once more here, so that nothing but an address can ever be printed.
+  console.log(`Party contract  ${party.replace(/[^A-Z2-7]/g, "")}`);
   console.log(`Pays only       ${contract?.celebrant ?? "?"}`);
   console.log(
     `Compared        ${totals.length} files of totals, ${opened.length} budgets found on the ledger, ${register ? "the register" : "no register"}\n`,
