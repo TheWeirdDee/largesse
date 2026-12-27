@@ -10,8 +10,10 @@ come from those files unless the text says otherwise.
 is needed.
 
 **Since then.** This report is kept as it was written, before the product. The party server and the site
-now run on Railway, so check 10 is settled. Checks 7 and 8 still wait for a real phone. Parties played
-on the deployed product are in `docs/evidence/live/`.
+now run on Railway, so check 10 is settled. Checks 7 and 8 still wait for a real phone. They are done
+in the product itself now, and the separate probe built for them is gone, because it used another
+wallet library than the product does. Parties played on the deployed product are in
+`docs/evidence/live/`.
 
 | Check | Result |
 |---|---|
