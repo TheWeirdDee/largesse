@@ -172,6 +172,65 @@
     },
     {
       "channels": 1,
+      "total": "17",
+      "openMs": 3663,
+      "settleMs": 3670,
+      "id": "passkey",
+      "date": "2026-12-27T21:30:30.357Z",
+      "kind": "lifecycle",
+      "what": "A guest and a celebrant who have a passkey and no wallet. We pay the fees. The settlement pays the celebrant and returns the rest to the guest's passkey account. A software passkey was used, not a phone.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "Open",
+          "hash": "14454fb7859bdff39988b9e1dbd3705a7be62ebdbc895fed882cb80bc30ab509"
+        },
+        {
+          "label": "Settlement",
+          "hash": "e9ce3fdc2c4a9627f902e43ea806cee67130a7a1ac69ab6ba1a1b9fecc5ad560"
+        }
+      ]
+    },
+    {
+      "channels": 1,
+      "total": null,
+      "openMs": null,
+      "settleMs": null,
+      "id": "passkey-recovery",
+      "date": "2026-12-27T21:30:30.357Z",
+      "kind": "failure",
+      "what": "Largesse goes away. A guest takes a second budget back with nothing but the passkey, after a short waiting period.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "Start",
+          "hash": "66fac3cbbb25e2af116999c2fa8712e6ddbeaa09da3d6d6f85852797b18c8cd2"
+        },
+        {
+          "label": "Refund",
+          "hash": "f9cb35bf4c0c8c1a3e495be0e4004a62fc8678179b7dde6e5abc8183be98b962"
+        }
+      ]
+    },
+    {
+      "channels": 12,
+      "total": "78",
+      "openMs": null,
+      "settleMs": 4591,
+      "id": "passkey-batch",
+      "date": "2026-12-27T21:25:42.791Z",
+      "kind": "batch",
+      "what": "The party contract closes 12 budgets of guests with passkeys in one transaction.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "Settlement",
+          "hash": "2f21e35b82924b28d4a75d302609c1598c3f9377b2b532d5c7ef00df5c628a9a"
+        }
+      ]
+    },
+    {
+      "channels": 1,
       "total": null,
       "openMs": null,
       "settleMs": null,
@@ -486,6 +545,7 @@
   ],
   "pending": [
     "Any of this on a real phone. The phones in our tests are emulated by a desktop browser",
+    "A passkey on a real phone. Ours was made by software in a desktop browser",
     "Flick speed on real phones, on mobile data",
     "Funding a budget from a phone wallet, with Albedo and xBull",
     "Taking a budget back after the full 12 hours. It has been running since 27 December",

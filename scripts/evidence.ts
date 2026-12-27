@@ -61,6 +61,27 @@ const baseline = load<{
   transfers: { hash: string }[];
 }>("g09-baseline");
 
+interface Passkeys {
+  at: string;
+  amounts: { sprayed: string };
+  transactions: Record<
+    "openBudget" | "settle" | "askWithoutUs" | "takeBackWithoutUs",
+    { hash: string; confirmMs: number }
+  >;
+}
+interface PasskeyBatch {
+  at: string;
+  guests: number;
+  paid: string;
+  settle: { hash: string; confirmMs: number };
+}
+const passkeys: Passkeys = JSON.parse(
+  readFileSync(new URL("evidence/passkey/experiment.json", root), "utf8"),
+);
+const passkeyBatch: PasskeyBatch = JSON.parse(
+  readFileSync(new URL("evidence/passkey/batch.json", root), "utf8"),
+);
+
 const batches = [load<Batch>("g06-batch"), load<Batch>("g06-batch-limit")].flatMap(
   ({ startedAt, runs }) => runs.map((run) => ({ ...run, startedAt })),
 );
@@ -110,6 +131,47 @@ const runs: Run[] = [
         transactions: [{ label: run.settled ? "Settlement" : "Rejected", hash: run.closeHash }],
       };
     }),
+  {
+    ...none,
+    id: "passkey",
+    date: passkeys.at,
+    kind: "lifecycle",
+    what: "A guest and a celebrant who have a passkey and no wallet. We pay the fees. The settlement pays the celebrant and returns the rest to the guest's passkey account. A software passkey was used, not a phone.",
+    channels: 1,
+    total: passkeys.amounts.sprayed,
+    openMs: passkeys.transactions.openBudget.confirmMs,
+    settleMs: passkeys.transactions.settle.confirmMs,
+    result: "pass",
+    transactions: [
+      { label: "Open", hash: passkeys.transactions.openBudget.hash },
+      { label: "Settlement", hash: passkeys.transactions.settle.hash },
+    ],
+  },
+  {
+    ...none,
+    id: "passkey-recovery",
+    date: passkeys.at,
+    kind: "failure",
+    what: "Largesse goes away. A guest takes a second budget back with nothing but the passkey, after a short waiting period.",
+    channels: 1,
+    result: "pass",
+    transactions: [
+      { label: "Start", hash: passkeys.transactions.askWithoutUs.hash },
+      { label: "Refund", hash: passkeys.transactions.takeBackWithoutUs.hash },
+    ],
+  },
+  {
+    ...none,
+    id: "passkey-batch",
+    date: passkeyBatch.at,
+    kind: "batch",
+    what: `The party contract closes ${passkeyBatch.guests} budgets of guests with passkeys in one transaction.`,
+    channels: passkeyBatch.guests,
+    total: passkeyBatch.paid.replace("$", ""),
+    settleMs: passkeyBatch.settle.confirmMs,
+    result: "pass",
+    transactions: [{ label: "Settlement", hash: passkeyBatch.settle.hash }],
+  },
   {
     ...none,
     id: "stale",
@@ -227,6 +289,7 @@ const recorded: Recorded = existsSync(recordedAt)
 /** Things nobody has run yet. Delete a line only when there is a record of it above. */
 const pending = [
   "Any of this on a real phone. The phones in our tests are emulated by a desktop browser",
+  "A passkey on a real phone. Ours was made by software in a desktop browser",
   "Flick speed on real phones, on mobile data",
   "Funding a budget from a phone wallet, with Albedo and xBull",
   "Taking a budget back after the full 12 hours. It has been running since 27 December",

@@ -95,7 +95,7 @@ const suites = [
     name: "Nights that go wrong",
     where: "simulated",
     tests: browsers("", "playwright.simulated.config.ts"),
-    what: "Refunds that bounce, payouts that can't land, lost connections, funding that is interrupted, and long names on every size of screen.",
+    what: "Refunds that bounce, payouts that can't land, lost connections, funding that is interrupted, passkeys that are refused, a server that claims too much, and long names on every size of screen.",
   },
   {
     name: "Whole parties in a browser",
@@ -114,6 +114,12 @@ const suites = [
     where: "deployed",
     tests: browsers("onboarding"),
     what: "Guests and celebrants with a new, an unfinished or a ready account, on a desktop and on the size of a phone, and the link a host sends to the celebrant. A stand-in for the wallet signs with real keys.",
+  },
+  {
+    name: "Passkeys instead of a wallet",
+    where: "deployed",
+    tests: browsers("passkeys"),
+    what: "A guest and a celebrant who start with nothing, from the first tap to moving the money out, and a budget taken back on another device without the party server. The passkeys are made by software.",
   },
   {
     name: "Every page on every screen",
