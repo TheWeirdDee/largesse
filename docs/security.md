@@ -23,16 +23,21 @@ trustless: the next section says what the server is trusted with.
 - **A guest starts taking a budget back.** The server reads every open budget from the ledger every
   five minutes. When it finds one that is being closed, it settles it at once with the last accepted
   total. The guest has to wait 8,640 ledgers, about 12 hours, so there are around 140 chances to do it
-  first. Tested with a pretend ledger ("a guest who takes their budget back early"), not yet on testnet.
+  first. On testnet it noticed after 75 seconds and settled that guest alone, while the party went on
+  ([`leaves-4`](evidence/live/leaves-4.json)).
 - **That is a head start and not a guarantee.** If the server is down, or can't settle, for all of
   those hours, the guest can empty the budget first. A signed total still counts after the wait, until
   the guest takes the money.
-- **The server is gone for good.** The last totals exist in three places: the server's database, the
-  file a host can download during the party, and each guest's own browser, for that guest. Anyone with
-  them can have the celebrant paid ([`pay-celebrant.ts`](../scripts/pay-celebrant.ts)).
+- **The server is gone for good.** The last totals exist in the server's database and in the file a host can
+  download during the party. Anyone with that file can have the celebrant paid
+  ([`pay-celebrant.ts`](../scripts/pay-celebrant.ts)). Each guest's browser also keeps its own last total,
+  but the app has no button to hand it over.
 - **The server is gone and nobody kept a total.** Then the celebrant gets nothing more, and every guest can
   take back all that is left after the wait. Taking a budget back protects the guest. It doesn't promise
   that every accepted gift reaches the celebrant.
+
+Every place money can be left behind, and the way out of it, is in [recovery.md](recovery.md). How to
+check a party without us, and what no check can see, is in [verification.md](verification.md).
 
 ## Contracts that expire
 
@@ -46,7 +51,8 @@ Stellar archives a contract when its paid time runs out. Read from testnet on 27
   the transaction's restore list. The network then restores them when the transaction runs, and
   whoever sends it pays a little more.
 - The settlement and `/recover` both build their transactions from that simulation, so both should work on
-  an archived budget. **This hasn't been done with a budget of ours**, because none is old enough.
+  an archived budget. Tests hold them to it, with an answer from Stellar that is made up. **It hasn't been
+  done with a budget of ours**, because none is old enough.
 - A party without a note for three days ends by itself. So only a party that is kept going for a week
   can meet this. Twelve archived budgets in one transaction may be more than the network allows. That
   wasn't tried.

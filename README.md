@@ -44,7 +44,8 @@ clear end.
    to the celebrant, and each channel refunds its guest in the same transaction.
 4. **A way out.** If the server disappears, the guest's own wallet starts the closing, waits out the
    period and takes back whatever wasn't paid. [/recover](https://web-production-d32b1011.up.railway.app/recover)
-   does this without talking to our server.
+   does this without talking to our server. [Every way money can get stuck](docs/recovery.md), and the
+   way out of it, is listed.
 
 ## Where to check each claim
 
@@ -54,6 +55,7 @@ clear end.
 | Innovation | Payment channels for a crowd: many guests, one celebrant, settled in batches by [a contract that can only pay the celebrant](contracts/party/src/lib.rs). Guest signatures constrain the amount that can be collected. The settlement relay is trusted to submit the latest accepted commitment |
 | Market fit | The [front page](https://web-production-d32b1011.up.railway.app), the [invitation](apps/web/components/guest/invitation.tsx) and the [hall](apps/web/components/hall/hall-screen.tsx): a custom that already exists, for the people who miss it |
 | Reliability | [17 defects found and fixed](docs/completion-checklist.md#found-and-fixed), 12 of them with a test that failed before the fix. [18 example signatures](packages/core/test/signatures.txt), one honest and 17 forged, get the same answer from our code and from the network's own check |
+| Checkable without us | `pnpm verify-party` compares the totals guests signed with the ledger, and names a budget settled with an old total, a changed signature or a guest left out. [How, and what no check can see](docs/verification.md) |
 | Code quality | [`packages/core`](packages/core) checks its bytes against the contract, the [settler](apps/relay/src/settler.ts) survives being stopped at any line, and [CI](.github/workflows/ci.yml) runs on every push |
 
 ## On the network
@@ -70,7 +72,8 @@ everyone's money. Both wasm files are in [`contracts/artifacts`](contracts/artif
 
 ### Recorded runs
 
-Scripts write these to [`docs/evidence`](docs/evidence), and [/evidence](https://web-production-d32b1011.up.railway.app/evidence) shows them all.
+Scripts write these to [`docs/evidence`](docs/evidence), and [/evidence](https://web-production-d32b1011.up.railway.app/evidence)
+shows them all, each with a link to StellarExpert and one to Stellar's own Horizon server.
 
 | Run | Result | Transactions |
 |---|---|---|
@@ -79,6 +82,8 @@ Scripts write these to [`docs/evidence`](docs/evidence), and [/evidence](https:/
 | The server is restarted in the middle of a party | No total lost, $249 paid | [d9e4e3e3](https://stellar.expert/explorer/testnet/tx/d9e4e3e31d4c369861df36bb4cd4c70796fb5ee77e3110d3a949a07318af5c6d) |
 | One guest's refund and the celebrant's payout both bounce | The party stays open with $36 and $185 waiting. Both arrive once the accounts can take them | [28f3e075](https://stellar.expert/explorer/testnet/tx/28f3e075fdb6b05b49ed501956eda65fef4cf04c3b63878ee38e76299e6b802e), [2b809ca8](https://stellar.expert/explorer/testnet/tx/2b809ca82624dc9925389bd7017fb311caea9943b81676624118ae422d71f064), [12b08d9d](https://stellar.expert/explorer/testnet/tx/12b08d9d4080e0be5fde23fe31be2e11bd951b4c09093d75b5c7728199518af5) |
 | A guest pays the celebrant from the signed totals, without the server | $127 paid, and the server's books follow | [28df736d](https://stellar.expert/explorer/testnet/tx/28df736d49e7f4bbfba96e3ea3a33e37b781388a32ca56f50707d2003534857c), [1dada5c2](https://stellar.expert/explorer/testnet/tx/1dada5c24e6ec64147d685bcc28b4cf3634d61f02bf1705d258cf6f1baa42772) |
+| One of four guests takes the budget back while the party goes on | The server noticed after 75 s and settled that guest alone. The others sprayed on | [0dab3693](https://stellar.expert/explorer/testnet/tx/0dab3693e9b35f616b413bbd4cab539d3e37f0f290f6ee2cb64e514a13389440), [54ae5b0b](https://stellar.expert/explorer/testnet/tx/54ae5b0bb2c0071d7551a21577e03a2a0ce68c60b3c81eac0c911fbdf7241ea2) |
+| A throwaway party is closed with an old total on purpose | The celebrant gets $12 too little. The contract can't prevent it, and `verify-party` names it | [8d576a88](https://stellar.expert/explorer/testnet/tx/8d576a8810ab764f238402392732379a29b591684ff47a44a66669f927de3813) |
 | 13 channels in one settlement | Closed, every refund right | [9111ee3f](https://stellar.expert/explorer/testnet/tx/9111ee3fd58aeacaddda515c97a95af2f6c07e61c6d39c3a22e94532aeadfcba) |
 | 14 channels in one settlement | Over the network's limit. Rejected whole, nothing moved | [2ee5d0ff](https://stellar.expert/explorer/testnet/tx/2ee5d0ff934644713c01ace73a2c7c7d6d94171a23167a0cdb04cbd8ceb75587) |
 | An old $3 total after $7 was paid | Paid nothing more | [160e7e0f](https://stellar.expert/explorer/testnet/tx/160e7e0f486ec06659c18ca2767546e2c6a9e7434d521def8cded106b1304172) |
@@ -102,7 +107,7 @@ pretend ledger.
 
 | Where | What | Tests |
 |---|---|---|
-| One computer, pretend ledger | Contracts 47, server 171, shared code 48, web app 115 | 381 |
+| One computer, pretend ledger | Contracts 49, server 173, shared code 83, web app 121 | 426 |
 | One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, long names | 32 |
 | The deployed site, real browsers, Stellar testnet | Whole parties and recovery 5, funding 4, every page 16 | 25 |
 | The deployed server, Stellar testnet | Attempts to cheat | 36 |
@@ -152,7 +157,8 @@ disappears and nobody kept the last signed totals, the celebrant doesn't get wha
 
 What limits this: the server commits every note to disk before acknowledging it and settles from
 those same rows, the guest's browser keeps its last signed total, and the register shows the total
-accepted at the party next to what Stellar confirmed.
+accepted at the party next to what Stellar confirmed. Anybody with the signed totals can
+[check a party without us](docs/verification.md). That shows an underpayment. It can't undo one.
 
 ## Limits
 
@@ -169,7 +175,9 @@ What each caller may do, how often, and what is left to abuse is in [docs/securi
 - One party server, on one machine, with [no automatic backup](docs/security.md#backups). If it goes
   down mid-party, phones keep their notes and send them when it is back.
 - A budget is archived by Stellar after about seven days. It should come back by itself when it is used,
-  which [hasn't been tried on one of ours](docs/security.md#contracts-that-expire).
+  which has only been [simulated](docs/recovery.md#archived-contracts), because none of ours is old enough.
+- Taking a budget back after the full 12 hours is [being tried now](docs/recovery.md#the-12-hour-wait).
+  Shorter waits have worked.
 - A guest can't top up a budget yet.
 
 ## Run it
@@ -179,6 +187,7 @@ You need Node 22.13 or later and pnpm 11.
 ```sh
 pnpm install
 pnpm demo          # plays a whole party on the live server and prints every transaction
+pnpm verify-party --code <code>   # checks a party against the ledger
 pnpm test          # server, core and web app
 cargo test --locked   # both contracts (Rust)
 ```
@@ -217,7 +226,7 @@ pnpm --filter @largesse/web dev   # http://localhost:3000
 | [`contracts/party`](contracts/party) | The contract that pays the celebrant |
 | [`contracts/channel`](contracts/channel) | The one-way channel, vendored without edits |
 | [`scripts`](scripts) | Headless parties, attempts to cheat, and the evidence they record |
-| [`docs`](docs) | Recorded evidence and the [first feasibility report](docs/gate0-report.md) |
+| [`docs`](docs) | Recorded evidence, [limits](docs/security.md), [recovery](docs/recovery.md), [checking a party](docs/verification.md) and the [first feasibility report](docs/gate0-report.md) |
 
 [AGENTS.md](AGENTS.md) has the conventions for changing the code.
 

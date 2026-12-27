@@ -1,0 +1,102 @@
+# Checking a party yourself
+
+`verify-party` works out what happened at a party from two things: the totals its guests signed, and
+what public Stellar servers say. It needs no key, sends nothing, and asks the party server nothing
+unless you want the register compared.
+
+```sh
+pnpm install
+cat docs/evidence/totals/leaves-4.json | pnpm verify-party --code BE3DRN
+```
+
+The host downloads the file of signed totals from the host page, during the party or after it.
+
+| Option | What it does |
+|---|---|
+| Files on standard input | Signed totals. Give as many as you have, one after another. For each guest the highest one with a good signature counts |
+| `--party C…` | The party contract, when you have no file |
+| `--roster C…,C…` | Budgets you know were at the party |
+| `--code CODE` | Also compares with the register on the party server |
+| `--server URL` | Another party server |
+| `--json` | The result for a program |
+
+It ends with 0 when nothing is wrong and nothing is unknown, 1 when something is wrong, and 2 when
+nothing wrong was found but not everything could be proven.
+
+## What it checks
+
+| Question | How |
+|---|---|
+| Is this a Largesse party, and are these our budgets? | The code hash of the party contract and of every budget is compared with the files in [`contracts/artifacts`](../contracts/artifacts). So are the token, the party each budget pays, and the budget code the party accepts |
+| Who can the party pay? | The celebrant is read from the contract and printed as "Pays only" |
+| Who was there? | Every budget opened for the party in the last seven days, read from Stellar's events, plus `--roster`, the files and the register |
+| Did the guest sign this? | Each signature is checked against the key inside that guest's budget on the ledger, by the same rules as the network |
+| Was the last total used? | The highest signed total you gave is compared with what was collected |
+| Did every dollar go somewhere it should? | Transfers in and out of every budget and of the party are added up. Paid in must equal collected, returned and still there |
+| Is the register honest? | Its figures for each guest and for the party are compared with all of the above |
+
+## What it can say
+
+| Finding | Meaning |
+|---|---|
+| WRONG, underpaid | A budget was closed with less than its guest had signed, and the difference went back to the guest |
+| WRONG, signature | A total was changed, or somebody else signed it |
+| WRONG, missing | A guest's money moved, or the register says they sprayed, and no valid total is there |
+| WRONG, beyond | A total is higher than what was ever paid into that budget |
+| WRONG, budget or party | Something isn't our contract, or belongs to another party |
+| WRONG, astray | Money left a budget or the party for an address it should never go to |
+| WRONG, register | The register says something the ledger doesn't |
+| OUTSTANDING | Nothing is wrong, but money still waits: for the celebrant, for a guest, or in the party contract |
+| UNKNOWN | The evidence isn't enough. The line says what is missing |
+| CLAIMED | Only the party server says so. Used for a guest it lists with $0, because nobody signs a zero |
+
+## What it can't detect
+
+The answer is only as good as the evidence it gets.
+
+- **A newer total that nobody handed over.** If a guest signed $37 and you only have their $25, a
+  settlement at $25 looks right. Only the guest's browser, the party server and the host's file ever had
+  the $37. The register helps only if it is honest about it.
+- **A guest no list names.** If a budget is left out of the files, the register and the roster, and Stellar
+  no longer remembers its opening, only money that reached the party shows that somebody is missing.
+  A guest whose notes were never collected leaves no such trace.
+- **A guest who is listed with $0.** Without a signed total, "never sprayed" and "sprayed and left out" look
+  the same. The result then says CLAIMED or UNKNOWN.
+- **Notes that never reached the server.** They were never accepted, so nobody else has them.
+- **Openings and transfers older than about seven days.** The public Stellar server forgets events after
+  120,960 ledgers. Check within a week, or keep the register and the files. What can't be found is
+  reported as unknown, never as fine.
+- **Names.** Stellar doesn't know them. The party server gives them.
+- **Whether this is the party you meant.** Compare the contract address and the celebrant's address with
+  what you were told by somebody you trust.
+- **A public server that lies.** It reads from the Stellar Development Foundation's RPC server and
+  Horizon. Transfers are taken from both, and the budgets only from RPC.
+
+It proves an underpayment. It can't undo one: a closed budget stays closed.
+
+## What we ran it on
+
+All on Stellar testnet, on 27 December 2026. The full output is in
+[`docs/evidence/verified`](evidence/verified), and the totals are in [`docs/evidence/totals`](evidence/totals).
+
+| Party | Evidence | Result |
+|---|---|---|
+| [BE3DRN](https://web-production-d32b1011.up.railway.app/r/BE3DRN), four guests, one left early | The host's file and the register | **Verified.** $400 in, $190 collected and received, $210 back. One guest is listed with $0, which is marked as claimed |
+| The same, with one character of a signature changed | A spoiled copy | **Wrong:** "A total of $64 isn't signed by this guest" |
+| The same, with one guest left out | A spoiled copy | **Wrong:** "This guest sprayed at least $64, and no valid total is here" |
+| A throwaway party we closed on purpose with an old total | The signed totals | **Wrong:** "$37 was signed and $25 collected. $12 is out of reach" |
+| [7B82G9](https://web-production-d32b1011.up.railway.app/r/7B82G9), the reviewer's own demo party on a desktop | The register only | $400 in, $146 received, $254 back, and nothing wrong. **Not everything proven**, because nobody kept its signed totals |
+
+The transactions, on two explorers run by different people:
+
+| Transaction | StellarExpert | Horizon |
+|---|---|---|
+| BE3DRN, the guest who left | [54ae5b0b](https://stellar.expert/explorer/testnet/tx/54ae5b0bb2c0071d7551a21577e03a2a0ce68c60b3c81eac0c911fbdf7241ea2) | [transfers](https://horizon-testnet.stellar.org/transactions/54ae5b0bb2c0071d7551a21577e03a2a0ce68c60b3c81eac0c911fbdf7241ea2/operations) |
+| BE3DRN, the rest | [5201c855](https://stellar.expert/explorer/testnet/tx/5201c8558136564e1d3cd09897dbf73bc1a5b92a5caf9fd786a5c805e099cef9) | [transfers](https://horizon-testnet.stellar.org/transactions/5201c8558136564e1d3cd09897dbf73bc1a5b92a5caf9fd786a5c805e099cef9/operations) |
+| The old total | [8d576a88](https://stellar.expert/explorer/testnet/tx/8d576a8810ab764f238402392732379a29b591684ff47a44a66669f927de3813) | [transfers](https://horizon-testnet.stellar.org/transactions/8d576a8810ab764f238402392732379a29b591684ff47a44a66669f927de3813/operations) |
+| 7B82G9, the settlement | [69649f7d](https://stellar.expert/explorer/testnet/tx/69649f7db2a6ff8af6e942043cbe7dbfe297a88f9e4b1f495a718099c7b72165) | [transfers](https://horizon-testnet.stellar.org/transactions/69649f7db2a6ff8af6e942043cbe7dbfe297a88f9e4b1f495a718099c7b72165/operations) |
+
+Horizon answers in JSON. Look for `asset_balance_changes`: it lists who paid whom, and how much.
+
+The rules are in [`audit.ts`](../packages/core/src/audit.ts), with 35 tests on made-up parties in
+[`audit.test.ts`](../packages/core/test/audit.test.ts).
