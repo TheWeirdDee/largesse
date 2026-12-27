@@ -2,7 +2,7 @@ import { once } from "node:events";
 import { connect } from "node:net";
 import { dollars, hexToBytes } from "@largesse/core";
 import { verifyCommitment } from "@largesse/core/verify";
-import type { ClientMessage, ServerMessage, SignedTotals } from "@largesse/core/wire";
+import type { ClientMessage, ServerMessage, SignedTotals, WireParty } from "@largesse/core/wire";
 import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { WebSocket } from "ws";
@@ -102,6 +102,7 @@ async function tab(base: string, code: string, origin = ORIGIN) {
     leave: () => socket.close(),
     /** The phone is in a tunnel: nothing it is sent gets an answer. */
     freeze: () => socket.pause(),
+    drop: () => socket.terminate(),
     closed: () => new Promise<number>((resolve) => socket.once("close", resolve)),
     hear: <T extends ServerMessage["t"]>(t: T, where: (m: ServerMessage) => boolean = () => true) =>
       new Promise<Extract<ServerMessage, { t: T }>>((resolve) => {
@@ -211,6 +212,62 @@ describe("signed totals", () => {
   });
 });
 
+describe("what only a host may do", () => {
+  const TOKEN_B = "b".repeat(64);
+  const orders = ["pause", "resume", "end", "retry"].map((order) => ["", { do: order }] as const);
+
+  it.each<[string, (code: string) => string | null]>([
+    ["nothing", () => null],
+    ["a token nobody has", () => "c".repeat(64)],
+    ["the host's token of another party", () => TOKEN_B],
+    ["the party's own code", (code) => code],
+    ["a token that is cut short", () => TOKEN_A.slice(1)],
+  ])("can't be done with %s", async (_, credential) => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    await server.post("/demo", { token: TOKEN_B });
+    const ada = await joined(server, code);
+    const before = JSON.stringify(server.store.party(code));
+    const shown = credential(code) ?? undefined;
+    const hide = [`/guests/${ada.id}`, { hidden: true }] as const;
+    for (const [path, body] of [...orders, hide]) {
+      const reply = await server.post(`/parties/${code}${path}`, body, shown);
+      expect(reply).toEqual({ status: 403, body: { error: "host" } });
+    }
+    const totals = await fetch(`${server.base}/parties/${code}/totals`, {
+      headers: shown ? { authorization: `Bearer ${shown}` } : {},
+    });
+    expect(totals.status).toBe(403);
+    expect(JSON.stringify(server.store.party(code))).toBe(before);
+    expect(server.store.guest(ada.id)?.hidden).toBe(false);
+  });
+
+  it("reaches no further than their own party", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const other = (await server.post("/demo", { token: TOKEN_B })).body.code;
+    const ada = await joined(server, code);
+    const hide = { hidden: true };
+    expect((await server.post(`/parties/${other}/guests/${ada.id}`, hide, TOKEN_B)).status).toBe(
+      404,
+    );
+    expect(server.store.guest(ada.id)?.hidden).toBe(false);
+  });
+
+  it("doesn't include changing who gets the money", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/parties", PARTY)).body;
+    const elsewhere = Keypair.random().publicKey();
+    server.chain.holders.set(elsewhere, 0n);
+    const again = await server.post("/parties", { ...PARTY, celebrantAddress: elsewhere });
+    expect(again.body.code).toBe(code);
+    expect(server.store.party(code)?.celebrant).toBe(CELEBRANT);
+    const change = { do: "celebrant", celebrantAddress: elsewhere };
+    expect((await server.post(`/parties/${code}`, change, TOKEN_A)).status).toBe(400);
+    expect(server.store.party(code)?.celebrant).toBe(CELEBRANT);
+  });
+});
+
 describe("demo budgets", () => {
   it("count from the moment they're asked for, whether or not a guest joins", async () => {
     const server = await relay();
@@ -223,6 +280,108 @@ describe("demo budgets", () => {
     expect(await ask(99)).toEqual({ status: 409, body: { error: "full" } });
     // The same phone asking again after a lost reply isn't a new budget.
     expect((await ask(0)).status).toBe(201);
+  });
+});
+
+const totalOf = async (server: Awaited<ReturnType<typeof relay>>, code: string, id: string) => {
+  const party: WireParty = JSON.parse(await (await fetch(`${server.base}/parties/${code}`)).text());
+  return party.guests.find((guest) => guest.id === id)?.sprayed;
+};
+const acked = (total: bigint) => (message: ServerMessage) =>
+  message.t === "ack" && message.total === String(total);
+
+describe("a line that comes and goes", () => {
+  it("counts one note when two tabs of the same guest throw at once", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const ada = await joined(server, code);
+    const [one, two] = [await tab(server.base, code), await tab(server.base, code)];
+    one.say(flickOf(ada, 5));
+    await one.hear("ack", acked(dollars(5n)));
+    // This tab hasn't heard of the first note, so its total doesn't follow.
+    two.say(flickOf(ada, 20));
+    const refused = await two.hear("refused");
+    expect(refused).toMatchObject({ reason: "base", accepted: String(dollars(5n)) });
+    ada.total = dollars(5n);
+    two.say(flickOf(ada, 20));
+    await two.hear("ack", acked(dollars(25n)));
+    expect(await totalOf(server, code, ada.id)).toBe(String(dollars(25n)));
+  });
+
+  it("counts a note once when the answer to it never arrived", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const ada = await joined(server, code);
+    const [hall, phone] = [await tab(server.base, code), await tab(server.base, code)];
+    const flick = flickOf(ada, 20);
+    phone.freeze();
+    phone.say(flick);
+    await hall.hear("spray");
+    phone.drop();
+    const again = await tab(server.base, code);
+    // It is in the total the phone sees on coming back, and handing it in again changes nothing.
+    expect(again.messages[0]).toMatchObject({
+      party: { guests: [{ sprayed: String(dollars(20n)) }] },
+    });
+    again.say(flick);
+    await again.hear("ack", acked(dollars(20n)));
+    expect(hall.messages.filter(({ t }) => t === "spray")).toHaveLength(1);
+    expect(await totalOf(server, code, ada.id)).toBe(String(dollars(20n)));
+  });
+
+  it("never takes a note after the end, and settles what was accepted before", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const ada = await joined(server, code);
+    const [hall, phone] = [await tab(server.base, code), await tab(server.base, code)];
+    phone.say(flickOf(ada, 20));
+    await phone.hear("ack");
+    phone.drop();
+    // Signed while the phone was offline. The host ends the party in the meantime.
+    ada.total = dollars(20n);
+    const late = flickOf(ada, 100);
+    await server.post(`/parties/${code}`, { do: "end" }, TOKEN_A);
+    const back = await tab(server.base, code);
+    back.say(late);
+    expect(await back.hear("refused")).toMatchObject({
+      reason: "over",
+      accepted: String(dollars(20n)),
+    });
+    const settled = (m: ServerMessage) => m.t === "party" && m.party.status === "settled";
+    const { party } = await hall.hear("party", settled);
+    expect(party.guests[0]).toMatchObject({
+      paid: String(dollars(20n)),
+      returned: String(dollars(180n)),
+    });
+    expect(hall.messages.filter(({ t }) => t === "spray")).toHaveLength(1);
+  });
+
+  it("settles once, however often the host asks, and pays nobody twice", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const ada = await joined(server, code);
+    const page = await tab(server.base, code);
+    page.say(flickOf(ada, 20));
+    await page.hear("ack");
+    const ask = (order: "end" | "retry") => server.post(`/parties/${code}`, { do: order }, TOKEN_A);
+    await Promise.all([ask("end"), ask("end"), ask("retry")]);
+    const settled = (m: ServerMessage) => m.t === "party" && m.party.status === "settled";
+    const { party } = await page.hear("party", settled);
+    const funder = server.chain.ledger.get(ada.channel)?.funder ?? "";
+    const books = () => ({
+      sent: server.chain.sent.length,
+      received: server.chain.received.get(party.contract),
+      budget: server.chain.ledger.get(ada.channel),
+      funder: server.chain.holders.get(funder),
+    });
+    const before = structuredClone(books());
+    expect(before).toMatchObject({ sent: 1, received: dollars(20n) });
+    expect((await ask("end")).status).toBe(200);
+    expect((await ask("retry")).status).toBe(200);
+    await server.settler.idle();
+    await server.sweep();
+    await server.settler.idle();
+    expect(books()).toEqual(before);
   });
 });
 
