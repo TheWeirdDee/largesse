@@ -131,6 +131,8 @@
 }
 
 .register {
+  /* Its typewriter letters aren't fetched until the reader is close. */
+  content-visibility: auto;
   left: 50%;
   top: 26%;
   width: min(84cqw, 96cqh);

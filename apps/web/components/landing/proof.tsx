@@ -65,7 +65,7 @@ export function Proof() {
                     </span>
                   ) : null}
                   <span className="col-start-1">{row.note}</span>
-                  <span className="typed inline-flex items-center gap-1.5 self-end text-[1.0625rem] underline underline-offset-4">
+                  <span className="typed inline-flex h-8 items-center [contain-intrinsic-size:auto_12rem] [content-visibility:auto] gap-1.5 self-end text-[1.0625rem] underline underline-offset-4">
                     {shorten(row.hash)}
                     <ArrowUpRight
                       aria-hidden="true"

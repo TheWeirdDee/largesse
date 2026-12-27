@@ -109,32 +109,32 @@
 
 /* Printed grounds. The texture is a flat background image, so nothing repaints on scroll. */
 @utility ground-olive {
-  background: var(--color-olive) url("/textures/grain.webp") 0 0 / 300px;
+  background: var(--color-olive) url("/textures/grain.webp") 0 0 / 200px;
   color: var(--color-paper);
 }
 
 @utility ground-deep {
-  background: var(--color-olive-deep) url("/textures/grain.webp") 0 0 / 300px;
+  background: var(--color-olive-deep) url("/textures/grain.webp") 0 0 / 200px;
   color: var(--color-paper);
 }
 
 @utility ground-dark {
-  background: var(--color-olive-dark) url("/textures/grain.webp") 0 0 / 300px;
+  background: var(--color-olive-dark) url("/textures/grain.webp") 0 0 / 200px;
   color: var(--color-paper);
 }
 
 @utility ground-paper {
-  background: var(--color-paper) url("/textures/paper.webp") 0 0 / 460px;
+  background: var(--color-paper) url("/textures/paper.webp") 0 0 / 294px;
   color: var(--color-ink);
 }
 
 @utility ground-light {
-  background: var(--color-paper-light) url("/textures/paper.webp") 0 0 / 460px;
+  background: var(--color-paper-light) url("/textures/paper.webp") 0 0 / 294px;
   color: var(--color-ink);
 }
 
 @utility ground-brick {
-  background: var(--color-brick) url("/textures/grain.webp") 0 0 / 300px;
+  background: var(--color-brick) url("/textures/grain.webp") 0 0 / 200px;
   color: var(--color-paper-light);
 }
 

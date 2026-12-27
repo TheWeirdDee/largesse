@@ -15,9 +15,9 @@ export const metadata: Metadata = { title: words.pageTitle };
 /** One small drawing for each part, made of the same paper and notes as the product. */
 const drawings: ReactNode[] = [
   <div key="deposit" className={styles.deposit}>
-    <Note denomination={100} />
-    <Note denomination={20} />
-    <Note denomination={5} />
+    <Note denomination={100} first />
+    <Note denomination={20} first />
+    <Note denomination={5} first />
   </div>,
   <ol key="signatures" className={`typed ${styles.totals}`}>
     {words.totals.map(({ note, total }) => (

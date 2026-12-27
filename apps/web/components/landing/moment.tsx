@@ -14,12 +14,15 @@ export function Moment() {
 
   useGsap(section, (gsap, scope) => {
     for (const frame of scope.querySelectorAll<HTMLElement>("[data-reveal]")) {
-      gsap.from(frame, {
-        clipPath: "inset(0% 0% 100% 0%)",
-        duration: 0.9,
-        ease: "power3.out",
-        scrollTrigger: { trigger: frame, start: "top 82%" },
-      });
+      // A picture somebody can already see stays as it is.
+      if (frame.getBoundingClientRect().top > window.innerHeight * 0.9) {
+        gsap.from(frame, {
+          clipPath: "inset(0% 0% 100% 0%)",
+          duration: 0.9,
+          ease: "power3.out",
+          scrollTrigger: { trigger: frame, start: "top 82%" },
+        });
+      }
       gsap.fromTo(
         frame.querySelector("img"),
         { scale: 1.14, yPercent: -4 },

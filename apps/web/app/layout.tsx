@@ -19,8 +19,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#3d482d", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  // Behind nearly everything, so it shouldn't wait for the scripts.
-  preload("/textures/grain.webp", { as: "image", fetchPriority: "high" });
+  // Behind nearly everything, so it's asked for early, but after what the page is about.
+  preload("/textures/grain.webp", { as: "image" });
   return (
     <html lang="en" className={fonts}>
       <body>{children}</body>
