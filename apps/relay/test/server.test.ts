@@ -251,7 +251,7 @@ describe("the live connection", () => {
     const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
     const page = await tab(server.base, code);
     page.freeze();
-    await server.stop();
+    await expect(server.stop()).resolves.toBeUndefined();
   });
 
   it("slows a script down without losing its place", async () => {
