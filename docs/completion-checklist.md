@@ -7,7 +7,7 @@ next begins. A task is ticked only when the evidence next to it can be checked b
 |---|---|
 | 1. Financial correctness | Approved on 27 December 2026, with what is listed under "What stays true after this gate" |
 | 2. Security and reliability | Approved on 27 December 2026, after the reconciliation and with what is listed under "What stays true after this gate" |
-| 3. Independent verification and recovery | Not started |
+| 3. Independent verification and recovery | Ready for review, except the 12 hour recovery, which is still running. Archived contracts are simulated only |
 | 4. Stellar smart accounts and sponsored transactions | Not started |
 | 5. Frontend refinement and mobile UX | Not started |
 | 6. Real-world user validation | Not started |
@@ -296,15 +296,62 @@ server (`80a66b0`), taking the dollar again before a refund (`3c41082`), notes k
 and named when they never arrived (`96f8faa`), browser tests for funding that is interrupted
 (`8b5d303`).
 
-- [ ] A script that anybody can run: from a party's signed totals and the ledger alone, it works out
-      what each guest signed, what was paid and what came back, and says where the register differs
-- [ ] The same script catches a party settled with an older total, one with a changed signature and one
-      with a guest left out. Tried on made-up parties and on recorded ones
-- [ ] Every way money can be left behind, listed, each with how its owner gets it out and a test
-- [ ] A guest who takes a budget back while the party goes on, on testnet. Only simulated so far
-- [ ] Settle and take back a budget that Stellar has archived. None of ours is old enough before
-      2 January 2027. Until then: simulated, and marked as such
-- [ ] The whole recovery with the party server unreachable, on testnet, with the real 12 hour wait
+| | Task | Commit | Evidence |
+|---|---|---|---|
+| x | A script that anybody can run: from the signed totals and the ledger alone it works out what each guest signed, what was paid and what came back, and says where the register differs | `40b22a4`, `5334b1a`, `113dd03` | [`verify-party.ts`](../scripts/verify-party.ts), 35 tests in [`audit.test.ts`](../packages/core/test/audit.test.ts). Live: party BE3DRN is verified |
+| x | Contract identities are checked: code of the party and of every budget, token, and who gets paid | `40b22a4` | Same tests. The celebrant is read from the contract |
+| x | It catches a party settled with an older total | `5334b1a` | We closed a throwaway party with $25 when $37 was signed: [`8d576a88`](https://stellar.expert/explorer/testnet/tx/8d576a8810ab764f238402392732379a29b591684ff47a44a66669f927de3813). It answers "$12 is out of reach" |
+| x | It catches a changed signature and a guest left out | `5334b1a` | Tests, and spoiled copies of a real party's file. See [`verification.md`](verification.md#what-we-ran-it-on) |
+| x | It says what it can't detect | `840bf84` | [`verification.md`](verification.md#what-it-cant-detect). Printed after every run too |
+| x | Every way money can be left behind is listed, each with its way out and where it was tried | `840bf84` | [`recovery.md`](recovery.md): 14 with a way out, 4 without |
+| x | A guest takes a budget back while the party goes on, on testnet | `af23d49` | [`leaves-4`](evidence/live/leaves-4.json). Noticed after 75 s, settled alone, and the party went on |
+| x | Recovery without the party server | `7854131` | [`recovery.e2e.ts`](../apps/web/e2e/recovery.e2e.ts): a real wallet and real transactions, an empty browser, every request to the party server blocked, none made. The server itself kept running for everybody else |
+| x | A link to Horizon next to every link to StellarExpert | `35ca28f` | The register, the demo, the host page, `/recover` and `/evidence` |
+| **waiting** | The whole recovery with the real 12 hour wait | `3b0a908` | Started on 27 December at 18:31 UTC, can finish from about 06:35 UTC on 28 December. [What is being tried](recovery.md#the-12-hour-wait) |
+| **simulated only** | Settle and take back an archived budget | `d8270ad` | None of ours is old enough before 2 January 2027. [What there is instead](recovery.md#archived-contracts) |
+
+### Found and fixed in this gate
+
+| Problem | Commit |
+|---|---|
+| A guest whose browser forgot everything, without the budget's address, had no way to find it when the server is gone. `/recover` now finds budgets with the wallet alone | `7854131` |
+| `pay-celebrant` couldn't push out money the party contract already held. Now it can. Tried on testnet: [bounced](https://stellar.expert/explorer/testnet/tx/7f4869610ea901b685b63366426cebdfd7a053094070fd15ebe1cdd0276fa74c), [paid](https://stellar.expert/explorer/testnet/tx/9df7d4f1381f0f4ffcf375ef05713e0a46cb389eaf8dd83066a500455fc8e91b) | `95fb61b` |
+| `security.md` said that anyone can have the celebrant paid from a guest's own browser. The browser keeps the total, but nothing in the app hands it over | `840bf84` |
+| No test covered a party its host never ends | `33c1eab` |
+| One unit test failed on a busy machine: loading the Stellar code counted as its own time | `71c6a20` |
+| The new script printed parts of a file as they were, so a made-up file could have changed what the terminal shows. SonarCloud found it | `113dd03`, `4631671` |
+
+### Checks
+
+All on 27 December 2026.
+
+| Check | Where | Result |
+|---|---|---|
+| Lint, types, build | One computer and GitHub Actions | Pass |
+| Contracts 49, server 173, shared code 83, web app 121 | One computer, pretend ledger | 426 pass, 45 more than after gate 2 |
+| Browser tests with things going wrong | One computer, pretend ledger | 32 pass, on `840bf84` |
+| Recovery without the party server, and every page on every screen | The deployed site, testnet | 17 pass |
+| The other 8 browser tests on the deployed site | The deployed site, testnet | **Not repeated yet for this gate.** They passed after gate 2 |
+| Attempts to cheat | The deployed server | 36 passed after gate 2. Not repeated: this gate changed no server code |
+| SonarCloud | | Pass. It first refused four lines of the new script, which were changed |
+| Real phones | | None |
+
+### An independent smoke test
+
+The reviewer played a demo party on a desktop, [7B82G9](https://web-production-d32b1011.up.railway.app/r/7B82G9):
+$400 funded, $146 paid, $254 refunded, in test dollars. The ledger agrees
+([StellarExpert](https://stellar.expert/explorer/testnet/tx/69649f7db2a6ff8af6e942043cbe7dbfe297a88f9e4b1f495a718099c7b72165),
+[Horizon](https://horizon-testnet.stellar.org/transactions/69649f7db2a6ff8af6e942043cbe7dbfe297a88f9e4b1f495a718099c7b72165/operations)).
+Nobody kept its signed totals, so what the guests signed can't be proven any more. This was a desktop
+and not a phone. [`device-checklist.md`](device-checklist.md) is still empty.
+
+### What stays true after this gate
+
+- The script proves an underpayment afterwards. It can't prevent or undo one.
+- It sees only the evidence it gets. A newer total that nobody handed over can't show up.
+- A guest can't export their own signed total from the app. The host can export everybody's.
+- Stellar's public server forgets openings and transfers after about seven days. Keep the totals file.
+- Four situations have no way out. They are in [`recovery.md`](recovery.md#with-no-way-out).
 
 ## Gate 4. Stellar smart accounts and sponsored transactions
 
