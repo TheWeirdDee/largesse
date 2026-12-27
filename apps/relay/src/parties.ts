@@ -25,6 +25,8 @@ export const MAX_GUESTS = 240;
 /** Each one costs us a contract. Far above what a testnet launch sees in a day. */
 export const PARTIES_PER_DAY = 300;
 const DAY = 24 * 60 * 60 * 1000;
+/** Said when a day's total is used up. It frees up a little at a time. */
+const AN_HOUR = 3600;
 const RECENT = 20;
 /** An RPC node can be a ledger or two behind the one that confirmed the budget. */
 const READ_ATTEMPTS = 8;
@@ -69,9 +71,8 @@ export class Parties {
     const tokenHash = sha256(token);
     const known = this.store.partyByToken(tokenHash);
     if (known) return known.code;
-    if (this.store.partiesSince(false, Date.now() - DAY) + this.#creating >= PARTIES_PER_DAY) {
-      throw new Refused("busy");
-    }
+    const today = this.store.partiesSince(false, Date.now() - DAY) + this.#creating;
+    if (today >= PARTIES_PER_DAY || this.store.isNearlyFull()) throw new Refused("busy", AN_HOUR);
     this.#creating++;
     try {
       const holder = await this.#network(() => this.chain.holder(details.celebrant));

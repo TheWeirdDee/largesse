@@ -2,23 +2,28 @@ import { dollars, hexToBytes } from "@largesse/core";
 import type { AccountReply, BudgetReply } from "@largesse/core/wire";
 import type { Chain, Deployed } from "./chain.js";
 import { messageOf, Refused } from "./errors.js";
+import { Shared } from "./limits.js";
 import { log } from "./log.js";
 import { type Parties, sha256 } from "./parties.js";
 import type { Store } from "./store.js";
 
 const DAY = 24 * 60 * 60 * 1000;
+/** Said when a day's total is used up. It frees up a little at a time. */
+const AN_HOUR = 3600;
 export const DEMO_BUDGET = dollars(200n);
 const WALLET_DOLLARS = dollars(250n);
 
-const SPARES = 4;
+/** Enough for a table of people who open the demo at the same moment. */
+const SPARES = 12;
 /** The network archives an unused contract after about a week. */
 const SPARE_LIFE = 5 * DAY;
-const DEMOS_PER_DAY = 500;
+export const DEMOS_PER_DAY = 500;
 export const BUDGETS_PER_DEMO = 12;
 /** Every demo budget ties up our test dollars until its party settles. */
-const BUDGETS_PER_DAY = 2000;
-const GRANTS_PER_DAY = 300;
-const GRANTS_PER_WALLET = 2;
+export const BUDGETS_PER_DAY = 2000;
+export const GRANTS_PER_DAY = 300;
+/** Opening an account and paying into it are one each. The rest are for when Stellar fails us. */
+const GRANTS_PER_WALLET = 4;
 
 const DETAILS = {
   name: "Bisi turns 60",
@@ -32,6 +37,8 @@ const DETAILS = {
  * settlement as every other party. The only difference is that our accounts put up the dollars.
  */
 export class Demo {
+  readonly #opening = new Shared<string>();
+  readonly #settingUp = new Shared<AccountReply>();
   #stocking = false;
   /** Parties being opened right now, which the day's count can't see yet. */
   #starting = 0;
@@ -59,12 +66,15 @@ export class Demo {
     }
   }
 
-  async start(token: string): Promise<string> {
+  start(token: string): Promise<string> {
+    return this.#opening.run(sha256(token), () => this.#start(token));
+  }
+
+  async #start(token: string): Promise<string> {
     const known = this.store.partyByToken(sha256(token));
     if (known) return known.code;
-    if (this.store.partiesSince(true, Date.now() - DAY) + this.#starting >= DEMOS_PER_DAY) {
-      throw new Refused("busy");
-    }
+    const today = this.store.partiesSince(true, Date.now() - DAY) + this.#starting;
+    if (today >= DEMOS_PER_DAY || this.store.isNearlyFull()) throw new Refused("busy", AN_HOUR);
     this.#starting++;
     try {
       const deployed = this.#spare() ?? (await this.#deployNow());
@@ -87,7 +97,7 @@ export class Demo {
     if (!this.store.hasDemoBudget(code, commitmentKey)) {
       if (this.store.countDemoBudgets(0, code) >= BUDGETS_PER_DEMO) throw new Refused("full");
       if (this.store.countDemoBudgets(Date.now() - DAY) >= BUDGETS_PER_DAY) {
-        throw new Refused("busy");
+        throw new Refused("busy", AN_HOUR);
       }
       this.store.addDemoBudget(code, commitmentKey);
     }
@@ -110,7 +120,11 @@ export class Demo {
    * Gets a visitor's own wallet ready. Creating the account and paying in are ours to do, and
    * adding the dollar in between takes the owner's signature.
    */
-  async setUpWallet(address: string): Promise<AccountReply> {
+  setUpWallet(address: string): Promise<AccountReply> {
+    return this.#settingUp.run(address, () => this.#setUp(address));
+  }
+
+  async #setUp(address: string): Promise<AccountReply> {
     try {
       let holder = await this.chain.holder(address);
       const short = holder.dollars === null || holder.dollars < WALLET_DOLLARS;
@@ -121,7 +135,7 @@ export class Demo {
         this.store.countGrants(since) >= GRANTS_PER_DAY ||
         this.store.countGrants(0, address) >= GRANTS_PER_WALLET
       ) {
-        throw new Refused("busy");
+        throw new Refused("busy", AN_HOUR);
       }
       this.store.addGrant(address);
       if (holder.exists) await this.chain.giveDollars(address, WALLET_DOLLARS);

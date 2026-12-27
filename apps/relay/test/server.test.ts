@@ -6,14 +6,17 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { WebSocket } from "ws";
 import { BUDGETS_PER_DEMO } from "../src/demo.js";
-import { COSTLY_AT_ONCE } from "../src/http.js";
+import { ALLOWED } from "../src/limits.js";
 import { MESSAGES_AT_ONCE } from "../src/live.js";
+import { MAX_GUESTS } from "../src/parties.js";
 import { startRelay } from "../src/server.js";
-import { CHANNEL_WASM, FakeChain, PASSPHRASE, TOKEN } from "./fake-chain.js";
+import { CHANNEL_WASM, FakeChain, newContract, PASSPHRASE, TOKEN } from "./fake-chain.js";
 import { CELEBRANT, Phone, temporaryDatabase } from "./setup.js";
 
 const ORIGIN = "https://app.test";
 const TOKEN_A = "a".repeat(64);
+const [SPENDS_AT_ONCE] = ALLOWED.spend;
+const tokenOf = (i: number) => String(i).padStart(64, "0");
 
 interface Reply {
   code: string;
@@ -57,10 +60,12 @@ async function relay(addressHeader: string | null = null) {
       },
       body: typeof body === "string" ? body : JSON.stringify(body),
     });
-    const reply: { status: number; body: Reply } = {
+    const reply: { status: number; body: Reply; retryAfter?: number } = {
       status: response.status,
       body: JSON.parse(await response.text()),
     };
+    const wait = response.headers.get("retry-after");
+    if (wait !== null) reply.retryAfter = Number(wait);
     return reply;
   };
   return { ...running, stop, chain, base, post };
@@ -426,22 +431,139 @@ describe("bad requests", () => {
     expect(text).not.toContain(phone.commitmentKey);
     expect(text).not.toContain(phone.sign(0n));
   });
+});
 
-  it("limits how much of our money one address can spend", async () => {
+describe("limits", () => {
+  it("leave room for thirty people behind one address who open the demo together", async () => {
+    stopTheClock();
     const server = await relay();
+    const rooms = await Promise.all(
+      Array.from({ length: SPENDS_AT_ONCE / 3 }, async (_, i) => {
+        const { status, body } = await server.post("/demo", { token: tokenOf(i) });
+        const phones = [await joined(server, body.code), await joined(server, body.code)];
+        return { status, guests: phones.map(({ id }) => typeof id) };
+      }),
+    );
+    for (const room of rooms) expect(room).toEqual({ status: 201, guests: ["string", "string"] });
+    // The next one is told when to come back.
+    expect(await server.post("/demo", { token: tokenOf(99) })).toEqual({
+      status: 429,
+      body: { error: "slow" },
+      retryAfter: 10,
+    });
+  });
+
+  it("give one party to a visitor who asks for the same one twice at once", async () => {
+    const server = await relay();
+    await vi.waitFor(() => expect(server.store.countSpares(0)).toBe(12));
+    const taken = vi.spyOn(server.store, "takeSpare");
+    const replies = await Promise.all(
+      [1, 2, 3].map(() => server.post("/demo", { token: TOKEN_A })),
+    );
+    expect(new Set(replies.map(({ body }) => body.code)).size).toBe(1);
+    expect(taken).toHaveBeenCalledOnce();
+  });
+
+  it("set up a wallet once, however often it asks, and again when Stellar failed", async () => {
+    const server = await relay();
+    const wallet = Keypair.random().publicKey();
+    const ask = () => server.post(`/accounts/${wallet}/dollars`, {});
+    server.chain.holders.set(wallet, 0n);
+    const give = server.chain.giveDollars.bind(server.chain);
+    let failures = 2;
+    const gave = vi.spyOn(server.chain, "giveDollars").mockImplementation(async (...args) => {
+      if (failures-- > 0) throw new Error("no answer");
+      await give(...args);
+    });
+    expect((await ask()).status).toBe(502);
+    expect((await ask()).status).toBe(502);
+    const together = await Promise.all([ask(), ask(), ask()]);
+    expect(together.map(({ status }) => status)).toEqual([200, 200, 200]);
+    expect(gave).toHaveBeenCalledTimes(3);
+    expect(server.chain.holders.get(wallet)).toBe(dollars(250n));
+  });
+
+  it("stop somebody who keeps bringing budgets that don't exist, but not a hall joining", async () => {
+    stopTheClock();
+    const server = await relay("x-real-ip");
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const [most] = ALLOWED.join;
+    // The party is full, so every answer comes at once. What counts is that none of them worked.
+    vi.spyOn(server.store, "countGuests").mockReturnValue(MAX_GUESTS);
+    const knock = (from: string) => {
+      const phone = Object.assign(new Phone(), { channel: newContract() });
+      const guest = { channel: phone.channel, name: "X", place: null, openHash: null };
+      const body = { ...guest, signature: phone.sign(0n) };
+      return server.post(`/parties/${code}/guests`, body, undefined, from);
+    };
+    for (let i = 0; i < most; i++) expect((await knock("10.0.0.1")).body.error).toBe("full");
+    expect(await knock("10.0.0.1")).toMatchObject({ status: 429, retryAfter: 5 });
+    expect((await knock("10.0.0.2")).body.error).toBe("full");
+
+    vi.mocked(server.store.countGuests).mockRestore();
+    const ada = await joined(server, code);
+    const body = { channel: ada.channel, name: "Ada", place: null, openHash: null };
+    const again = () =>
+      server.post(`/parties/${code}/guests`, { ...body, signature: ada.sign(0n) }, undefined, "a");
+    for (let i = 0; i < most + 1; i++) expect((await again()).status).toBe(201);
+  });
+
+  it("let a host ask for another settlement only now and then", async () => {
+    stopTheClock();
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const retry = () => server.post(`/parties/${code}`, { do: "retry" }, TOKEN_A);
     const statuses: number[] = [];
-    for (let i = 0; i < COSTLY_AT_ONCE + 2; i++) {
-      statuses.push((await server.post("/demo", { token: String(i).padStart(64, "0") })).status);
+    for (let i = 0; i < 4; i++) statuses.push((await retry()).status);
+    expect(statuses).toEqual([200, 200, 200, 429]);
+    expect((await server.post(`/parties/${code}`, { do: "end" }, TOKEN_A)).status).toBe(200);
+  });
+
+  it("turn new parties away before the disk is full, and let the others go on", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    expect(server.store.isNearlyFull(10_000_000)).toBe(false);
+    expect(server.store.isNearlyFull(10_000)).toBe(true);
+    vi.spyOn(server.store, "isNearlyFull").mockReturnValue(true);
+    const refused = { status: 503, body: { error: "busy" }, retryAfter: 3600 };
+    expect(await server.post("/demo", { token: tokenOf(1) })).toEqual(refused);
+    expect(await server.post("/parties", { ...PARTY, token: tokenOf(2) })).toEqual(refused);
+    const ada = await joined(server, code);
+    const page = await tab(server.base, code);
+    page.say(flickOf(ada, 5));
+    await page.hear("ack");
+  });
+
+  it("answer a browser that connects again and again with when to come back", async () => {
+    stopTheClock();
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const [most] = ALLOWED.connection;
+    const knock = () =>
+      new Promise<number | string>((resolve) => {
+        const socket = new WebSocket(`${server.base.replace("http", "ws")}/parties/${code}/live`, {
+          origin: ORIGIN,
+        });
+        socket.once("open", () => {
+          socket.terminate();
+          resolve("open");
+        });
+        socket.once("unexpected-response", (_, response) => {
+          resolve(`${response.statusCode}, wait ${response.headers["retry-after"]}`);
+        });
+      });
+    for (let done = 0; done < most; done += 50) {
+      const answers = await Promise.all(Array.from({ length: 50 }, knock));
+      expect(new Set(answers)).toEqual(new Set(["open"]));
     }
-    expect(statuses.filter((status) => status === 201)).toHaveLength(COSTLY_AT_ONCE);
-    expect(statuses.at(-1)).toBe(429);
+    expect(await knock()).toBe("429, wait 1");
   });
 
   const spendFrom = async (header: string | null) => {
     const server = await relay(header);
     const statuses: number[] = [];
-    for (let i = 0; i < COSTLY_AT_ONCE + 2; i++) {
-      const token = String(i).padStart(64, "0");
+    for (let i = 0; i < SPENDS_AT_ONCE + 2; i++) {
+      const token = tokenOf(i);
       statuses.push((await server.post("/demo", { token }, undefined, `10.0.0.${i}`)).status);
     }
     return statuses.filter((status) => status === 429).length;

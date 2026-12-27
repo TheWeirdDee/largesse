@@ -166,6 +166,9 @@ const READ_AT = "ALTER TABLE parties ADD COLUMN read_at INTEGER NOT NULL DEFAULT
 /** Run once each, in order. The database remembers how many it has had. */
 const VERSIONS = [FIRST, REMAINING, READ_AT];
 
+/** The disk holds 500 MB, and the write-ahead log needs some of that. */
+const MOST_BYTES = 350 * 1024 * 1024;
+
 type Row = Record<string, SQLOutputValue>;
 
 const text = (row: Row, column: string): string => {
@@ -261,6 +264,15 @@ export class Store {
 
   close() {
     this.#db.close();
+  }
+
+  /** Time to turn new parties away, so that the ones going on never meet a full disk. */
+  isNearlyFull(most = MOST_BYTES): boolean {
+    const [pages, size] = ["page_count", "page_size"].map((name) => {
+      const row = this.#sql(`PRAGMA ${name}`).get();
+      return row ? number(row, name) : 0;
+    });
+    return (pages ?? 0) * (size ?? 0) > most;
   }
 
   transaction<T>(work: () => T): T {

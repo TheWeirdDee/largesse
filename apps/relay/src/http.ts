@@ -9,7 +9,7 @@ import type { Demo } from "./demo.js";
 import { messageOf, Refused } from "./errors.js";
 import type { Hub } from "./hub.js";
 import { Input } from "./input.js";
-import { clientOf, Limiter } from "./limits.js";
+import { type Allowances, clientOf, Doors } from "./limits.js";
 import { log } from "./log.js";
 import { type Parties, sha256 } from "./parties.js";
 import type { Store } from "./store.js";
@@ -30,9 +30,6 @@ const STATUS: Record<ApiError, 400 | 403 | 404 | 409 | 429 | 502 | 503> = {
   busy: 503,
 };
 
-/** Enough for twenty guests setting up new wallets together. Daily totals are capped as well. */
-export const COSTLY_AT_ONCE = 48;
-
 export interface Services {
   store: Store;
   chain: Chain;
@@ -40,6 +37,7 @@ export interface Services {
   demo: Demo;
   hub: Hub;
   network: NetworkReply;
+  allowances: Allowances;
   allowedOrigins: string[];
   /** The header our host's proxy writes the visitor's address in. Null when there is no proxy. */
   addressHeader: string | null;
@@ -54,32 +52,39 @@ export function createHttp({
   demo,
   hub,
   network,
+  allowances,
   allowedOrigins,
   addressHeader,
 }: Services) {
   const app = new Hono<Bound>();
   const visitor = (context: Context<Bound>) => clientOf(context.env.incoming, addressHeader);
-  // A whole hall can share one connection, so these leave room for a roomful of guests.
-  const reads = new Limiter(240, 8);
-  const writes = new Limiter(120, 2);
-  /** Each of these puts at least one transaction on the network at our expense. */
-  const costly = new Limiter(COSTLY_AT_ONCE, 1 / 30);
+  const doors = new Doors();
 
-  app.use(cors({ origin: allowedOrigins, allowHeaders: ["authorization", "content-type"] }));
+  app.use(
+    cors({
+      origin: allowedOrigins,
+      allowHeaders: ["authorization", "content-type"],
+      exposeHeaders: ["retry-after"],
+    }),
+  );
   app.use(
     bodyLimit({ maxSize: 4096, onError: (context) => context.json({ error: "input" }, 413) }),
   );
   app.use(async (context, next) => {
     context.header("cache-control", "no-store");
-    const limiter = context.req.method === "GET" ? reads : writes;
-    if (context.req.path !== "/health" && !limiter.take(visitor(context))) {
-      throw new Refused("slow");
+    if (context.req.path !== "/health") {
+      allowances.spend(context.req.method === "GET" ? "read" : "write", visitor(context));
     }
     await next();
   });
 
-  const spend = (context: Context<Bound>) => {
-    if (!costly.take(visitor(context))) throw new Refused("slow");
+  /** For what we pay for: against the visitor's pace, and against their share of the day. */
+  const spend = (
+    context: Context<Bound>,
+    share: "party" | "demo" | "demoBudget" | "walletGrant",
+  ) => {
+    allowances.spend("spend", visitor(context));
+    allowances.spend(share, visitor(context));
   };
   const input = async (context: Context): Promise<Input> => {
     try {
@@ -105,8 +110,10 @@ export function createHttp({
   app.get("/network", (context) => context.json(network));
 
   app.get("/accounts/:address", async (context) => {
+    const asked = address(context);
+    allowances.spend("account", visitor(context));
     try {
-      const { exists, dollars } = await chain.holder(address(context));
+      const { exists, dollars } = await doors.through("account", () => chain.holder(asked));
       return context.json({ exists, dollars: dollars === null ? null : String(dollars) });
     } catch (error) {
       if (error instanceof Refused) throw error;
@@ -116,8 +123,9 @@ export function createHttp({
   });
 
   app.post("/accounts/:address/dollars", async (context) => {
-    spend(context);
-    return context.json(await demo.setUpWallet(address(context)));
+    const wallet = address(context);
+    spend(context, "walletGrant");
+    return context.json(await doors.through("wallet", () => demo.setUpWallet(wallet)));
   });
 
   app.post("/parties", async (context) => {
@@ -130,14 +138,15 @@ export function createHttp({
       date: body.date("date"),
     };
     const token = body.hex("token", 32);
-    spend(context);
-    return context.json({ code: await parties.create(details, token) }, 201);
+    spend(context, "party");
+    const code = await doors.through("party", () => parties.create(details, token));
+    return context.json({ code }, 201);
   });
 
   app.post("/demo", async (context) => {
     const token = (await input(context)).hex("token", 32);
-    spend(context);
-    return context.json({ code: await demo.start(token) }, 201);
+    spend(context, "demo");
+    return context.json({ code: await doors.through("demo", () => demo.start(token)) }, 201);
   });
 
   app.get("/parties/:code", (context) => {
@@ -153,8 +162,10 @@ export function createHttp({
 
   app.post("/parties/:code/demo-budget", async (context) => {
     const commitmentKey = (await input(context)).hex("commitmentKey", 32);
-    spend(context);
-    return context.json(await demo.fund(context.req.param("code"), commitmentKey), 201);
+    const code = context.req.param("code");
+    spend(context, "demoBudget");
+    const budget = await doors.through("demoBudget", () => demo.fund(code, commitmentKey));
+    return context.json(budget, 201);
   });
 
   app.post("/parties/:code/guests", async (context) => {
@@ -166,7 +177,12 @@ export function createHttp({
       openHash: body.optionalHex("openHash", 32),
       signature: body.hex("signature", 64),
     };
-    return context.json({ id: await parties.join(context.req.param("code"), guest) }, 201);
+    const code = context.req.param("code");
+    // A budget that isn't there is looked for eight times, so guessing has to have an end.
+    allowances.spend("join", visitor(context));
+    const id = await doors.through("join", () => parties.join(code, guest));
+    allowances.giveBack("join", visitor(context));
+    return context.json({ id }, 201);
   });
 
   app.post("/parties/:code/guests/:id", async (context) => {
@@ -181,14 +197,17 @@ export function createHttp({
     hostOnly(context, code);
     const action = (await input(context)).oneOf("do", ["pause", "resume", "end", "retry"]);
     if (action === "end") parties.end(code);
-    else if (action === "retry") parties.retry(code);
-    else parties.setPaused(code, action === "pause");
+    else if (action === "retry") {
+      allowances.spend("retry", code);
+      parties.retry(code);
+    } else parties.setPaused(code, action === "pause");
     return context.json({ ok: true });
   });
 
   app.notFound((context) => context.json({ error: "missing" }, 404));
   app.onError((error, context) => {
     if (error instanceof Refused) {
+      if (error.retryAfter !== undefined) context.header("retry-after", String(error.retryAfter));
       return context.json({ error: error.reason }, STATUS[error.reason]);
     }
     log("request failed", { path: context.req.routePath, error: messageOf(error) });

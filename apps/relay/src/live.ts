@@ -9,7 +9,7 @@ import {
 import type { WebSocket } from "ws";
 import { messageOf, Refused } from "./errors.js";
 import type { Hub, Listener } from "./hub.js";
-import { Limiter } from "./limits.js";
+import { type Allowances, Limiter } from "./limits.js";
 import { log } from "./log.js";
 import { type Parties, sha256 } from "./parties.js";
 import type { Store } from "./store.js";
@@ -42,6 +42,7 @@ export class Live {
     private readonly store: Store,
     private readonly parties: Parties,
     private readonly hub: Hub,
+    private readonly allowances: Allowances,
     private readonly most = { sockets: SOCKETS, perAddress: SOCKETS_PER_ADDRESS },
   ) {
     this.#beat = setInterval(() => this.#check(), BEAT_SECONDS * 1000);
@@ -108,6 +109,10 @@ export class Live {
       if (socket.readyState !== socket.OPEN) return;
       if (!messages.take("")) {
         socket.close(POLICY, "Too many messages");
+        return;
+      }
+      if (!this.allowances.take("message", address)) {
+        socket.close(TRY_LATER, "Too many messages");
         return;
       }
       const message = parse(String(raw));

@@ -7,7 +7,7 @@ import { Demo } from "./demo.js";
 import { messageOf } from "./errors.js";
 import { createHttp } from "./http.js";
 import { Hub } from "./hub.js";
-import { clientOf, Limiter } from "./limits.js";
+import { Allowances, clientOf } from "./limits.js";
 import { checkOrigin, Live } from "./live.js";
 import { log } from "./log.js";
 import { Parties } from "./parties.js";
@@ -21,8 +21,6 @@ const DEMO_IDLE = 30 * MINUTE;
 const PARTY_IDLE = 72 * HOUR;
 const KEEP_TRYING = 7 * 24 * HOUR;
 const SWEEP = 5 * MINUTE;
-const CONNECTIONS_AT_ONCE = 300;
-const CONNECTIONS_PER_SECOND = 5;
 const LIVE_PATH = /^\/parties\/([0-9A-Z]{6})\/live$/;
 
 export interface RelayOptions {
@@ -42,7 +40,8 @@ export async function startRelay(options: RelayOptions) {
   const settler: Settler = new Settler(store, chain, () => parties);
   const parties = new Parties(store, chain, hub, network, () => settler.kick());
   const demo = new Demo(store, chain, parties, network.testCelebrant);
-  const live = new Live(store, parties, hub);
+  const allowances = new Allowances();
+  const live = new Live(store, parties, hub, allowances);
   const app = createHttp({
     store,
     chain,
@@ -50,6 +49,7 @@ export async function startRelay(options: RelayOptions) {
     demo,
     hub,
     network,
+    allowances,
     allowedOrigins,
     addressHeader,
   });
@@ -57,7 +57,6 @@ export async function startRelay(options: RelayOptions) {
   const server = createServer(getRequestListener(app.fetch));
   await new Promise<void>((resolve) => server.listen(options.port, resolve));
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 2048 });
-  const connections = new Limiter(CONNECTIONS_AT_ONCE, CONNECTIONS_PER_SECOND);
   server.on("upgrade", (request, socket, head) => {
     const code = LIVE_PATH.exec(request.url ?? "")?.[1];
     const address = clientOf(request, addressHeader);
@@ -67,8 +66,8 @@ export async function startRelay(options: RelayOptions) {
       socket.once("finish", () => socket.destroy());
       socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
     };
-    if (!connections.take(address)) {
-      refuse("429 Too Many Requests");
+    if (!allowances.take("connection", address)) {
+      refuse(`429 Too Many Requests\r\nRetry-After: ${allowances.wait("connection", address)}`);
       return;
     }
     try {
