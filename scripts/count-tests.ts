@@ -34,9 +34,10 @@ function vitest(name: string): number {
 }
 
 function cargo(name: string): number {
-  const passed = /(\d+) passed; 0 failed/.exec(run(`cargo test --locked --package ${name}`))?.[1];
-  if (!passed) throw new Error(`${name} has failing tests`);
-  return Number(passed);
+  const words = run(`cargo test --locked --package ${name}`).split(/\s/);
+  const counted = (outcome: string) => Number(words[words.indexOf(outcome) - 1]);
+  if (counted("failed;") !== 0) throw new Error(`${name} has failing tests`);
+  return counted("passed;");
 }
 
 function browsers(files: string): number {

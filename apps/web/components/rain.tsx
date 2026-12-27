@@ -67,6 +67,9 @@ export function Rain({
     };
   }, [source, area, maxNote]);
 
-  // biome-ignore lint/a11y/noAriaHiddenOnFocusable: a canvas can't be focused unless it asks to be
-  return <canvas ref={canvas} aria-hidden="true" className={className} />;
+  return (
+    <div aria-hidden="true" className={className}>
+      <canvas ref={canvas} className="block size-full" />
+    </div>
+  );
 }

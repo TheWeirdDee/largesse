@@ -200,10 +200,10 @@
   text-decoration: underline;
   text-decoration-thickness: 0.09em;
   text-underline-offset: 0.2em;
+}
 
-  &:hover {
-    text-decoration-thickness: 0.18em;
-  }
+.link:hover {
+  text-decoration-thickness: 0.18em;
 }
 
 @media (prefers-reduced-motion: reduce) {

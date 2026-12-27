@@ -39,14 +39,19 @@ export async function findAccount(address: string) {
   }
 }
 
+/** Where its installers put the Stellar CLI. A bare name could start any program on the PATH. */
+const CLI =
+  process.env.STELLAR_CLI ??
+  (process.platform === "win32"
+    ? "C:\\Program Files (x86)\\Stellar CLI\\stellar.exe"
+    : "/usr/local/bin/stellar");
+
+export const stellarCli = (...args: string[]): string =>
+  execFileSync(CLI, args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+
 /** Reads a key from the Stellar CLI's own store. The secret stays in memory. */
-export function cliKey(name: string): Keypair {
-  const secret = execFileSync("stellar", ["keys", "secret", `largesse-${name}`], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "ignore"],
-  });
-  return Keypair.fromSecret(secret.trim());
-}
+export const cliKey = (name: string): Keypair =>
+  Keypair.fromSecret(stellarCli("keys", "secret", `largesse-${name}`).trim());
 
 /** Derives a throwaway testnet key, so batch runs don't need a file of secrets. */
 export function derivedKey(parent: Keypair, label: string): Keypair {

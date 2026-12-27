@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { dollars, formatAmount } from "@largesse/core";
 import { Operation } from "@stellar/stellar-sdk";
 import { check } from "../lib/report.js";
@@ -10,6 +9,7 @@ import {
   PASSPHRASE,
   read,
   sc,
+  stellarCli,
   submitClassic,
   submitContract,
 } from "../lib/stellar.js";
@@ -38,16 +38,9 @@ await check("g03-dollar", async () => {
     [issuer, funder, recipient],
   );
 
-  execFileSync(
-    "stellar",
-    ["contract", "asset", "deploy", "--asset", `USD:${issuer.publicKey()}`].concat([
-      "--source",
-      "largesse-deployer",
-      "--network",
-      "testnet",
-    ]),
-    { stdio: "pipe" },
-  );
+  const code = `USD:${issuer.publicKey()}`;
+  const signer = ["--source", "largesse-deployer", "--network", "testnet"];
+  stellarCli("contract", "asset", "deploy", "--asset", code, ...signer);
   const tokenContract = asset.contractId(PASSPHRASE);
   const decimals = await read(funder.publicKey(), tokenContract, "decimals");
   const transfer = await submitContract(

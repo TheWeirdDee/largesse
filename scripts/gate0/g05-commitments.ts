@@ -51,7 +51,7 @@ await check("g05-commitments", async () => {
 
   // Lifecycle: three running totals, one close.
   const main = await open();
-  const amounts = [1n, 3n, 7n].map(dollars);
+  const amounts = [1n, 3n, 7n].map((amount) => dollars(amount));
   const compared = [];
   for (const amount of [0n, ...amounts, dollars(20n) - 1n]) {
     const ours = commitmentBytes(PASSPHRASE, main.channel, amount);
