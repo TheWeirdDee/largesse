@@ -203,6 +203,7 @@ export class Parties {
     if (status !== "open" && status !== "paused") return;
     this.store.transaction(() => {
       this.store.setStatus(code, this.store.countGuests(code) > 0 ? "settling" : "settled");
+      this.store.setEnded(code);
       this.store.closeAll(code);
     });
     log("party ended", { code });

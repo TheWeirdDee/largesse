@@ -163,8 +163,10 @@ const REMAINING = `
 
 const READ_AT = "ALTER TABLE parties ADD COLUMN read_at INTEGER NOT NULL DEFAULT 0";
 
+const ENDED_AT = "ALTER TABLE parties ADD COLUMN ended_at INTEGER";
+
 /** Run once each, in order. The database remembers how many it has had. */
-const VERSIONS = [FIRST, REMAINING, READ_AT];
+const VERSIONS = [FIRST, REMAINING, READ_AT, ENDED_AT];
 
 /** The disk holds 500 MB, and the write-ahead log needs some of that. */
 const MOST_BYTES = 350 * 1024 * 1024;
@@ -333,6 +335,14 @@ export class Store {
     );
   }
 
+  /** The first time counts. Settling again later doesn't make a party younger. */
+  setEnded(code: string) {
+    this.#sql("UPDATE parties SET ended_at = coalesce(ended_at, ?) WHERE code = ?").run(
+      Date.now(),
+      code,
+    );
+  }
+
   /** What has left a party's budgets for the celebrant, whether or not it has reached them. */
   collected(code: string): bigint {
     return this.guests(code).reduce((sum, { paid }) => sum + (paid ?? 0n), 0n);
@@ -359,9 +369,11 @@ export class Store {
       .map((row) => text(row, "code"));
   }
 
-  /** Parties with something left to settle, young enough to keep trying for. */
+  /** Parties with something left to settle that ended recently enough to keep trying for. */
   partialParties(since: number): string[] {
-    return this.#sql("SELECT code FROM parties WHERE status = 'partial' AND created_at >= ?")
+    return this.#sql(
+      "SELECT code FROM parties WHERE status = 'partial' AND coalesce(ended_at, created_at) >= ?",
+    )
       .all(since)
       .map((row) => text(row, "code"));
   }

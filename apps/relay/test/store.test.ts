@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { dollars } from "@largesse/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { Store } from "../src/store.js";
 import { newGuest, newParty, open, temporaryDatabase } from "./setup.js";
 
@@ -91,7 +91,8 @@ describe("opening a database from the second version", () => {
 
     // The same tables without what the third version added.
     const db = new DatabaseSync(relay.path);
-    db.exec("ALTER TABLE parties DROP COLUMN read_at; PRAGMA user_version = 2");
+    db.exec("ALTER TABLE parties DROP COLUMN ended_at; ALTER TABLE parties DROP COLUMN read_at");
+    db.exec("PRAGMA user_version = 2");
     db.close();
 
     const upgraded = open(relay.path, relay.chain);
@@ -109,5 +110,38 @@ describe("opening a database from the second version", () => {
       settlement: { received: String(dollars(5n)), held: "0" },
       guests: [{ state: "closed", returned: String(dollars(15n)), remaining: "0" }],
     });
+  });
+});
+
+describe("opening a database from the third version", () => {
+  it("goes on looking after a party for a week after it ended, however old it is", async () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const relay = open();
+    const [old, fresh] = [await newParty(relay), await newParty(relay)];
+    const guests = [await newGuest(relay, old), await newGuest(relay, fresh)];
+    const funders = guests.map(({ channel }) => relay.chain.ledger.get(channel)?.funder ?? "");
+    relay.chain.trouble = { cannotReceive: new Set(funders) };
+    relay.parties.end(old);
+    await relay.settler.idle();
+    relay.close();
+
+    const db = new DatabaseSync(relay.path);
+    db.exec("ALTER TABLE parties DROP COLUMN ended_at; PRAGMA user_version = 3");
+    // Both were set up ten days ago, and only the first one is over.
+    db.prepare("UPDATE parties SET created_at = ?").run(Date.now() - 10 * DAY);
+    db.close();
+
+    const upgraded = open(relay.path, relay.chain);
+    upgraded.parties.end(fresh);
+    await upgraded.settler.idle();
+    expect(upgraded.parties.view(fresh, true).status).toBe("partial");
+    expect(upgraded.store.partialParties(Date.now() - 7 * DAY)).toEqual([fresh]);
+    // Trying again doesn't start the week again.
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 8 * DAY);
+    onTestFinished(() => vi.mocked(Date.now).mockRestore());
+    upgraded.parties.retry(fresh);
+    await upgraded.settler.idle();
+    expect(upgraded.parties.view(fresh, true).status).toBe("partial");
+    expect(upgraded.store.partialParties(Date.now() - 7 * DAY)).toEqual([]);
   });
 });
