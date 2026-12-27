@@ -1,24 +1,8 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { NETWORK } from "../lib/network";
 import { look } from "./look";
+import { device, flick, joinDemo, openDemo, PHONE, sprayed } from "./play";
 import { TestWallet } from "./wallet";
-
-const PHONE = { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true };
-
-async function device(browser: Browser, options = {}): Promise<Page> {
-  const context = await browser.newContext(options);
-  return context.newPage();
-}
-
-async function flick(page: Page, note: number) {
-  await page.getByRole("radio", { name: `$${note}`, exact: true }).check({ force: true });
-  await page.getByRole("button", { name: `Flick $${note}`, exact: true }).click();
-}
-
-const sprayed = (page: Page, amount: string) =>
-  expect(
-    page.locator("dt", { hasText: "Sprayed" }).locator("xpath=following-sibling::dd"),
-  ).toHaveText(amount);
 
 test("a host, a hall and two guests who pay for themselves", async ({ browser }) => {
   const host = await device(browser);
@@ -105,7 +89,9 @@ test("a host, a hall and two guests who pay for themselves", async ({ browser })
   // Notes thrown without a connection are kept, and land once.
   await ronke.context().setOffline(true);
   await flick(ronke, 5);
-  await expect(ronke.getByText("Saved. It will land when you're back online.")).toBeVisible();
+  await expect(
+    ronke.getByText("Saved on this phone. It hasn't reached the party yet."),
+  ).toBeVisible();
   await look(ronke, "guest-7-offline");
   await sprayed(ronke, "$6");
   await ronke.context().setOffline(false);
@@ -131,11 +117,11 @@ test("a host, a hall and two guests who pay for themselves", async ({ browser })
   await look(ronke, "guest-9-thanks");
 
   await host.getByRole("link", { name: "Open the register" }).click();
-  await expect(host.getByRole("cell", { name: "Matches" })).toHaveCount(2);
+  await expect(host.getByRole("cell", { name: "Complete" })).toHaveCount(2);
   await expect(host.getByRole("rowheader", { name: "A guest" })).toBeVisible();
   await look(host, "register-1440");
   await ronke.goto(`/r/${code}`);
-  await expect(ronke.getByText("Matches").first()).toBeVisible();
+  await expect(ronke.getByText("Complete", { exact: true }).first()).toBeVisible();
   await look(ronke, "register-390");
   const download = host.waitForEvent("download");
   await host.getByRole("button", { name: "Save as CSV" }).click();
@@ -144,9 +130,7 @@ test("a host, a hall and two guests who pay for themselves", async ({ browser })
 
 test("the demo party, start to finish on a phone", async ({ browser }) => {
   const phone = await device(browser, PHONE);
-  await phone.goto("/demo");
-  await phone.getByRole("button", { name: "Open the demo party" }).click();
-  await expect(phone.getByText("You're spraying as")).toBeVisible();
+  await openDemo(phone);
   await expect(phone.getByRole("button", { name: "End the party" })).toBeDisabled();
   await flick(phone, 100);
   await sprayed(phone, "$100");
@@ -168,16 +152,7 @@ test("a phone that can't get through keeps its notes", async ({ browser }) => {
     if (reachable) socket.connectToServer();
     else socket.close();
   });
-  await phone.goto("/demo");
-  await phone.getByRole("button", { name: "Open the demo party" }).click();
-  await expect(phone.getByText("You're spraying as")).toBeVisible();
-  const code = new URL(phone.url()).hash.slice(1);
-
-  await phone.goto(`/p/${code}`);
-  await phone.getByRole("button", { name: "Join the party" }).click();
-  await phone.getByLabel("Your name").fill("Mama Tobi");
-  await phone.getByRole("button", { name: "Continue" }).click();
-  await phone.getByRole("button", { name: "Use a demo budget of $200" }).click();
+  await joinDemo(phone, await openDemo(phone), "Mama Tobi");
   await flick(phone, 20);
   await sprayed(phone, "$20");
 
@@ -185,7 +160,9 @@ test("a phone that can't get through keeps its notes", async ({ browser }) => {
   await phone.reload();
   await expect(phone.getByText("Reconnecting")).toBeVisible();
   await flick(phone, 5);
-  await expect(phone.getByText("Saved. It will land when you're back online.")).toBeVisible();
+  await expect(
+    phone.getByText("Saved on this phone. It hasn't reached the party yet."),
+  ).toBeVisible();
   await sprayed(phone, "$20");
   reachable = true;
   await sprayed(phone, "$25");

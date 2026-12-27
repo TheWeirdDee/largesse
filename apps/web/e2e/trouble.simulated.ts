@@ -1,0 +1,243 @@
+import { type Browser, expect, type Page, test } from "@playwright/test";
+import { look } from "./look";
+import { device, flick, joinDemo, openDemo, PHONE, sprayed, waiting } from "./play";
+
+/** See apps/relay/test/simulate.ts for what can be made to go wrong. */
+const make = async (order: string) => {
+  const response = await fetch(`http://127.0.0.1:8788/${order}`);
+  if (!response.ok) throw new Error(`${order}: ${await response.text()}`);
+  return response.text();
+};
+
+test.beforeEach(() => make("reset"));
+test.afterEach(async ({ browser }) => {
+  for (const context of browser.contexts()) await context.close();
+});
+
+const endParty = async (host: Page) => {
+  await host.getByRole("button", { name: "End the party" }).click();
+  await host.getByRole("dialog").getByRole("button", { name: "End the party" }).click();
+};
+
+interface Night {
+  code: string;
+  host: Page;
+  phone: Page;
+  /** The guest's id at the party. */
+  guest: string;
+}
+
+/** A host's console, and a guest on a phone of their own who has sprayed $20. */
+async function night(browser: Browser): Promise<Night> {
+  const host = await device(browser);
+  const code = await openDemo(host);
+  await host.goto(`/host/${code}`);
+  await expect(host.getByText("Ready to spray", { exact: true })).toBeVisible();
+  const phone = await device(browser, PHONE);
+  await joinDemo(phone, code, "Aunty Ronke");
+  await flick(phone, 20);
+  await sprayed(phone, "$20");
+  const guest = await phone.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key) ?? "{}").guest,
+    `largesse.slip.${code}.me`,
+  );
+  return { code, host, phone, guest };
+}
+
+/** Makes the budget one the guest paid for, which is how the app treats it from then on. */
+const ownBudget = (page: Page, code: string) =>
+  page.evaluate((key) => {
+    const slip = JSON.parse(localStorage.getItem(key) ?? "{}");
+    localStorage.setItem(key, JSON.stringify({ ...slip, demo: false }));
+  }, `largesse.slip.${code}.me`);
+
+test("a refund that bounces keeps the party open until the money is back", async ({ browser }) => {
+  const { code, host, phone, guest } = await night(browser);
+  await ownBudget(phone, code);
+  await phone.reload();
+  await sprayed(phone, "$20");
+  const hall = await device(browser, { viewport: { width: 1920, height: 1080 } });
+  await hall.goto(`/hall/${code}`);
+
+  await make(`bounce/${guest}`);
+  await endParty(host);
+  await expect(host.getByText(/\$180 is still in the demo budgets/)).toBeVisible();
+  await expect(host.getByText("Partly settled")).toBeVisible();
+  await expect(host.getByText("$180 refund waiting")).toBeVisible();
+  await look(host, "trouble-refund-console");
+
+  await expect(hall.getByText("Bisi is paid. A refund is still on its way.")).toBeVisible();
+  await expect(hall.getByText("Thank you from Bisi")).toBeHidden();
+  await look(hall, "trouble-refund-hall");
+
+  await expect(phone.getByText("Still in your budget")).toBeVisible();
+  await expect(phone.getByText(/Your wallet couldn't take the rest back/)).toBeVisible();
+  await expect(phone.getByRole("link", { name: "Take the budget back" })).toHaveAttribute(
+    "href",
+    /^\/recover\?budget=C/,
+  );
+  await look(phone, "trouble-refund-receipt");
+
+  await host.goto(`/r/${code}`);
+  const row = host.getByRole("row", { name: /Aunty Ronke/ });
+  await expect(row).toContainText("Refund waiting, $180");
+  await expect(row).not.toContainText("Complete");
+  const books = host.locator("section", { hasText: "Where every dollar went" });
+  await expect(books).toContainText("Put into budgets$600");
+  await expect(books).toContainText("Paid out for the celebrant$20");
+  await expect(books).toContainText("Returned to guests$400");
+  await expect(books).toContainText("Still in guest budgets$180");
+  await expect(books).toContainText("It adds up.");
+  await look(host, "trouble-refund-register");
+  await phone.goto(`/r/${code}`);
+  await expect(phone.getByText("Refund waiting, $180")).toBeVisible();
+  await look(phone, "trouble-refund-register-phone");
+
+  // The guest's wallet can take the dollar again, and the server notices by itself.
+  await make("heal");
+  await make(`recheck/${code}`);
+  await expect(row).toContainText("Complete");
+  await expect(books).toContainText("Returned to guests$580");
+  await expect(books).toContainText("Still in guest budgets$0");
+  await expect(hall.getByText("Thank you from Bisi")).toBeVisible();
+  await phone.goto(`/p/${code}`);
+  await expect(phone.getByText("$180")).toBeVisible();
+  await expect(phone.getByText("Still in your budget")).toBeHidden();
+});
+
+test("money the celebrant's account can't take isn't shown as received", async ({ browser }) => {
+  const { code, host } = await night(browser);
+  await make("holdPayouts");
+  await endParty(host);
+  await expect(host.getByText(/Bisi's account couldn't take \$20/)).toBeVisible();
+  await host.goto(`/r/${code}`);
+  const books = host.locator("section", { hasText: "Where every dollar went" });
+  await expect(books).toContainText("Paid out for the celebrant$20");
+  await expect(books).toContainText("Reached Bisi's account$0");
+  await expect(books).toContainText("Kept by the party contract for now$20");
+  await look(host, "trouble-held-register");
+
+  await make("heal");
+  await make(`recheck/${code}`);
+  await expect(books).toContainText("Reached Bisi's account$20");
+  await expect(books).not.toContainText("Kept by the party contract");
+});
+
+test("a party that ends while the network is down settles once it's back", async ({ browser }) => {
+  const { host, phone } = await night(browser);
+  await make("silence");
+  await endParty(host);
+  await expect(host.getByText("Sending the final totals to Stellar")).toBeVisible();
+  await expect(phone.getByText("The party is settling")).toBeVisible();
+  await look(phone, "trouble-settling-receipt");
+  await host.waitForTimeout(4000);
+  await expect(host.getByText("Settled", { exact: true })).toBeHidden();
+  await make("heal");
+  await expect(host.getByText("$20 paid to Bisi in one transaction.")).toBeVisible({
+    timeout: 45_000,
+  });
+  await expect(phone.getByText("Thank you for coming")).toBeVisible();
+});
+
+test("a pause holds back the notes of a phone that was away", async ({ browser }) => {
+  const { host, phone } = await night(browser);
+  await phone.context().setOffline(true);
+  await flick(phone, 5);
+  await flick(phone, 1);
+  await expect(phone.getByText("Saved on this phone. It hasn't reached the party")).toBeVisible();
+  await waiting(phone, "$6");
+  await sprayed(phone, "$20");
+  await look(phone, "trouble-offline");
+
+  await host.getByRole("button", { name: "Pause spraying" }).click();
+  await expect(host.getByText("Nobody can spray until you resume.")).toBeVisible();
+  await phone.context().setOffline(false);
+  await expect(phone.getByText("Saved on this phone until the host carries on.")).toBeVisible();
+  await waiting(phone, "$6");
+  await sprayed(phone, "$20");
+  await look(phone, "trouble-paused");
+
+  // Not even a refresh loses them.
+  await phone.reload();
+  await waiting(phone, "$6");
+  await host.getByRole("button", { name: "Resume spraying" }).click();
+  await sprayed(phone, "$26");
+});
+
+test("notes that never arrived are named on the receipt, and not charged", async ({ browser }) => {
+  const { code, host, phone } = await night(browser);
+  await phone.context().setOffline(true);
+  await flick(phone, 5);
+  await waiting(phone, "$5");
+  await endParty(host);
+  await expect(host.getByText("$20 paid to Bisi in one transaction.")).toBeVisible();
+  await phone.context().setOffline(false);
+  await expect(phone.getByText("Thank you for coming")).toBeVisible();
+  await expect(phone.getByText("$5 never reached the party")).toBeVisible();
+  await look(phone, "trouble-undelivered");
+  await phone.reload();
+  await expect(phone.getByText("$5 never reached the party")).toBeVisible();
+  await host.goto(`/r/${code}`);
+  const row = host.getByRole("row", { name: /Aunty Ronke/ });
+  await expect(row).toContainText("Complete");
+  await expect(row).toContainText("$20");
+});
+
+test("a lost receipt from the server doesn't count a note twice", async ({ browser }) => {
+  const host = await device(browser);
+  const code = await openDemo(host);
+  const phone = await device(browser, PHONE);
+  let deaf = false;
+  await phone.context().routeWebSocket(/\/live$/, (socket) => {
+    const server = socket.connectToServer();
+    socket.onMessage((message) => server.send(message));
+    server.onMessage((message) => {
+      if (!deaf) socket.send(message);
+    });
+  });
+  await joinDemo(phone, code, "Mama Tobi");
+  await flick(phone, 5);
+  await sprayed(phone, "$5");
+  deaf = true;
+  await flick(phone, 20);
+  await expect(host.getByText("Mama Tobi").first()).toBeVisible();
+  await expect(phone.getByText("Sending")).toBeVisible();
+  await sprayed(phone, "$5");
+  await phone.reload();
+  deaf = false;
+  await phone.reload();
+  await sprayed(phone, "$25");
+  await flick(phone, 1);
+  await sprayed(phone, "$26");
+});
+
+test("a browser that can't keep a budget slip says so", async ({ browser }) => {
+  const host = await device(browser);
+  const code = await openDemo(host);
+  const token = await host.evaluate((key) => localStorage.getItem(key), `largesse.host.${code}`);
+  const page = await device(browser, PHONE);
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("Full", "QuotaExceededError");
+    };
+  });
+  // Spraying still works for as long as the page is open.
+  await joinDemo(page, code, "Uncle Bayo");
+  await flick(page, 5);
+  await sprayed(page, "$5");
+
+  await page.goto(`/host/${code}#${token}`);
+  await expect(page.getByText("This browser won't remember that you're the host.")).toBeVisible();
+  await look(page, "trouble-host-forgetful");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "End the party" })).toBeVisible();
+});
+
+test("the host sees whose phones are connected", async ({ browser }) => {
+  const { host, phone } = await night(browser);
+  const row = host.getByRole("listitem").filter({ hasText: "Aunty Ronke" }).first();
+  await expect(row).toContainText("Phone connected");
+  await look(host, "host-console-live");
+  await phone.close();
+  await expect(row).toContainText("Phone away");
+});
