@@ -232,11 +232,14 @@ pnpm --filter @largesse/web dev   # http://localhost:3000
 
 ## Licence and credits
 
-Largesse is under the [MIT licence](LICENSE), except for two things that came from others:
+Largesse is under the [MIT licence](LICENSE), except for three things that came from others:
 
 - The channel contract is [stellar-experimental/one-way-channel](https://github.com/stellar-experimental/one-way-channel)
   at commit `25dea1b`. It is copied without edits and stays under [Apache-2.0](contracts/channel/LICENSE).
 - The photographs are from Wikimedia Commons and stay under CC BY-SA 4.0, our edits of them included.
   [Each one is credited](docs/photo-credits.md). The people in them aren't Largesse customers.
+- The music on the hall screen joins two recordings from Nigeria, also from Wikimedia Commons and
+  under CC BY-SA 4.0: a live band at a traditional marriage in Imo State, and a talking drum.
+  [Both are credited](docs/photo-credits.md#music).
 
-The banknotes, textures and sounds were made for this project.
+The banknotes, the textures and the rustle of a note were made for this project.

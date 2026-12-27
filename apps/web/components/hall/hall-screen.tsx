@@ -4,8 +4,8 @@ import type { WireParty } from "@largesse/core/wire";
 import { Maximize, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { copy } from "@/content/copy";
+import { HallSound } from "@/lib/hall-sound";
 import { useRoom } from "@/lib/party/hooks";
-import { Rustle } from "@/lib/rustle";
 import { ReloadButton } from "../reload-button";
 import styles from "./hall-screen.module.css";
 import { LiveHall } from "./live-hall";
@@ -13,6 +13,16 @@ import { LiveHall } from "./live-hall";
 const words = copy.hall;
 
 const REST_AFTER = 4000;
+const MUSIC_FILE = "/sound/wedding.mp3";
+
+type Sound = "off" | "starting" | "on" | "failed";
+
+const SOUND_WORDS: Record<Sound, string> = {
+  off: words.soundOff,
+  starting: words.soundStarting,
+  on: words.soundOn,
+  failed: words.soundFailed,
+};
 
 /** True for a few seconds after somebody touches the mouse, the screen or the keyboard. */
 function useAwake(): boolean {
@@ -37,9 +47,16 @@ function useAwake(): boolean {
 /** The projector's page. */
 export function HallScreen({ code, first }: { code: string; first: WireParty | null }) {
   const { room, state } = useRoom(code, null, first);
-  const rustle = useRef<Rustle | null>(null);
-  const [sound, setSound] = useState(false);
-  const onNote = useCallback(() => rustle.current?.play(), []);
+  const player = useRef<HallSound | null>(null);
+  const [sound, setSound] = useState<Sound>("off");
+  const onNote = useCallback(() => player.current?.note(), []);
+  useEffect(
+    () => () => {
+      void player.current?.close();
+      player.current = null;
+    },
+    [],
+  );
   const awake = useAwake();
 
   if (state.kind !== "ready") {
@@ -57,18 +74,24 @@ export function HallScreen({ code, first }: { code: string; first: WireParty | n
   }
 
   const toggleSound = () => {
-    rustle.current ??= new Rustle();
-    const change = sound ? rustle.current.disable() : rustle.current.enable();
+    if (sound === "starting") return;
+    player.current ??= new HallSound(MUSIC_FILE);
+    const isOn = sound === "on";
+    if (!isOn) setSound("starting");
+    const change = isOn ? player.current.disable() : player.current.enable();
     change.then(
-      () => setSound(!sound),
-      (error: unknown) => console.warn("Sound isn't available", error),
+      () => setSound(isOn ? "off" : "on"),
+      (error: unknown) => {
+        console.warn("Sound isn't available", error);
+        setSound("failed");
+      },
     );
   };
   const goFullScreen = () =>
     document.documentElement
       .requestFullscreen()
       .catch((error: unknown) => console.warn("Full screen isn't available", error));
-  const Speaker = sound ? Volume2 : VolumeX;
+  const Speaker = sound === "on" ? Volume2 : VolumeX;
 
   return (
     <main
@@ -84,9 +107,9 @@ export function HallScreen({ code, first }: { code: string; first: WireParty | n
         onNote={onNote}
       />
       <div className={styles.controls}>
-        <button type="button" aria-pressed={sound} onClick={toggleSound}>
+        <button type="button" aria-pressed={sound === "on"} onClick={toggleSound}>
           <Speaker aria-hidden="true" />
-          {sound ? words.soundOn : words.soundOff}
+          {SOUND_WORDS[sound]}
         </button>
         <button type="button" onClick={goFullScreen}>
           <Maximize aria-hidden="true" />

@@ -51,7 +51,7 @@ export const copy = {
       hosts: "Hosts",
       notes: "Sleeve notes",
       recover: "Take back a budget",
-      credits: "Photo credits",
+      credits: "Photo and music credits",
       source: "Source code",
       network: "Largesse runs on Stellar testnet with test dollars. No real money moves.",
     },
@@ -589,6 +589,8 @@ export const copy = {
     settledEmpty: "The party is over. Every budget went back.",
     soundOn: "Sound on",
     soundOff: "Sound off",
+    soundStarting: "Starting the music",
+    soundFailed: "No sound. Tap to try again",
     fullScreen: "Full screen",
     screen: (party: string) => `Hall screen for ${party}`,
     notFound: "No party has that code.",
@@ -884,11 +886,14 @@ export const copy = {
   },
 
   credits: {
-    pageTitle: "Photo credits",
-    title: "Photo credits",
+    pageTitle: "Photo and music credits",
+    title: "Credits",
     intro:
       "The photographs show real celebrations in Nigeria. The people in them aren't Largesse customers and haven't endorsed it. Each photo was cropped and its colours changed, and our versions are shared under the same licence.",
     by: (author: string) => `By ${author}`,
     source: "Original",
+    music: "Music on the hall screen",
+    musicIntro:
+      "Two short recordings made in Nigeria, joined into one loop. We cut them, evened out how loud they are and blended the ends. Our version is shared under the same licence as the originals.",
   },
 } as const;
