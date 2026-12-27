@@ -16,7 +16,11 @@ import {
   submitClassic,
 } from "./lib/stellar.js";
 
-const POOL_SIZE = 4;
+/**
+ * An account sends one transaction per ledger, and a demo needs two budgets. With this many, ten
+ * people who open the demo at the same moment don't queue behind each other for long.
+ */
+const POOL_SIZE = 16;
 
 const parent = cliKey("deployer");
 const deployer = derivedKey(parent, "relay-deployer");
@@ -87,6 +91,7 @@ if (process.argv.includes("--env")) {
   };
   await fill("deployer", deployer, 1500, 0n);
   await fill("settler", settler, 800, 0n);
-  await fill("faucet", faucet, 2000, 500_000n);
-  for (const [i, key] of pool.entries()) await fill(`pool ${i}`, key, 500, 250_000n);
+  // The dollars cost nothing to issue. These last three weeks when every daily limit is used up.
+  await fill("faucet", faucet, 2000, 4_000_000n);
+  for (const [i, key] of pool.entries()) await fill(`pool ${i}`, key, 100, 1_000_000n);
 }
