@@ -1,10 +1,11 @@
 {
-  "at": "2026-12-27T12:57:05.459Z",
+  "at": "2026-12-27T16:48:57.355Z",
   "relay": "https://relay-production-e4fe647a.up.railway.app",
-  "code": "SFHXZ3",
+  "code": "WSBTTN",
   "transactions": [
-    "131522272465f66cac7c7ca53e7bd26bd772e601dfc6f2b7ae3a85f225660c8c"
+    "1d7d5da22d5b6d9bc6a9c36e471d1771c324232078e791daf106252cbeaf7ab4"
   ],
+  "limitReachedAfter": "280 requests, 20 at a time",
   "results": [
     {
       "what": "Join with someone else's budget",
@@ -87,6 +88,16 @@
       "got": "host"
     },
     {
+      "what": "End somebody else's party with my own host key",
+      "pass": true,
+      "got": "host"
+    },
+    {
+      "what": "Read every guest's signature without the host's key",
+      "pass": true,
+      "got": "host"
+    },
+    {
       "what": "Hide a guest without the host's key",
       "pass": true,
       "got": "host"
@@ -112,6 +123,26 @@
       "got": "refused"
     },
     {
+      "what": "Keep sending forged notes",
+      "pass": true,
+      "got": "1008"
+    },
+    {
+      "what": "Send nonsense over the live line",
+      "pass": true,
+      "got": "1008"
+    },
+    {
+      "what": "Send an oversized message",
+      "pass": true,
+      "got": "1009"
+    },
+    {
+      "what": "An honest note right after all that",
+      "pass": true,
+      "got": "ack"
+    },
+    {
       "what": "Send an oversized request",
       "pass": true,
       "got": "413"
@@ -129,7 +160,32 @@
     {
       "what": "The celebrant gets exactly what was sprayed",
       "pass": true,
-      "got": "1050000000"
+      "got": "1100000000"
+    },
+    {
+      "what": "End a settled party again",
+      "pass": true,
+      "got": "accepted"
+    },
+    {
+      "what": "Nothing is paid for that",
+      "pass": true,
+      "got": "same"
+    },
+    {
+      "what": "Hide from the limits behind made-up addresses",
+      "pass": true,
+      "got": "429"
+    },
+    {
+      "what": "Being told when to come back",
+      "pass": true,
+      "got": "yes"
+    },
+    {
+      "what": "Coming back then",
+      "pass": true,
+      "got": "200"
     }
   ]
 }

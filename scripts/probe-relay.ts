@@ -133,6 +133,16 @@ expect(
   "host",
 );
 expect(
+  "End somebody else's party with my own host key",
+  await failure(relay.call(`/parties/${otherCode}`, { do: "end" }, hostToken)),
+  "host",
+);
+expect(
+  "Read every guest's signature without the host's key",
+  await failure(relay.call(`/parties/${code}/totals`)),
+  "host",
+);
+expect(
   "Hide a guest without the host's key",
   await failure(relay.call(`/parties/${code}/guests/${id}`, { hidden: true })),
   "host",
@@ -150,17 +160,81 @@ const stranger = await new Promise<string>((resolve) => {
   socket.once("error", () => resolve("refused"));
 });
 expect("Connect from another website", stranger, "refused");
+
+/** Says the same thing over a new connection until the server hangs up, and how it hung up. */
+async function hangsUp(text: string, times: number): Promise<string> {
+  const { socket } = await relay.connect(code);
+  return new Promise((resolve) => {
+    const patience = setTimeout(() => resolve("still open"), 15_000);
+    socket.once("close", (reason) => {
+      clearTimeout(patience);
+      resolve(String(reason));
+    });
+    for (let i = 0; i < times; i++) socket.send(text);
+  });
+}
+const forged = { t: "spray", channel: ada.channel, note: 5, total: String(more) };
+const notHers = ada.sign(more, Keypair.random());
+expect(
+  "Keep sending forged notes",
+  await hangsUp(JSON.stringify({ ...forged, signature: notHers }), 10),
+  "1008",
+);
+expect("Send nonsense over the live line", await hangsUp("{", 1), "1008");
+expect("Send an oversized message", await hangsUp("x".repeat(4096), 1), "1009");
+expect("An honest note right after all that", await flick(5, more, ada.sign(more)), "ack");
+
 const big = await fetch(`${url}/parties`, { method: "POST", body: "x".repeat(6000) });
 expect("Send an oversized request", String(big.status), "413");
 
 const settled = tab.until((m) => m.t === "party" && m.party.status === "settled");
 expect("End the party as the host", await host({ do: "end" }, hostToken), "accepted");
-expect("Spray after the end", await flick(5, more, ada.sign(more)), "over");
+const late = dollars(115n);
+expect("Spray after the end", await flick(5, late, ada.sign(late)), "over");
 await settled;
 const { settlement } = await relay.call<WireParty>(`/parties/${code}`);
-expect("The celebrant gets exactly what was sprayed", settlement?.received ?? "", String(hundred));
+expect("The celebrant gets exactly what was sprayed", settlement?.received ?? "", String(more));
+expect("End a settled party again", await host({ do: "end" }, hostToken), "accepted");
+const again = await relay.call<WireParty>(`/parties/${code}`);
+expect(
+  "Nothing is paid for that",
+  JSON.stringify(again.settlement) === JSON.stringify(settlement) ? "same" : "different",
+  "same",
+);
 tab.socket.close();
 await relay.call(`/parties/${otherCode}`);
+
+/** Asks for something cheap, each time under another made-up address. Stops at the first no. */
+async function hideBehindHeaders() {
+  const MOST = 600;
+  let asked = 0;
+  while (asked < MOST) {
+    const replies = await Promise.all(
+      Array.from({ length: 20 }, () => {
+        const address = [...randomBytes(4)].join(".");
+        return fetch(`${url}/network`, {
+          headers: {
+            "x-real-ip": address,
+            "x-forwarded-for": address,
+            forwarded: `for=${address}`,
+            "true-client-ip": address,
+            "cf-connecting-ip": address,
+            "x-envoy-external-address": address,
+          },
+        });
+      }),
+    );
+    asked += replies.length;
+    const refused = replies.find(({ status }) => status === 429);
+    if (refused) return { asked, wait: Number(refused.headers.get("retry-after")) };
+  }
+  return { asked, wait: null };
+}
+const { asked, wait } = await hideBehindHeaders();
+expect("Hide from the limits behind made-up addresses", wait === null ? "never" : "429", "429");
+expect("Being told when to come back", wait !== null && wait > 0 ? "yes" : "no", "yes");
+await new Promise((resolve) => setTimeout(resolve, ((wait ?? 0) + 5) * 1000));
+expect("Coming back then", String((await fetch(`${url}/network`)).status), "200");
 
 const failed = results.filter(({ pass }) => !pass).length;
 console.log(`${results.length - failed} of ${results.length} as expected`);
@@ -170,6 +244,7 @@ if (record === "--record") {
     relay: url,
     code,
     transactions: settlement?.hashes,
+    limitReachedAfter: `${asked} requests, 20 at a time`,
     results,
   };
   writeFileSync(
