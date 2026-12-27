@@ -566,6 +566,67 @@ describe("bad requests", () => {
     expect(reply).toEqual({ status: 400, body: { error } });
   });
 
+  it("are turned away before Stellar is asked anything", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const read = vi.spyOn(server.chain, "budgets");
+    const good = {
+      channel: newContract(),
+      name: "Ada",
+      place: null,
+      openHash: null,
+      signature: "a".repeat(128),
+    };
+    for (const change of [
+      { channel: "C123" },
+      { channel: CELEBRANT },
+      { channel: null },
+      { name: "" },
+      { place: "x".repeat(31) },
+      { openHash: "a".repeat(63) },
+      { signature: "a".repeat(126) },
+      { signature: "A".repeat(128) },
+      { signature: 5 },
+    ]) {
+      const reply = await server.post(`/parties/${code}/guests`, { ...good, ...change });
+      expect(reply, JSON.stringify(change)).toEqual({ status: 400, body: { error: "input" } });
+    }
+    for (const where of ["ZZZZZZ", "abc", "..%2f..", "a".repeat(500), "%00"]) {
+      const reply = await server.post(`/parties/${where}/guests`, good);
+      expect(reply, where).toEqual({ status: 404, body: { error: "missing" } });
+    }
+    const key = { commitmentKey: "a".repeat(62) };
+    expect((await server.post(`/parties/${code}/demo-budget`, key)).status).toBe(400);
+    expect((await server.post("/accounts/GABC/dollars", {})).status).toBe(400);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["isn't JSON", () => "{"],
+    ["is a list", () => "[]"],
+    ["is nothing", () => "null"],
+    ["is of an unknown kind", () => ({ t: "refund" })],
+    ["throws a note we don't have", (note: object) => ({ ...note, note: 50 })],
+    ["throws a note backwards", (note: object) => ({ ...note, note: -5 })],
+    ["has a negative total", (note: object) => ({ ...note, total: "-50000000" })],
+    ["has a total with a fraction", (note: object) => ({ ...note, total: "5.5" })],
+    ["has a total no budget could hold", (note: object) => ({ ...note, total: "9".repeat(20) })],
+    ["has a short signature", (note: object) => ({ ...note, signature: "ab" })],
+    ["names no budget", (note: object) => ({ ...note, channel: "" })],
+  ])("end the line when a message %s, and change nothing", async (_, change) => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const phone = await joined(server, code);
+    const [bad, good] = [await tab(server.base, code), await tab(server.base, code)];
+    const closed = bad.closed();
+    const message = change(flickOf(phone, 5));
+    bad.sayRaw(typeof message === "string" ? message : JSON.stringify(message));
+    expect(await closed).toBe(1008);
+    expect(bad.messages.map(({ t }) => t)).toEqual(["party"]);
+    good.say(flickOf(phone, 5));
+    expect(await good.hear("ack")).toMatchObject({ total: "50000000" });
+  });
+
   it("strips characters that could disguise a name", async () => {
     const server = await relay();
     const name = "Ma\u202Ema\u200B\n60";
