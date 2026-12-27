@@ -53,6 +53,7 @@ clear end.
 | Working product | [/demo](https://web-production-d32b1011.up.railway.app/demo) from start to settlement. `pnpm demo` does it without a browser and prints every transaction. Whole parties on separate screens are tested in [`apps/web/e2e`](apps/web/e2e) |
 | Innovation | Payment channels for a crowd: many guests, one celebrant, settled in batches by [a contract that can only pay the celebrant](contracts/party/src/lib.rs). Guest signatures constrain the amount that can be collected. The settlement relay is trusted to submit the latest accepted commitment |
 | Market fit | The [front page](https://web-production-d32b1011.up.railway.app), the [invitation](apps/web/components/guest/invitation.tsx) and the [hall](apps/web/components/hall/hall-screen.tsx): a custom that already exists, for the people who miss it |
+| Reliability | [17 defects found and fixed](docs/completion-checklist.md#found-and-fixed), 12 of them with a test that failed before the fix. [18 example signatures](packages/core/test/signatures.txt), one honest and 17 forged, get the same answer from our code and from the network's own check |
 | Code quality | [`packages/core`](packages/core) checks its bytes against the contract, the [settler](apps/relay/src/settler.ts) survives being stopped at any line, and [CI](.github/workflows/ci.yml) runs on every push |
 
 ## On the network
@@ -89,11 +90,23 @@ Scripts write these to [`docs/evidence`](docs/evidence), and [/evidence](https:/
 | What | Measured | How |
 |---|---|---|
 | A note is accepted | 217 ms median, 451 ms for the slowest 5 in 100 | 172 notes from 20 guests at once, from one laptop to a server in Amsterdam |
-| A party settles | 1.6 to 8.0 s | Nine parties of 4 to 20 guests, timed by the server. Most of it is waiting for Stellar to close a ledger, every five seconds ([figures](docs/evidence/settle-times.json)) |
+| A party settles | 1.6 to 13.2 s | All 14 recorded parties, of 2 to 20 guests. Too few to promise a time. Most of it is waiting for Stellar to close a ledger, every five seconds ([figures](docs/evidence/settle-times.json)) |
 | The hall screen | 60 frames per second | 12 guests spraying together at 1920 by 1080 |
 | The guest page appears | 1.9 s | Processor at half speed, 1.6 Mbps, 150 ms delay |
 
-Real phones on mobile data haven't been measured yet.
+Real phones on mobile data haven't been measured yet. How many notes a second the deployed server can
+take hasn't been measured either. The [crowd test](docs/evidence/crowd.json) ran on a laptop with a
+pretend ledger.
+
+### Tests
+
+| Where | What | Tests |
+|---|---|---|
+| One computer, pretend ledger | Contracts 47, server 171, shared code 48, web app 115 | 381 |
+| One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, long names | 32 |
+| The deployed site, real browsers, Stellar testnet | Whole parties and recovery 5, funding 4, every page 16 | 25 |
+| The deployed server, Stellar testnet | Attempts to cheat | 36 |
+| Real phones | [To be done by hand](docs/device-checklist.md) | 0 |
 
 ## How it fits together
 
@@ -134,6 +147,9 @@ an old total. The celebrant would then get less than was sprayed, and the differ
 the guest, never to the server. That is why only the settler may close: otherwise a guest who
 sprayed $100 could close with their own first $1.
 
+So Largesse isn't trustless. And taking a budget back protects the guest, not the gift: if the server
+disappears and nobody kept the last signed totals, the celebrant doesn't get what wasn't collected yet.
+
 What limits this: the server commits every note to disk before acknowledging it and settles from
 those same rows, the guest's browser keeps its last signed total, and the register shows the total
 accepted at the party next to what Stellar confirmed.
@@ -143,14 +159,17 @@ accepted at the party next to what Stellar confirmed.
 What each caller may do, how often, and what is left to abuse is in [docs/security.md](docs/security.md).
 
 - Testnet only, with a dollar issued by this project. It has no value.
-- Neither contract has been audited. The channel's authors say the same about theirs.
+- Neither contract has been audited. The channel's authors say the same about theirs. A clean code
+  scanner and package check aren't an audit.
 - Guests' names come from the server. The network doesn't know them.
 - The key that signs notes lives in the browser's storage. Losing it stops the spraying, not the refund.
 - Money already paid to the celebrant can't be taken back by a guest.
 - Guests in the demo are accounts of ours, not people.
 - Wallets: Freighter, Albedo and xBull. Funding from a phone wallet hasn't been tested on a real phone.
-- One party server, on one machine. If it goes down mid-party, phones keep their notes and send them
-  when it is back.
+- One party server, on one machine, with [no automatic backup](docs/security.md#backups). If it goes
+  down mid-party, phones keep their notes and send them when it is back.
+- A budget is archived by Stellar after about seven days. It should come back by itself when it is used,
+  which [hasn't been tried on one of ours](docs/security.md#contracts-that-expire).
 - A guest can't top up a budget yet.
 
 ## Run it

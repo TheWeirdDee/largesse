@@ -4,7 +4,52 @@ What the party server lets each caller do, what it costs, and where it stops. Ev
 constant in the code, named next to it. Tests are in [`apps/relay/test`](../apps/relay/test). The
 attempts made against the deployed server are in [`probes.json`](evidence/probes.json).
 
-Neither contract has been audited by anybody outside this project.
+Neither contract has been audited by anybody outside this project. A clean code scanner and a clean
+`pnpm audit` say nothing about that, and they aren't an audit of the app either. Largesse isn't
+trustless: the next section says what the server is trusted with.
+
+## How the last total gets settled
+
+| Question | Answer | Where |
+|---|---|---|
+| Which total is used? | Each guest has one row with the last accepted total and its signature. The note and that row are written in one transaction, before the phone gets its answer. The settlement reads the same row | `Store.addSpray`, `Settler.#settleSome` |
+| Can the last note and the end of the party cross? | No. The server handles one thing at a time, and ending is one database transaction that closes the party and every guest. A note is accepted before it and counted, or refused after it | `Parties.end`. "never takes a note after the end, and settles what was accepted before" |
+| Can a restart change the totals? | No. Nothing writes to a guest's total once they are closing. A settlement is stored with its hash and envelope before it is sent. After a restart the server first asks what became of it | "restarting during a settlement". Live: `mixed-4`, `restart-5` |
+| Could the settler use an older total? | **Yes.** Every total a guest signed stays valid, and the contract can't know that there was a newer one. Closing is final. The celebrant would get less, the guest would get the difference back, and nobody else could get any of it. The register shows what was accepted next to what was paid | Trusted, not enforced |
+| Could somebody else use an older total? | They can have it paid with `settle_all`, and that does no harm. The budget stays open and a newer total still pays the difference | `contracts/party/src/test.rs`, "anyone can settle and an old commitment does no harm" |
+
+## When a guest leaves early or the server disappears
+
+- **A guest starts taking a budget back.** The server reads every open budget from the ledger every
+  five minutes. When it finds one that is being closed, it settles it at once with the last accepted
+  total. The guest has to wait 8,640 ledgers, about 12 hours, so there are around 140 chances to do it
+  first. Tested with a pretend ledger ("a guest who takes their budget back early"), not yet on testnet.
+- **That is a head start and not a guarantee.** If the server is down, or can't settle, for all of
+  those hours, the guest can empty the budget first. A signed total still counts after the wait, until
+  the guest takes the money.
+- **The server is gone for good.** The last totals exist in three places: the server's database, the
+  file a host can download during the party, and each guest's own browser, for that guest. Anyone with
+  them can have the celebrant paid ([`pay-celebrant.ts`](../scripts/pay-celebrant.ts)).
+- **The server is gone and nobody kept a total.** Then the celebrant gets nothing more, and every guest can
+  take back all that is left after the wait. Taking a budget back protects the guest. It doesn't promise
+  that every accepted gift reaches the celebrant.
+
+## Contracts that expire
+
+Stellar archives a contract when its paid time runs out. Read from testnet on 27 December 2026:
+
+- A new party and a new budget get 120,960 ledgers, about **seven days**. Nothing in our contracts or
+  our server makes that longer. The code they share and the test dollar are paid until about
+  24 February 2027 ([`keep-alive.ts`](../scripts/keep-alive.ts)).
+- Archived isn't deleted. Of 187 contracts of strangers called 9 to 30 days earlier, 34 were archived.
+  The public Stellar server still returned all 34 with their contents, and simulating a call put them on
+  the transaction's restore list. The network then restores them when the transaction runs, and
+  whoever sends it pays a little more.
+- The settlement and `/recover` both build their transactions from that simulation, so both should work on
+  an archived budget. **This hasn't been done with a budget of ours**, because none is old enough.
+- A party without a note for three days ends by itself. So only a party that is kept going for a week
+  can meet this. Twelve archived budgets in one transaction may be more than the network allows. That
+  wasn't tried.
 
 ## Who a caller is
 
@@ -85,7 +130,7 @@ People at one venue share one address, so the shares are sized for a room:
   See [`crowd.json`](evidence/crowd.json).
 - About 200 notes a second is the most the server took there. Above that, answers take seconds, and
   nothing is lost. The deployed server needs 4.2 ms to write a note to its disk, twice as long as that
-  laptop, so expect less from it. It hasn't been loaded to its limit, on purpose.
+  laptop, so expect less from it. This is not its capacity: it hasn't been loaded to its limit, on purpose.
 
 ## Money the server can spend
 
@@ -98,9 +143,20 @@ All of it is testnet money. The server refuses to start with any network but tes
 | Faucet | New wallets | 5 XLM and $250 | 10,880 XLM and $4.4 million |
 | 16 demo accounts | Demo budgets | 0.015 XLM and the $200 deposit | At least 100 XLM and $1 million each |
 
-If strangers used up every daily limit, the faucet's lumens would go first, after three to four days of
-opening nothing but new accounts. The rest lasts for three weeks or more. [`relay-accounts.ts`](../scripts/relay-accounts.ts)
-fills up whatever is low.
+What a day costs when every daily limit is used up, with each transaction at its highest price:
+
+| Account | Most in one day | Lasts |
+|---|---|---|
+| Deployer | 800 contracts, 4 XLM | A year |
+| Settler, from demos | 500 settlements, 18 XLM | Six weeks |
+| Settler, if strangers also fill all 300 parties with 240 budgets paid from their own accounts | 6,500 settlements, 230 XLM | **Three days** |
+| Faucet, lumens | 600 new accounts, 3,000 XLM | **Three and a half days** |
+| Faucet, test dollars | $150,000 | Four weeks |
+| Each demo account | 125 budgets, 4 XLM and $25,000. The dollars come back when a demo ends | Three weeks |
+
+So the balances cover every daily limit, for at least three days in a row.
+[`relay-accounts.ts`](../scripts/relay-accounts.ts) fills up whatever is low. Nothing warns us when an
+account runs low.
 
 ## What can still go wrong
 
@@ -113,28 +169,76 @@ fills up whatever is low.
 - **A guest who loses their browser's storage** can't spray from that budget any more. What's left comes
   back when the party settles. A private window may forget everything when it closes, and no page can
   find out beforehand.
-- **One server, one disk.** While it is down nobody can spray through it. Phones keep their notes, and
-  budgets can be taken back without it.
+- **One server, one disk, no backup.** See the next section.
 - **Pages are drawn by one web server**, which asks for parties from one address. When many pages are
   opened at once it can be refused too. The browser then asks for itself, and the page comes a moment
   later.
 - **Limits per visitor are kept in memory** and start afresh when the server restarts. The totals per day,
   per party and per wallet are in the database.
 
+## One server
+
+| What | Limit |
+|---|---|
+| Processes | One, in one place (Amsterdam). No second one takes over. It can't be run twice on the same accounts |
+| While it is down or being updated | Nobody can join, spray, end a party or be settled. Phones keep their notes and send them when it is back. Guests can still take budgets back |
+| Disk | 500 MB, 54 used on 27 December 2026. No new parties from 350 MB on. No party is ever deleted |
+| Settling | One transaction at a time, because there is one settler account. Each waits for a ledger, about five seconds. Many parties that end together wait for each other |
+| Live connections | 4,000 in all, 240 guests in a party |
+| Notes a second | Not measured on the deployed server. The figures in `crowd.json` are from a laptop with a pretend ledger, and aren't its capacity |
+| Alarms | None. Problems are written to the log, and somebody has to look |
+
+### Backups
+
+**There is no backup of the live database today.** Railway only makes volume backups for Pro
+workspaces, and this project is on its trial plan. It answered so when asked for one on
+27 December 2026.
+
+A copy can be made by hand while the server runs. The first command needs an SSH key registered with
+the Railway account, which only its owner can do (`railway ssh keys add`):
+
+```sh
+railway ssh -s relay -- node -e "new (require('node:sqlite').DatabaseSync)(process.env.RELAY_DATABASE_PATH).exec(\"VACUUM INTO '/data/copy.db'\")"
+railway volume files -v relay-volume download /copy.db ./copy.db
+railway volume files -v relay-volume delete /copy.db
+cd scripts && npx tsx check-backup.ts ../copy.db
+```
+
+Don't copy `relay.db` itself. While the server runs, its newest notes are in a second file.
+[`check-backup.ts`](../scripts/check-backup.ts) adds up every guest's notes and checks every signature.
+
+To put a copy back, upload it under a new name, point `RELAY_DATABASE_PATH` at it and deploy again. The
+old file stays where it is, and pointing the variable back undoes it.
+
+**A copy is older than the party it came from.** Notes accepted after it was made aren't in it. If that
+party goes on or is settled from it, the celebrant gets less. So a copy brings back finished parties and
+their registers. For a party that was still open, use the host's downloaded totals if they are newer.
+
+What was tried: two copies made while 240 pretend guests were spraying, both sound, in 16 and 46 ms. A
+copy with one note removed was refused. A server started from a copy settled every total in it
+(`settler.test.ts`, "a copy of the database put back"). All of that on a laptop. The Railway commands
+above haven't been run.
+
 ## Packages with known problems
 
 `pnpm audit` finds nothing. Two fixes come from overrides in
 [`pnpm-workspace.yaml`](../pnpm-workspace.yaml), because the Stellar packages pin older versions.
 
-The [OSV database](https://osv.dev) lists advisories for some of the Rust packages in `Cargo.lock`.
-Two of those packages reach a contract, both through the channel's own pinned SDK:
+The [OSV database](https://osv.dev) lists advisories for 11 of the 232 Rust packages in `Cargo.lock`.
+What ends up inside a contract is what `cargo tree --target wasm32v1-none -e normal,no-proc-macro` lists.
+Two of the 11 do, both through the channel's own pinned SDK. The party contract has none of them.
 
-| Package | Problem | Why it stays |
+| Package | Problem | Reaches a contract? |
 |---|---|---|
-| `heapless` 0.8.0 | Errors in its queue, heap, map, list and pool types | The channel only pulls it in for turning addresses into text, which uses none of those |
-| `stellar-xdr` 25.0.0 | A text length isn't checked when parsing a string | The contract never parses one. The network does its own checks |
+| `heapless` 0.8.0 | Nine advisories, about its queue, heap, map, list and pool types | **Yes, the channel.** Only its text and list types are used, for writing addresses as text. No advisory is about those |
+| `stellar-xdr` 25.0.0 | A text's length isn't checked when it is parsed from a string | **Yes, the channel.** The contract never parses one |
+| `soroban-env-host` 25.0.1 | Some addresses convert wrongly after an earlier failure | No. It is the pretend network for the channel's tests. On Stellar the network's own version runs |
+| `curve25519-dalek` 4.1.3 | Wrong results on processors with AVX-512 | No. Test network only. Contracts ask the real network to check signatures |
+| `crypto-bigint` 0.5.5 | Timing can give away secrets | No. Test network only, and there are no secrets in it |
+| `rand` 0.8.5 | Unsound together with a custom logger | No. Tests only, without such a logger |
+| `serde_json` 1.0.149 | Three, about parsing hostile input | No. Used while compiling and in tests, on our own files |
+| `serde_with` 3.18.0 | A crash when writing empty lists | No. The same |
+| `chrono`, `derivative`, `paste` | No longer maintained | No. Building and tests only |
 
 The channel is vendored without edits and its code hash is what the party contract accepts, so its
-packages aren't changed here. The others (`soroban-env-host`, `curve25519-dalek`,
-`serde_json`, `chrono` and so on) only run on a developer's machine, in tests and builds. On the
-network, contracts run in the network's own host.
+packages aren't changed here.
