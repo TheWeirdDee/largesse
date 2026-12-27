@@ -1,16 +1,12 @@
 import type { Budget, BudgetReading } from "@largesse/core";
 import { BATCH_SIZE, type BudgetState } from "@largesse/core/wire";
-import { type Chain, ChainError, type Outcome } from "./chain.js";
+import { type Chain, follow, type Outcome, waitAfter } from "./chain.js";
 import { messageOf } from "./errors.js";
 import { log } from "./log.js";
 import type { Parties } from "./parties.js";
 import type { BatchRow, GuestRow, Standing, Store } from "./store.js";
 
 const ATTEMPTS = 5;
-const POLL_MS = 700;
-const RESEND_MS = 10_000;
-/** While Stellar can't be reached, the waits between questions double up to this. */
-const LONGEST_WAIT_MS = 30_000;
 /** Unfinished parties are tried again after this long, then half as often each time. */
 const FIRST_REST_MS = 5 * 60_000;
 const LONGEST_REST_MS = 6 * 60 * 60_000;
@@ -139,40 +135,22 @@ export class Settler {
 
   /** Waits until Stellar has a final answer about a batch, then records it. */
   async #follow(batch: BatchRow, fresh = false) {
-    let sentAt = 0;
-    let mayBeOut = !fresh;
-    let failures = 0;
-    while (!this.#stopped) {
-      let outcome: Outcome = { state: "pending" };
-      try {
-        if (Date.now() - sentAt > RESEND_MS) {
-          sentAt = Date.now();
-          await this.chain.send(batch.envelope);
-          mayBeOut = true;
-        }
-        outcome = await this.chain.outcome(batch);
-        failures = 0;
-      } catch (error) {
-        failures++;
-        log("settlement is waiting", { code: batch.code, failures, error: messageOf(error) });
-        // Turned away on the very first try, so there is no copy out there that could still apply.
-        if (error instanceof ChainError && error.final && !mayBeOut) outcome = { state: "dropped" };
-        mayBeOut = true;
-      }
-      if (outcome.state === "pending") {
-        await this.pause(waitAfter(failures));
-        continue;
-      }
-      if (outcome.state === "confirmed") {
-        await this.#record(batch, outcome);
-      } else {
-        const reason = outcome.state === "failed" ? outcome.reason : "never included";
-        this.store.finishBatch(batch.hash, outcome.state, reason);
-        const guests = batch.guests.flatMap((id) => this.store.guest(id) ?? []);
-        await this.#stumble(batch.code, guests, reason);
-      }
+    const outcome = await follow(this.chain, batch, {
+      fresh,
+      pause: this.pause,
+      goOn: () => !this.#stopped,
+      onTrouble: (error, failures) =>
+        log("settlement is waiting", { code: batch.code, failures, error: messageOf(error) }),
+    });
+    if (outcome === null) return;
+    if (outcome.state === "confirmed") {
+      await this.#record(batch, outcome);
       return;
     }
+    const reason = outcome.state === "failed" ? outcome.reason : "never included";
+    this.store.finishBatch(batch.hash, outcome.state, reason);
+    const guests = batch.guests.flatMap((id) => this.store.guest(id) ?? []);
+    await this.#stumble(batch.code, guests, reason);
   }
 
   async #record(batch: BatchRow, outcome: Extract<Outcome, { state: "confirmed" }>) {
@@ -290,8 +268,6 @@ export class Settler {
     this.parties().tellParty(code);
   }
 }
-
-const waitAfter = (failures: number) => Math.min(LONGEST_WAIT_MS, POLL_MS * 2 ** failures);
 
 /** A budget that was closed before only has its refund left to send. */
 const unfinished = (guest: GuestRow): BudgetState =>

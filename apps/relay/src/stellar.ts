@@ -28,16 +28,20 @@ import {
   ChainError,
   type Closed,
   type Deployed,
+  follow,
   type Item,
   type Outcome,
   type Prepared,
 } from "./chain.js";
 import type { Config } from "./config.js";
+import { messageOf } from "./errors.js";
+import { log } from "./log.js";
 
 /** Well above the minimum, so a busy ledger doesn't leave a party waiting. */
 const INCLUSION_FEE = "100000";
 const VALID_SECONDS = 60;
-const POLL_MS = 700;
+/** By then a transaction has been applied or never will be, unless the node itself has stopped. */
+const LONGEST_CONFIRM_MS = 2 * VALID_SECONDS * 1000;
 const STARTING_XLM = "5";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -268,14 +272,17 @@ export class StellarChain implements Chain {
 
   async #confirm(tx: Transaction): Promise<string> {
     const prepared = { hash: bytesToHex(tx.hash()), envelope: tx.toXDR() };
-    await this.send(prepared.envelope);
-    for (;;) {
-      await sleep(POLL_MS);
-      const { state } = await this.outcome(prepared);
-      if (state === "pending") continue;
-      if (state === "dropped") throw new ChainError("Not confirmed in time", true);
-      if (state === "failed") throw new ChainError("The transaction failed", true);
-      return prepared.hash;
-    }
+    const giveUpAt = Date.now() + LONGEST_CONFIRM_MS;
+    const outcome = await follow(this, prepared, {
+      fresh: true,
+      pause: sleep,
+      goOn: () => Date.now() < giveUpAt,
+      onTrouble: (error, failures) =>
+        log("a transaction is waiting", { hash: prepared.hash, failures, error: messageOf(error) }),
+    });
+    if (outcome === null) throw new ChainError("No answer about the transaction");
+    if (outcome.state === "dropped") throw new ChainError("The transaction wasn't included", true);
+    if (outcome.state === "failed") throw new ChainError("The transaction failed", true);
+    return prepared.hash;
   }
 }

@@ -1,5 +1,5 @@
 import { BATCH_SIZE, dollars } from "@largesse/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { newGuest, newParty, open, type Phone, type Relay } from "./setup.js";
 
 const total = (phones: Phone[]) => phones.reduce((sum, phone) => sum + phone.total, 0n);
@@ -270,6 +270,46 @@ describe("when the network misbehaves", () => {
     expect(received(relay, contract)).toBe(total(phones));
     expect(new Set(relay.chain.sent).size).toBe(1);
     expect(Math.max(...waits)).toBe(30_000);
+    expectTrueBooks(relay, code);
+  });
+
+  it.each([
+    ["was applied before the network went away", { loseReply: 1, unreachableFor: 40 }],
+    ["never got through", { drop: 1, unreachableFor: 40 }],
+  ])("settles after a long outage when the batch %s", async (_, trouble) => {
+    // Waiting really passes time here, so a batch is old enough to be sent again.
+    const waits: number[] = [];
+    const start = Date.now();
+    const clock = vi
+      .spyOn(Date, "now")
+      .mockImplementation(() => start + waits.reduce((sum, ms) => sum + ms, 0));
+    onTestFinished(() => clock.mockRestore());
+    const relay = open(undefined, undefined, waits);
+    const { code, phones, contract } = await party(4, relay);
+    relay.chain.trouble = trouble;
+    relay.parties.end(code);
+    await relay.settler.idle();
+    expect(relay.parties.view(code, false).status).toBe("settled");
+    expect(received(relay, contract)).toBe(total(phones));
+    expectTrueBooks(relay, code);
+  });
+
+  it("pays nobody twice when the network has forgotten the settlement it applied", async () => {
+    const relay = open();
+    const { code, phones, contract } = await party(4, relay);
+    // Stellar's public servers keep a week of history. After a longer outage the first settlement
+    // looks as if it was never included.
+    const ask = relay.chain.outcome.bind(relay.chain);
+    let forgotten: string | undefined;
+    relay.chain.outcome = async (prepared) => {
+      forgotten ??= prepared.hash;
+      return prepared.hash === forgotten ? { state: "dropped" } : ask(prepared);
+    };
+    relay.parties.end(code);
+    await relay.settler.idle();
+    expect(new Set(relay.chain.sent).size).toBe(2);
+    expect(relay.parties.view(code, false).status).toBe("settled");
+    expect(received(relay, contract)).toBe(total(phones));
     expectTrueBooks(relay, code);
   });
 

@@ -62,6 +62,71 @@ export interface Chain {
   outcome(prepared: Prepared): Promise<Outcome>;
 }
 
+const POLL_MS = 700;
+const RESEND_MS = 10_000;
+/** A transaction is only valid for a minute. After two, the node we're asking has stopped. */
+const STALLED_AFTER_MS = 2 * 60_000;
+const STALLED_POLL_MS = 10_000;
+/** While Stellar can't be reached, the waits between questions double up to this. */
+const LONGEST_WAIT_MS = 30_000;
+
+export const waitAfter = (failures: number) => Math.min(LONGEST_WAIT_MS, POLL_MS * 2 ** failures);
+
+interface Following {
+  /** True when no copy of it has ever been sent. */
+  fresh: boolean;
+  pause: (ms: number) => Promise<unknown>;
+  goOn: () => boolean;
+  onTrouble: (error: unknown, failures: number) => void;
+}
+
+/**
+ * Sends a signed transaction and waits for Stellar's final answer. Null when told to stop first.
+ *
+ * It asks for the answer before it sends another copy. The network turns away a copy of something
+ * it has already applied, so an error from sending says nothing about whether the money moved.
+ */
+export async function follow(
+  chain: Pick<Chain, "send" | "outcome">,
+  prepared: Prepared,
+  { fresh, pause, goOn, onTrouble }: Following,
+): Promise<Exclude<Outcome, { state: "pending" }> | null> {
+  const startedAt = Date.now();
+  let sentAt = 0;
+  let failures = 0;
+  if (fresh) {
+    sentAt = startedAt;
+    try {
+      await chain.send(prepared.envelope);
+    } catch (error) {
+      onTrouble(error, failures);
+      // Turned away on the very first try, so there is no copy out there that could still apply.
+      if (error instanceof ChainError && error.final) return { state: "dropped" };
+    }
+  }
+  while (goOn()) {
+    try {
+      const outcome = await chain.outcome(prepared);
+      if (outcome.state !== "pending") return outcome;
+      failures = 0;
+    } catch (error) {
+      failures++;
+      onTrouble(error, failures);
+    }
+    if (failures === 0 && Date.now() - sentAt > RESEND_MS) {
+      sentAt = Date.now();
+      try {
+        await chain.send(prepared.envelope);
+      } catch (error) {
+        onTrouble(error, failures);
+      }
+    }
+    const isStalled = failures === 0 && Date.now() - startedAt > STALLED_AFTER_MS;
+    await pause(isStalled ? STALLED_POLL_MS : waitAfter(failures));
+  }
+  return null;
+}
+
 export class ChainError extends Error {
   override readonly name = "ChainError";
   constructor(

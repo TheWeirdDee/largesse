@@ -154,7 +154,8 @@ export class FakeChain implements Chain {
     this.sent.push(envelope);
     this.#reach();
     const tx = this.transactions.get(envelope);
-    if (!tx || tx.outcome) return;
+    // What testnet says to a transaction it has applied already, or that ran out of time.
+    if (!tx || tx.outcome) throw new ChainError("Not accepted: txTooLate", true);
     if (this.trouble.drop) {
       this.trouble.drop--;
       tx.outcome = { state: "dropped" };
@@ -219,7 +220,7 @@ export class FakeChain implements Chain {
   }
 
   #reach() {
-    if (this.trouble.unreachableFor && !this.trouble.loseReply) {
+    if (this.trouble.unreachableFor && !this.trouble.loseReply && !this.trouble.drop) {
       this.trouble.unreachableFor--;
       throw new ChainError("Can't reach the network");
     }
