@@ -11,6 +11,7 @@ const relay = await startRelay({
   port: config.port,
   databasePath: config.databasePath,
   allowedOrigins: config.allowedOrigins,
+  addressHeader: config.addressHeader,
   chain: new StellarChain(config),
   network: {
     passphrase: config.passphrase,

@@ -7,6 +7,7 @@ import { Demo } from "./demo.js";
 import { messageOf } from "./errors.js";
 import { createHttp } from "./http.js";
 import { Hub } from "./hub.js";
+import { clientOf, Limiter } from "./limits.js";
 import { checkOrigin, Live } from "./live.js";
 import { log } from "./log.js";
 import { Parties } from "./parties.js";
@@ -20,48 +21,74 @@ const DEMO_IDLE = 30 * MINUTE;
 const PARTY_IDLE = 72 * HOUR;
 const KEEP_TRYING = 7 * 24 * HOUR;
 const SWEEP = 5 * MINUTE;
+const CONNECTIONS_AT_ONCE = 300;
+const CONNECTIONS_PER_SECOND = 5;
 const LIVE_PATH = /^\/parties\/([0-9A-Z]{6})\/live$/;
 
 export interface RelayOptions {
   port: number;
   databasePath: string;
   allowedOrigins: string[];
+  addressHeader: string | null;
   network: NetworkReply;
   chain: Chain;
 }
 
 /** Puts the relay together and starts it. */
 export async function startRelay(options: RelayOptions) {
-  const { chain, network, allowedOrigins } = options;
+  const { chain, network, allowedOrigins, addressHeader } = options;
   const store = new Store(options.databasePath);
   const hub = new Hub();
   const settler: Settler = new Settler(store, chain, () => parties);
   const parties = new Parties(store, chain, hub, network, () => settler.kick());
   const demo = new Demo(store, chain, parties, network.testCelebrant);
   const live = new Live(store, parties, hub);
-  const app = createHttp({ store, chain, parties, demo, hub, network, allowedOrigins });
+  const app = createHttp({
+    store,
+    chain,
+    parties,
+    demo,
+    hub,
+    network,
+    allowedOrigins,
+    addressHeader,
+  });
 
   const server = createServer(getRequestListener(app.fetch));
   await new Promise<void>((resolve) => server.listen(options.port, resolve));
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 2048 });
+  const connections = new Limiter(CONNECTIONS_AT_ONCE, CONNECTIONS_PER_SECOND);
   server.on("upgrade", (request, socket, head) => {
     const code = LIVE_PATH.exec(request.url ?? "")?.[1];
+    const address = clientOf(request, addressHeader);
+    const refuse = (status: string) =>
+      socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
+    if (!connections.take(address)) {
+      refuse("429 Too Many Requests");
+      return;
+    }
     try {
       checkOrigin(request, allowedOrigins);
       if (!code) throw new Error("No such path");
     } catch (error) {
       log("connection refused", { error: messageOf(error) });
-      socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
+      refuse("403 Forbidden");
       return;
     }
-    sockets.handleUpgrade(request, socket, head, (opened) => live.connect(opened, code));
+    sockets.handleUpgrade(request, socket, head, (opened) => live.connect(opened, code, address));
   });
 
   const sweep = async () => {
     const now = Date.now();
     for (const code of store.idleParties(true, now - DEMO_IDLE)) parties.end(code);
     for (const code of store.idleParties(false, now - PARTY_IDLE)) parties.end(code);
-    for (const code of store.partialParties(now - KEEP_TRYING)) parties.retry(code);
+    for (const code of store.partialParties(now - KEEP_TRYING)) {
+      try {
+        await settler.recheck(code);
+      } catch (error) {
+        log("couldn't recheck a party", { code, error: messageOf(error) });
+      }
+    }
     try {
       await parties.watchBudgets();
     } catch (error) {

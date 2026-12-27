@@ -11,45 +11,73 @@ import type { Store } from "./store.js";
 /** A screen this far behind is cut off. It gets everything again when it reconnects. */
 const MAX_UNSENT = 1_000_000;
 const POLICY = 1008;
+const TRY_LATER = 1013;
 const NOT_FOUND = 4404;
+/** A whole hall can sit behind one address. More than that from one place isn't a party. */
+const SOCKETS_PER_ADDRESS = 400;
+const SOCKETS = 4000;
+/** The demo plays two guests in one browser. Nobody plays more. */
+const SEATS = 2;
+const GOODBYE_MS = 1000;
+/** No phone comes near this, even when it hands in a pile of notes after being offline. */
+export const MESSAGES_AT_ONCE = 200;
+const MESSAGES_PER_SECOND = 60;
 
 /** Keeps one browser connected to one party: notes in, news out. */
 export class Live {
   /** Faster than any thumb, so only a script ever meets it. */
   readonly #notes = new Limiter(30, 15);
   readonly #sockets = new Map<WebSocket, boolean>();
+  readonly #perAddress = new Map<string, number>();
   readonly #beat: NodeJS.Timeout;
 
   constructor(
     private readonly store: Store,
     private readonly parties: Parties,
     private readonly hub: Hub,
+    private readonly most = { sockets: SOCKETS, perAddress: SOCKETS_PER_ADDRESS },
   ) {
     this.#beat = setInterval(() => this.#check(), BEAT_SECONDS * 1000);
   }
 
-  connect(socket: WebSocket, code: string) {
+  connect(socket: WebSocket, code: string, address: string) {
+    socket.on("error", (error) => log("socket failed", { error: messageOf(error) }));
     if (!this.store.party(code)) {
       socket.close(NOT_FOUND, "missing");
       return;
     }
-    const send = (message: ServerMessage) => {
+    const others = this.#perAddress.get(address) ?? 0;
+    if (this.#sockets.size >= this.most.sockets || others >= this.most.perAddress) {
+      log("too many connections", { open: this.#sockets.size, others });
+      socket.close(TRY_LATER, "Too many connections");
+      return;
+    }
+    const write = (text: string) => {
       if (socket.readyState !== socket.OPEN) return;
       if (socket.bufferedAmount > MAX_UNSENT) socket.terminate();
-      else socket.send(JSON.stringify(message));
+      else socket.send(text);
     };
-    const listener: Listener = { code, host: false, send };
+    const send = (message: ServerMessage) => write(JSON.stringify(message));
+    const listener: Listener = { code, host: false, seats: new Set(), send: write };
+    const messages = new Limiter(MESSAGES_AT_ONCE, MESSAGES_PER_SECOND);
     this.#sockets.set(socket, true);
+    this.#perAddress.set(address, others + 1);
     this.hub.join(listener);
     send({ t: "party", party: this.parties.view(code, false) });
 
     socket.on("pong", () => this.#sockets.set(socket, true));
     socket.on("close", () => {
       this.#sockets.delete(socket);
+      const left = (this.#perAddress.get(address) ?? 1) - 1;
+      if (left > 0) this.#perAddress.set(address, left);
+      else this.#perAddress.delete(address);
       this.hub.leave(listener);
     });
-    socket.on("error", (error) => log("socket failed", { error: messageOf(error) }));
     socket.on("message", (raw) => {
+      if (!messages.take("")) {
+        socket.close(POLICY, "Too many messages");
+        return;
+      }
       const message = parse(String(raw));
       if (!message) {
         socket.close(POLICY, "Bad message");
@@ -57,23 +85,40 @@ export class Live {
         if (!this.store.isHost(code, sha256(message.token))) return;
         listener.host = true;
         send({ t: "party", party: this.parties.view(code, true) });
+        this.hub.tellWhoIsHere(code);
+      } else if (message.t === "seat") {
+        const guest = this.store.guestByChannel(message.channel);
+        const { seats } = listener;
+        if (guest?.code !== code || seats.has(guest.id) || seats.size >= SEATS) return;
+        seats.add(guest.id);
+        this.hub.tellWhoIsHere(code);
       } else {
-        this.#spray(message, send);
+        this.#spray(code, message, send);
       }
     });
   }
 
+  /** Says goodbye to every browser, and doesn't wait long for the ones that don't answer. */
   close() {
     clearInterval(this.#beat);
     for (const socket of this.#sockets.keys()) socket.close(1012, "Restarting");
+    setTimeout(() => {
+      for (const socket of this.#sockets.keys()) socket.terminate();
+    }, GOODBYE_MS).unref();
   }
 
   #spray(
+    code: string,
     { channel, note, total, signature }: Extract<ClientMessage, { t: "spray" }>,
     send: (message: ServerMessage) => void,
   ) {
+    const guest = this.store.guestByChannel(channel);
+    if (guest?.code !== code) {
+      send({ t: "refused", channel, total, reason: "unknown", accepted: "0" });
+      return;
+    }
     if (!this.#notes.take(channel)) {
-      const accepted = String(this.store.guestByChannel(channel)?.accepted ?? 0n);
+      const accepted = String(guest.accepted);
       send({ t: "refused", channel, total, reason: "slow", accepted });
       return;
     }
@@ -116,6 +161,7 @@ function parse(raw: string): ClientMessage | null {
   if (fields.get("t") === "host" && token && token.length === 64 && HEX.test(token)) {
     return { t: "host", token };
   }
+  if (fields.get("t") === "seat" && channel?.length === 56) return { t: "seat", channel };
   const note = NOTES.find((value) => value === fields.get("note"));
   if (
     fields.get("t") !== "spray" ||

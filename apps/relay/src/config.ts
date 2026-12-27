@@ -4,6 +4,8 @@ export interface Config {
   port: number;
   databasePath: string;
   allowedOrigins: string[];
+  /** The header the host's proxy puts the visitor's address in. Null when there is no proxy. */
+  addressHeader: string | null;
   passphrase: string;
   rpcUrl: string;
   asset: Asset;
@@ -48,6 +50,7 @@ export function readConfig(env: Environment): Config {
     port: Number(env.PORT ?? env.RELAY_PORT ?? 8787),
     databasePath: need("RELAY_DATABASE_PATH"),
     allowedOrigins: list("RELAY_ALLOWED_ORIGINS"),
+    addressHeader: env.RELAY_ADDRESS_HEADER?.trim().toLowerCase() || null,
     passphrase: need("STELLAR_NETWORK_PASSPHRASE"),
     rpcUrl: need("STELLAR_RPC_URL"),
     asset: new Asset(need("ASSET_CODE"), need("ASSET_ISSUER")),

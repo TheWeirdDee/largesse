@@ -3,7 +3,9 @@ import type { ClientMessage, ServerMessage } from "@largesse/core/wire";
 import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { WebSocket } from "ws";
+import { BUDGETS_PER_DEMO } from "../src/demo.js";
 import { COSTLY_AT_ONCE } from "../src/http.js";
+import { MESSAGES_AT_ONCE } from "../src/live.js";
 import { startRelay } from "../src/server.js";
 import { CHANNEL_WASM, FakeChain, PASSPHRASE, TOKEN } from "./fake-chain.js";
 import { CELEBRANT, Phone, temporaryDatabase } from "./setup.js";
@@ -18,13 +20,14 @@ interface Reply {
   error?: string;
 }
 
-async function relay() {
+async function relay(addressHeader: string | null = null) {
   const chain = new FakeChain();
   chain.holders.set(CELEBRANT, 0n);
   const running = await startRelay({
     port: 0,
     databasePath: temporaryDatabase(),
     allowedOrigins: [ORIGIN],
+    addressHeader,
     chain,
     network: {
       passphrase: PASSPHRASE,
@@ -36,12 +39,20 @@ async function relay() {
       testCelebrant: CELEBRANT,
     },
   });
-  onTestFinished(() => running.stop());
+  let stopped = false;
+  const stop = async () => {
+    if (!stopped) await running.stop();
+    stopped = true;
+  };
+  onTestFinished(stop);
   const base = `http://127.0.0.1:${running.port}`;
-  const post = async (path: string, body: unknown, token?: string) => {
+  const post = async (path: string, body: unknown, token?: string, from?: string) => {
     const response = await fetch(base + path, {
       method: "POST",
-      headers: token ? { authorization: `Bearer ${token}` } : {},
+      headers: {
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...(from ? { "x-real-ip": from } : {}),
+      },
       body: typeof body === "string" ? body : JSON.stringify(body),
     });
     const reply: { status: number; body: Reply } = {
@@ -50,7 +61,7 @@ async function relay() {
     };
     return reply;
   };
-  return { ...running, chain, base, post };
+  return { ...running, stop, chain, base, post };
 }
 
 const PARTY = {
@@ -80,6 +91,9 @@ async function tab(base: string, code: string, origin = ORIGIN) {
     messages,
     say: (message: ClientMessage) => socket.send(JSON.stringify(message)),
     sayRaw: (text: string) => socket.send(text),
+    leave: () => socket.close(),
+    /** The phone is in a tunnel: nothing it is sent gets an answer. */
+    freeze: () => socket.pause(),
     closed: () => new Promise<number>((resolve) => socket.once("close", resolve)),
     hear: <T extends ServerMessage["t"]>(t: T, where: (m: ServerMessage) => boolean = () => true) =>
       new Promise<Extract<ServerMessage, { t: T }>>((resolve) => {
@@ -148,6 +162,21 @@ describe("a whole demo party over the network", () => {
   });
 });
 
+describe("demo budgets", () => {
+  it("count from the moment they're asked for, whether or not a guest joins", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const ask = (key: number) =>
+      server.post(`/parties/${code}/demo-budget`, {
+        commitmentKey: key.toString(16).padStart(64, "0"),
+      });
+    for (let i = 0; i < BUDGETS_PER_DEMO; i++) expect((await ask(i)).status).toBe(201);
+    expect(await ask(99)).toEqual({ status: 409, body: { error: "full" } });
+    // The same phone asking again after a lost reply isn't a new budget.
+    expect((await ask(0)).status).toBe(201);
+  });
+});
+
 describe("the live connection", () => {
   it("only opens for pages of ours", async () => {
     const server = await relay();
@@ -167,6 +196,25 @@ describe("the live connection", () => {
     },
   );
 
+  it("hangs up on a script that floods it", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const page = await tab(server.base, code);
+    const closed = page.closed();
+    for (let i = 0; i < MESSAGES_AT_ONCE + 20; i++) page.say({ t: "host", token: "b".repeat(64) });
+    expect(await closed).toBe(1008);
+  });
+
+  it("takes notes only for budgets of the party it is connected to", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const other = (await server.post("/demo", { token: "b".repeat(64) })).body.code;
+    const phone = await joined(server, code);
+    const page = await tab(server.base, other);
+    page.say(flickOf(phone, 5));
+    expect(await page.hear("refused")).toMatchObject({ reason: "unknown", accepted: "0" });
+  });
+
   it("shows hidden names only to a screen that proves it is the host's", async () => {
     const server = await relay();
     const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
@@ -178,6 +226,32 @@ describe("the live connection", () => {
     await server.post(`/parties/${code}/guests/${phone.id}`, { hidden: true }, TOKEN_A);
     expect((await host.hear("guest")).guest).toMatchObject({ name: "Ada", hidden: true });
     expect((await hall.hear("guest")).guest).toMatchObject({ name: null, place: null });
+  });
+
+  it("tells the host, and only the host, whose phones are connected", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const phone = await joined(server, code);
+    const [host, hall] = [await tab(server.base, code), await tab(server.base, code)];
+    host.say({ t: "host", token: TOKEN_A });
+    expect(await host.hear("here")).toEqual({ t: "here", guests: [] });
+    const page = await tab(server.base, code);
+    page.say({ t: "seat", channel: new Phone().channel });
+    page.say({ t: "seat", channel: phone.channel });
+    const seen = await host.hear("here", (m) => m.t === "here" && m.guests.length > 0);
+    expect(seen.guests).toEqual([phone.id]);
+    host.messages.length = 0;
+    page.leave();
+    expect(await host.hear("here")).toEqual({ t: "here", guests: [] });
+    expect(hall.messages.some(({ t }) => t === "here")).toBe(false);
+  });
+
+  it("stops even while a phone that lost its connection never says goodbye", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const page = await tab(server.base, code);
+    page.freeze();
+    await server.stop();
   });
 
   it("slows a script down without losing its place", async () => {
@@ -242,5 +316,23 @@ describe("bad requests", () => {
     }
     expect(statuses.filter((status) => status === 201)).toHaveLength(COSTLY_AT_ONCE);
     expect(statuses.at(-1)).toBe(429);
+  });
+
+  const spendFrom = async (header: string | null) => {
+    const server = await relay(header);
+    const statuses: number[] = [];
+    for (let i = 0; i < COSTLY_AT_ONCE + 2; i++) {
+      const token = String(i).padStart(64, "0");
+      statuses.push((await server.post("/demo", { token }, undefined, `10.0.0.${i}`)).status);
+    }
+    return statuses.filter((status) => status === 429).length;
+  };
+
+  it("doesn't believe an address the visitor made up", async () => {
+    expect(await spendFrom(null)).toBe(2);
+  });
+
+  it("tells visitors apart by the header our host is known to set", async () => {
+    expect(await spendFrom("x-real-ip")).toBe(0);
   });
 });
