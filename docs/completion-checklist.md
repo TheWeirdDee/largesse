@@ -5,8 +5,8 @@ next begins. A task is ticked only when the evidence next to it can be checked b
 
 | Gate | Status |
 |---|---|
-| 1. Financial correctness | Done, waiting for review |
-| 2. Security and reliability | Not started |
+| 1. Financial correctness | Approved on 27 December 2026, with what is listed under "What stays true after this gate" |
+| 2. Security and reliability | Done, waiting for review |
 | 3. Independent verification and recovery | Not started |
 | 4. Stellar smart accounts and sponsored transactions | Not started |
 | 5. Frontend refinement and mobile UX | Not started |
@@ -54,7 +54,7 @@ The cases this gate had to cover, and the test for each. Live runs are real test
 | 2 | A guest's refund fails | [`accounting.test.ts`](../apps/relay/test/accounting.test.ts), "the audited defect" | `bounced-2`, `mixed-4` |
 | 3 | The celebrant's payout fails | [`settler.test.ts`](../apps/relay/test/settler.test.ts), "says so when the celebrant's account can't take the money, and pays it later" | `mixed-4` |
 | 4 | Several guests, different outcomes | [`accounting.test.ts`](../apps/relay/test/accounting.test.ts), "follows every cent, and never pays anybody twice" | `mixed-4` |
-| 5 | Settling again pays nobody twice | [`settler.test.ts`](../apps/relay/test/settler.test.ts), "doesn't send a second settlement when only the reply was lost" and "settles once when it is ended twice" | |
+| 5 | Settling again pays nobody twice | [`settler.test.ts`](../apps/relay/test/settler.test.ts), "doesn't send a second settlement when only the reply was lost" and "settles once when it is ended twice" | `again-20`, added in gate 2 |
 | 6 | A restart during or right after settling | [`settler.test.ts`](../apps/relay/test/settler.test.ts), "restarting during a settlement" and "is still pending after the server restarts" | `mixed-4`, while money was waiting |
 | 7 | The receipt shows a refund that is still out | [`trouble.simulated.ts`](../apps/web/e2e/trouble.simulated.ts), "a refund that bounces keeps the party open until the money is back" | |
 | 8 | The register shows an unfinished settlement | The same test, and "money the celebrant's account can't take isn't shown as received" | |
@@ -85,16 +85,176 @@ fails when the server says anything else.
 note that was accepted, the code scanner's gate passes without anything being hidden from it, and no
 diagnostic server is left online.
 
-Already in the code: telling visitors apart behind the proxy and limits on what one of them can use
-(`e1aa7ce`), removal of the diagnostic server's code (`1c2165f`), the code scanner's findings
-(`1f1a621`, `b5138e6`, `2253c0a`), and the right sentence for a visitor over the limit (`416ae6b`).
+Began at commit `dad44ce`. The code that was tested and deployed is `a715317`, and
+the commit after it only adds this section.
+[`docs/security.md`](security.md) has every endpoint, who may use it, what it costs, its limits and
+its tests, and what is still trusted.
 
-- [ ] Rate limits, proxy headers and daily caps
-- [ ] Many people trying the demo from one connection, such as a room of judges. They share one limit
-- [ ] WebSocket limits and concurrent joins
-- [ ] Settlement during a long network failure
-- [ ] Browsers that can't store anything
-- [ ] Take the diagnostic deployment down
+### Already there, and checked again
+
+| What | From | How it was checked |
+|---|---|---|
+| Visitors told apart by an address they can't choose | `e1aa7ce` | Every request with another made-up address in six headers, on the deployed server. All were stopped as one visitor after 280 requests |
+| Only the host may pause, end, try again, hide or download | Before the gates | `server.test.ts`, "what only a host may do", with no key, a wrong key and the key of another party. Also in `probes.json` |
+| The celebrant can't be changed, and a repeated request makes nothing twice | Before the gates | "doesn't include changing who gets the money", "gives back the same party when the request is repeated", "registers a budget once, however often it is sent" |
+| A note is on disk before it is acknowledged | Before the gates | A server killed without warning while 240 guests sprayed, and a live restart. No acknowledged note was lost |
+| Bad input is refused before anything is asked of Stellar | Before the gates | `92bb2bb`, 16 bad requests and 11 bad messages. All were refused already |
+| Guests' text can't run as code | Before the gates | The app never writes raw HTML, and the register file defuses spreadsheet formulas (`csv.test.ts`) |
+| Database queries take values as parameters | Before the gates | Read through. The two statements built from text only contain our own version number |
+
+### Found and fixed
+
+"Failed before" means that today's test was run against the code of `dad44ce` and failed there.
+
+| Severity | Problem and cause | Fix | Test |
+|---|---|---|---|
+| High | Anyone could stop the server: a refused live connection that was cut off raised an error nobody handled | `7240337` | "outlives a visitor who is turned away and hangs up rudely". Failed before, with 20 errors that would each have ended the server |
+| High | A settlement could wait forever after about 25 seconds without Stellar. The server sent its transaction again, took "too late" for a hiccup, and never asked what had become of it | `e4ab83d` | `settler.test.ts`, "settles after a long outage", twice. Failed before |
+| High | A guest with a specially made key could have notes accepted that Stellar would never pay. The Stellar SDK's signature check is laxer than the network's | `0f9cea7` | 17 crafted signatures in `signatures.txt`, checked by our code and by the network's own. "refuses a guest whose key makes signatures the network would turn down" failed before |
+| High | A full disk, or any other error while handling a message, ended the server | `1a92a82` | "says nothing about a note it couldn't write down, and goes on". Failed before |
+| High | Forged notes used up the real guest's allowance, and anyone could make a guest look connected | `1a92a82` | "doesn't let forged notes use up a guest's allowance". Failed before |
+| Medium | One visitor could use up the day's demos, parties or test dollars, and requests waiting for Stellar had no end | `6fb61f3` | `server.test.ts`, "limits". Eight of its tests failed before |
+| Medium | A refused visitor wasn't told when to come back | `6fb61f3`, `2ea8c0a` | The same, `opening.test.ts`, and "Being told when to come back" in `probes.json` |
+| Medium | A browser that couldn't save anything still offered to fund a budget, and a full phone called notes saved that weren't | `ef9c2b5` | `slips.test.ts` failed before. `trouble.simulated.ts`, `funding.simulated.ts`, and `funding.e2e.ts` on the deployed site |
+| Medium | A budget slip was deleted when a lagging server hadn't seen the budget for six minutes | `b3b8f70` | `budgets.test.ts`, "whether an opening can still happen", seven cases |
+| Medium | Asking for a demo budget again after a lost answer opened a second one | `7d2e32a` | `opening.test.ts`. Failed before |
+| Medium | The daily test dollars weren't enough for one full party, and the account behind them could have been emptied in two days | `677c779`, `17f6852` | "is enough for a full party where everybody comes with a new wallet". Failed before |
+| Medium | One hiccup of the public Stellar server failed a guest's request, and the log said `[object Object]`. Seen on the deployed server during this gate | `f09817e` | `chain.test.ts`, `stellar.test.ts`. Failed before |
+| Medium | Each note cost one write per screen, which kept a full hall waiting | `f47f2cd` | `live.test.ts`, "leave together", and `crowd.json` |
+| Medium | Parties older than a week when they ended weren't looked at again | `3f9722c` | `store.test.ts`, "for a week after it ended". Failed before |
+| Medium | Two JavaScript packages with published problems, one of them rated high | `8a634dc` | `pnpm audit` finds nothing now |
+| Low | Nothing stopped a wrong setting from pointing the server at the network with real money | `ac033f8` | `config.test.ts`. Failed before |
+| Low | Two rounds of checks could overlap when Stellar was slow | `73f52eb` | "does the same thing once for everybody who asks at the same moment" |
+
+Two mistakes were made on the way. Commit `fe86770` was pushed with five failing tests and mended in
+the next commit. The change in `f47f2cd` briefly kept the host from seeing that a new guest's phone was
+connected. The browser suite caught it, and `c35a8fc` fixed it.
+
+### Cases this gate had to cover
+
+Simulated means real code with a pretend ledger. Live means Stellar testnet and the deployed server.
+
+| | Live connection | Simulated | Live |
+|---|---|---|---|
+| 1 | Guests spraying at the same time | `crowd.json`, 240 guests | `again-20`, 20 guests |
+| 2 | One guest with several tabs | "counts one note when two tabs of the same guest throw at once" | |
+| 3 | The same signed total twice | "counts a repeated note once" | `probes.json` |
+| 4 | An older total after a newer one | "tells a phone that is behind what the total really is" | `probes.json` |
+| 5 | Forged or malformed totals | "end the line when a message ...", `signatures.txt` | `probes.json` |
+| 6 | Connection lost just before the answer | "counts a note once when the answer to it never arrived" | |
+| 7 | Restart just after the answer | "still knows every accepted note after the process is killed", `crowd.json` | `restart-5` |
+| 8 | Back after an outage | `trouble.simulated.ts` | `party.e2e.ts`, "a phone that can't get through keeps its notes" |
+| 9 | Party ends while a guest has unsent notes | "never takes a note after the end", "notes that never arrived are named on the receipt" | |
+| 10 | Oversized and too many messages | "hangs up on a script that floods it", `live.test.ts`, "messages" | `probes.json` |
+| 11 | A hall screen that stops reading | `live.test.ts`, "a screen that stops reading", `crowd.json` | |
+
+| Stellar in trouble | Simulated | Live |
+|---|---|---|
+| Can't be reached, for a moment or for long | "gives up for now when the network is gone", "waits longer and longer for a sent batch", `stellar.test.ts` | |
+| Readings that are old or missing | `accounting.test.ts`, "a Stellar node that's behind", "a party balance the ledger doesn't show" | |
+| A transaction that isn't answered in time | `chain.test.ts`, "sends a copy every ten seconds", "never reads success or failure into an error" | |
+| It worked and the answer was lost | "doesn't send a second settlement when only the reply was lost" | |
+| It ran out of time | "rebuilds a transaction that was never included" | |
+| Restart while settling | "restarting during a settlement" | `mixed-4`, from gate 1 |
+| Settling asked for again | "settles once, however often the host asks, and pays nobody twice" | `again-20` |
+| Party ends while guests come back | "a party that ends while the network is down settles once it's back" | |
+
+### Asking for a finished settlement again
+
+Left over from gate 1, now done on testnet. Party
+[`U67JZK`](https://web-production-d32b1011.up.railway.app/r/U67JZK) had 20 guests with wallets of their
+own. $2,000 went in, $1,174 was paid and $826 came back, in
+[`4c63a758`](https://stellar.expert/explorer/testnet/tx/4c63a758459b7e67f1c4db8d993bafb022330eca8f54327d512b21771945b8bc)
+and [`5589232f`](https://stellar.expert/explorer/testnet/tx/5589232f6d53c54aa6dda6c099fafd74c9f75282e739a732d4ca181391e49a8a).
+Then, with every balance read from Stellar before and after:
+
+- The host asked to end it three more times, and once to try again.
+- The two transactions were sent to the network again as they were. It refused them (`txBadSeq` and
+  `txTooLate`).
+- A guest collected all the signed totals once more and had the contract pay out:
+  [`9d2d3c06`](https://stellar.expert/explorer/testnet/tx/9d2d3c063c9770076ccc6e2f754122edfe835a39c7819b41aec91cb156e4871d),
+  [`9902bb3c`](https://stellar.expert/explorer/testnet/tx/9902bb3cac64230245448982df4e66050fa47017865d4fc26df317d3d035bbe1),
+  [`17608a7a`](https://stellar.expert/explorer/testnet/tx/17608a7a2988f0a1d37df0b6a83ab882498cb976e879dc91305396c35b3f3918).
+
+The celebrant had $1,174 before and after, and none of the 20 wallets, the 20 budgets or the party
+contract changed. All balances are in [`again-20.json`](evidence/live/again-20.json).
+
+### Why a settlement took 13.2 seconds instead of 7.7
+
+Chance. Both runs settled 20 guests in two transactions, in two ledgers right after each other. A
+ledger closes every five seconds. The slower run missed the first one and waited for the next. No
+accounting check was removed. On the deployed server, timed by the server
+([`settle-times.json`](evidence/settle-times.json)):
+
+| | Runs | From the end of the party to the settled register | Waiting for a ledger |
+|---|---|---|---|
+| Up to 12 guests, one transaction | 7 | 1.6 to 6.6 s | 71 to 92% |
+| 20 guests, two transactions | 2 | 6.7 and 8.0 s | 85 and 87% |
+
+The rest is about 0.4 s for Stellar to simulate each transaction and 0.1 s to read all balances again.
+
+### Before and after
+
+| What | Before | After | Where |
+|---|---|---|---|
+| 120 guests, two notes a second each: usual wait for an answer | 1.4 s | 0.2 to 1.3 s in three runs | Laptop, pretend ledger |
+| 240 guests, a note every second each | 3.1 s | 43 ms, and 1.2 s in a longer run | Laptop, pretend ledger |
+| Checking one signature | 2.2 ms | 0.5 ms | Laptop |
+| Ten people open the demo at once: the last one is in after | 36 s | 18 s | Deployed |
+| New wallets everybody together can set up in a day | 150 | 300 | Setting |
+
+The most one server took on that laptop was about 200 notes a second. That is 240 guests who each flick
+every two seconds, with room to spare, and not 240 who all flick twice a second. In that case answers
+take around 3 seconds and nothing is lost.
+
+### Checks
+
+| Check | Result |
+|---|---|
+| Contracts, server, shared code and web app | 47 contract tests (21 ours, 26 the channel's own), 170 server, 48 shared, 115 web. All pass |
+| Browsers, simulated ledger | 32 passed, and again in GitHub Actions |
+| Browsers, deployed site | 25 passed, with the four funding tests. The four whole parties passed once more on the final deployment, and the server logged no errors |
+| Attempts to cheat, deployed server | 36 of 36 as expected |
+| Lint, types and build | Pass |
+| GitHub Actions | [All three jobs pass](https://github.com/TheWeirdDee/largesse/actions/runs/52143289635) on `a715317` |
+| SonarCloud | Quality gate passes on `a715317`, with no open issues and no hotspots to review |
+| `pnpm audit` | Nothing found |
+| Rust packages, against osv.dev | Two with advisories reach the vendored channel, which doesn't use the affected parts. Explained in `security.md` |
+| Secrets in the files or the history | None found. Searched for Stellar secret keys, private keys and common token formats in every commit |
+
+Nothing was excluded from a scanner, no test was switched off and no threshold was lowered.
+
+### Deployment
+
+| Service | Deployment | Code |
+|---|---|---|
+| [Web app](https://web-production-d32b1011.up.railway.app) | `f2f75657` | `a715317` |
+| [Party server](https://relay-production-e4fe647a.up.railway.app/health) | `6e00ec10` | `17f6852`. Nothing in the server changed after it |
+| `phone-test`, the diagnostic server | `d9241055`, stopped | Removed from the code in `1c2165f` |
+
+The database was upgraded in place, and parties from before are still there. The diagnostic server
+answers 404 now. Its service, disk and settings weren't deleted, and its results are kept privately.
+
+New live parties: [`U67JZK`](https://web-production-d32b1011.up.railway.app/r/U67JZK) (settled, then asked
+again), [`BAN4QF`](https://web-production-d32b1011.up.railway.app/r/BAN4QF) (server restarted halfway),
+[`WSBTTN`](https://web-production-d32b1011.up.railway.app/r/WSBTTN) (attempts to cheat), and the nine in
+`settle-times.json`.
+
+### What stays true after this gate
+
+- The server is still trusted to settle with the last total it accepted. Using an older one would
+  underpay the celebrant and give the guest more back.
+- Many addresses together can use up a day's demos or test dollars. Running parties go on.
+- Everything goes through one server and one disk.
+- Neither contract has had an audit.
+- The deployed server was never pushed to its limit. Its disk is about half as fast as the laptop's.
+- Nothing in this gate was tried on a real phone. The phones here are emulated by a desktop browser.
+- A private window can forget a budget when it closes, and no page can tell beforehand.
+
+### Left for the owner
+
+- Review this gate.
+- Delete the stopped `phone-test` service and its disk, if they aren't wanted any more. Nothing uses them.
 
 ## Gate 3. Independent verification and recovery
 
