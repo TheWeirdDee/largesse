@@ -1,0 +1,37 @@
+/** What can go wrong, apart from the big libraries, so any page can tell the failures apart. */
+
+export type WalletProblem =
+  /** The person said no, or closed the wallet. */
+  | "rejected"
+  /** The wallet didn't open. */
+  | "closed"
+  /** It's set to another network. */
+  | "network";
+
+export class WalletError extends Error {
+  override readonly name = "WalletError";
+  constructor(
+    readonly problem: WalletProblem,
+    message: string = problem,
+  ) {
+    super(message);
+  }
+}
+
+export type StellarProblem =
+  /** Nothing was sent. */
+  | "network"
+  /** Stellar turned it down, so nothing changed. */
+  | "failed"
+  /** Sent, but there is no answer yet. */
+  | "unconfirmed";
+
+export class StellarError extends Error {
+  override readonly name = "StellarError";
+  constructor(
+    readonly problem: StellarProblem,
+    message: string = problem,
+  ) {
+    super(message);
+  }
+}

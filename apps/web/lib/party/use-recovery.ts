@@ -2,6 +2,7 @@
 
 import type { Budget } from "@largesse/core";
 import { useCallback, useRef, useState } from "react";
+import { StellarError, WalletError } from "../stellar/errors";
 import type { Wallet } from "../stellar/wallets";
 import { useWallets } from "./use-wallets";
 
@@ -16,7 +17,6 @@ export type RecoveryProblem =
   | "unconfirmed";
 
 const loadStellar = () => import("../stellar/budgets");
-const loadWallets = () => import("../stellar/wallets");
 
 /** Stops what is going on, with one of this page's sentences. */
 class Halt extends Error {
@@ -27,9 +27,8 @@ class Halt extends Error {
 }
 
 /** Every failure of the Stellar and wallet code, as one of this page's sentences. */
-async function problemOf(error: unknown): Promise<RecoveryProblem> {
+function problemOf(error: unknown): RecoveryProblem {
   if (error instanceof Halt) return error.problem;
-  const [{ StellarError }, { WalletError }] = await Promise.all([loadStellar(), loadWallets()]);
   if (error instanceof WalletError) {
     if (error.problem === "network") return "wrongNetwork";
     return error.problem === "closed" ? "noWallet" : "declined";
@@ -73,7 +72,7 @@ export function useRecovery() {
       try {
         await work();
       } catch (error) {
-        setProblem(await problemOf(error));
+        setProblem(problemOf(error));
       } finally {
         working.current = false;
         setBusy(null);

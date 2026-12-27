@@ -2,7 +2,7 @@
 
 import { dollars, formatDollars } from "@largesse/core/money";
 import { Check, ChevronRight, LoaderCircle, TriangleAlert } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { copy } from "@/content/copy";
 import { shorten } from "@/lib/network";
 import type { Denomination } from "@/lib/notes";
@@ -75,7 +75,7 @@ export function BudgetStep({
           )}
         </>
       )}
-      {problem && !stage ? <Problem text={words[problem]} /> : null}
+      {problem && !stage ? <Problem key={problem} text={words[problem]} sudden /> : null}
     </StepSheet>
   );
 }
@@ -379,9 +379,14 @@ function Working({ text }: { text: string }) {
   );
 }
 
-function Problem({ text }: { text: string }) {
+/** What went wrong. A sudden one is brought into view, because it can land below a small screen. */
+function Problem({ text, sudden = false }: { text: string; sudden?: boolean }) {
+  const line = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (sudden) line.current?.scrollIntoView({ block: "center" });
+  }, [sudden]);
   return (
-    <p role="alert" className="mt-6 flex gap-3 text-lg font-[620] text-bad">
+    <p ref={line} role="alert" className="mt-6 flex gap-3 text-lg font-[620] text-bad">
       <TriangleAlert aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
       {text}
     </p>

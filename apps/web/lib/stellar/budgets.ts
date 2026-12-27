@@ -19,6 +19,7 @@ import {
   type xdr,
 } from "@stellar/stellar-sdk";
 import { NETWORK } from "../network";
+import { StellarError } from "./errors";
 
 const INCLUSION_FEE = "100000";
 /** Long enough to find the wallet, read what it says and approve. */
@@ -28,24 +29,6 @@ const POLL_MS = 900;
 const server = new rpc.Server(NETWORK.rpcUrl, { timeout: 15_000 });
 const dollar = new Asset(NETWORK.assetCode, NETWORK.assetIssuer);
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-export type StellarProblem =
-  /** Nothing was sent. */
-  | "network"
-  /** Stellar turned it down, so nothing changed. */
-  | "failed"
-  /** Sent, but there is no answer yet. */
-  | "unconfirmed";
-
-export class StellarError extends Error {
-  override readonly name = "StellarError";
-  constructor(
-    readonly problem: StellarProblem,
-    message: string = problem,
-  ) {
-    super(message);
-  }
-}
 
 /** A transaction ready for a wallet to sign. */
 export interface Unsigned {

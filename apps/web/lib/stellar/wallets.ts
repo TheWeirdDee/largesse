@@ -1,22 +1,6 @@
 import { NETWORK } from "../network";
-
-export type WalletProblem =
-  /** The person said no, or closed the wallet. */
-  | "rejected"
-  /** The wallet didn't open. */
-  | "closed"
-  /** It's set to another network. */
-  | "network";
-
-export class WalletError extends Error {
-  override readonly name = "WalletError";
-  constructor(
-    readonly problem: WalletProblem,
-    message: string = problem,
-  ) {
-    super(message);
-  }
-}
+import { WalletError } from "./errors";
+import { inWalletWindow } from "./wallet-window";
 
 export interface Wallet {
   id: "freighter" | "albedo" | "xbull";
@@ -65,7 +49,7 @@ const albedo: Wallet = {
   async connect() {
     const { default: api } = await import("@albedo-link/intent");
     try {
-      return (await api.publicKey({})).pubkey;
+      return (await inWalletWindow(() => api.publicKey({}))).pubkey;
     } catch (error) {
       throw explain(error);
     }
@@ -73,8 +57,8 @@ const albedo: Wallet = {
   async sign(xdr, address) {
     const { default: api } = await import("@albedo-link/intent");
     try {
-      const signed = await api.tx({ xdr, pubkey: address, network: "testnet", submit: false });
-      return signed.signed_envelope_xdr;
+      const request = { xdr, pubkey: address, network: "testnet", submit: false };
+      return (await inWalletWindow(() => api.tx(request))).signed_envelope_xdr;
     } catch (error) {
       throw explain(error);
     }
@@ -89,7 +73,7 @@ const xbull: Wallet = {
     const { xBullWalletConnect } = await import("@creit.tech/xbull-wallet-connect");
     const bridge = new xBullWalletConnect();
     try {
-      return await bridge.connect();
+      return await inWalletWindow(() => bridge.connect());
     } catch (error) {
       throw explain(error);
     } finally {
@@ -100,7 +84,8 @@ const xbull: Wallet = {
     const { xBullWalletConnect } = await import("@creit.tech/xbull-wallet-connect");
     const bridge = new xBullWalletConnect();
     try {
-      return await bridge.sign({ xdr, publicKey: address, network: NETWORK.passphrase });
+      const request = { xdr, publicKey: address, network: NETWORK.passphrase };
+      return await inWalletWindow(() => bridge.sign(request));
     } catch (error) {
       throw explain(error);
     } finally {

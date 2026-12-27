@@ -2,6 +2,7 @@
 
 import { dollars } from "@largesse/core/money";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { StellarError, WalletError } from "../stellar/errors";
 import type { Wallet } from "../stellar/wallets";
 import { blankSlip, fundDemoSeat, type Person, registerSlip } from "./opening";
 import { RelayError, relay } from "./relay";
@@ -84,7 +85,7 @@ function problemOf(error: unknown): FundingProblem {
   const words: Record<string, FundingProblem> = {
     closed: "noWallet",
     network: "networkDown",
-    ...(error instanceof Error && error.name === "WalletError" ? { network: "wrongNetwork" } : {}),
+    ...(error instanceof WalletError ? { network: "wrongNetwork" } : {}),
   };
   return words[error.problem] ?? error.problem;
 }
@@ -217,7 +218,7 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
       try {
         await stellar.submit(signed);
       } catch (error) {
-        if (error instanceof stellar.StellarError && error.problem === "failed") slips.remove(slip);
+        if (error instanceof StellarError && error.problem === "failed") slips.remove(slip);
         else setUnfinished(slip);
         throw error;
       }
