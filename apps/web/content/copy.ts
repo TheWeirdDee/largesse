@@ -307,7 +307,8 @@ export const copy = {
       linkCopied: "Link copied. Send it to them",
       watching:
         "They open the link and approve in their wallet. This page checks every few seconds and tells you when it's ready.",
-      blankLinkHint: "They use a passkey or their own wallet, we get it ready, and they send you the address.",
+      blankLinkHint:
+        "They use a passkey or their own wallet, we get it ready, and they send you the address.",
       setUpHere: "The wallet is on this device",
       changed:
         "The celebrant's account can't receive dollars any more. Change it above to see what it needs.",
