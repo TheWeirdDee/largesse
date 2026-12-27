@@ -1,4 +1,4 @@
-import { Asset, Keypair, StrKey } from "@stellar/stellar-sdk";
+import { Asset, Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
 
 export interface Config {
   port: number;
@@ -46,12 +46,17 @@ export function readConfig(env: Environment): Config {
     if (!/^[0-9a-f]{64}$/.test(value)) throw new Error(`${name} is not a code hash`);
     return value;
   };
+  const testnetOnly = (passphrase: string): string => {
+    // Transactions are signed for one network. This is what keeps ours off the one with real money.
+    if (passphrase !== Networks.TESTNET) throw new Error("Largesse only runs on Stellar testnet");
+    return passphrase;
+  };
   return {
     port: Number(env.PORT ?? env.RELAY_PORT ?? 8787),
     databasePath: need("RELAY_DATABASE_PATH"),
     allowedOrigins: list("RELAY_ALLOWED_ORIGINS"),
     addressHeader: env.RELAY_ADDRESS_HEADER?.trim().toLowerCase() || null,
-    passphrase: need("STELLAR_NETWORK_PASSPHRASE"),
+    passphrase: testnetOnly(need("STELLAR_NETWORK_PASSPHRASE")),
     rpcUrl: need("STELLAR_RPC_URL"),
     asset: new Asset(need("ASSET_CODE"), need("ASSET_ISSUER")),
     channelWasm: wasm("CHANNEL_WASM_HASH"),
