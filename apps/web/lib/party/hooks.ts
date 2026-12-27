@@ -97,18 +97,21 @@ export function useSprayer(
         save: (accepted, unsent) =>
           slips.save({ ...ready, accepted: String(accepted), unsent: [...unsent] }),
       });
+      let seated = false;
       const catchUp = () => {
+        seated = false;
         const state = room.getState();
         if (isCutOff(state)) one.offline();
         if (state.kind !== "ready" || !state.connected) return;
         const guest = state.party.guests.find((each) => each.channel === ready.channel);
         if (!guest) return;
-        room.send(seat);
+        seated = room.send(seat);
         one.resume(guest.sprayed, state.party.status === "open");
       };
       stops.push(
         room.onMessage((message) => {
-          if (message.t === "party") catchUp();
+          // The answer to joining can arrive before the news of it, so the first news counts too.
+          if (message.t === "party" || (message.t === "guest" && !seated)) catchUp();
           else if (message.t !== "state") one.hear(message);
           else if (message.status === "open") one.release();
           else one.hold();
