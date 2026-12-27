@@ -2,6 +2,8 @@ import type { BudgetReply } from "@largesse/core/wire";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fundDemoSeat } from "./opening";
 import { RelayError, relay } from "./relay";
+// Opening a budget loads this on first use. Loaded here, that doesn't count as the test's own time.
+import "../stellar/budgets";
 
 const party = { code: "BKT4WX", name: "Bisi turns 60" };
 const person = { name: "Ada", place: null };
