@@ -78,7 +78,9 @@ export async function startRelay(options: RelayOptions) {
       refuse("403 Forbidden");
       return;
     }
-    sockets.handleUpgrade(request, socket, head, (opened) => live.connect(opened, code, address));
+    sockets.handleUpgrade(request, socket, head, (opened) =>
+      live.connect(opened, socket, code, address),
+    );
   });
 
   const tidyUp = async () => {

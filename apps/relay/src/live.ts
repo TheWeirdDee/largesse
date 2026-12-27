@@ -1,4 +1,5 @@
 import type { IncomingMessage } from "node:http";
+import type { Duplex } from "node:stream";
 import {
   BEAT_SECONDS,
   type ClientMessage,
@@ -15,7 +16,7 @@ import { type Parties, sha256 } from "./parties.js";
 import type { Store } from "./store.js";
 
 /** A screen this far behind is cut off. It gets everything again when it reconnects. */
-const MAX_UNSENT = 1_000_000;
+export const MAX_UNSENT = 1_000_000;
 const POLICY = 1008;
 const BROKEN = 1011;
 const TRY_LATER = 1013;
@@ -26,6 +27,11 @@ const SOCKETS = 4000;
 /** The demo plays two guests in one browser. Nobody plays more. */
 const SEATS = 2;
 const GOODBYE_MS = 1000;
+/**
+ * News for a screen waits this long for more, and leaves in one go. In a full hall each note goes to
+ * hundreds of screens, and handing each of them over one by one took most of the server's time.
+ */
+const GATHER_MS = 30;
 /** No phone comes near this, even when it hands in a pile of notes after being offline. */
 export const MESSAGES_AT_ONCE = 200;
 const MESSAGES_PER_SECOND = 60;
@@ -36,6 +42,8 @@ const FORGERIES = 10;
 export class Live {
   readonly #sockets = new Map<WebSocket, boolean>();
   readonly #perAddress = new Map<string, number>();
+  /** Lines holding back news. All of them are let go together. */
+  readonly #gathering = new Set<Duplex>();
   readonly #beat: NodeJS.Timeout;
 
   constructor(
@@ -48,7 +56,8 @@ export class Live {
     this.#beat = setInterval(() => this.#check(), BEAT_SECONDS * 1000);
   }
 
-  connect(socket: WebSocket, code: string, address: string) {
+  /** `line` is the network connection under the socket. */
+  connect(socket: WebSocket, line: Duplex, code: string, address: string) {
     socket.on("error", (error) => log("socket failed", { error: messageOf(error) }));
     if (!this.store.party(code)) {
       socket.close(NOT_FOUND, "missing");
@@ -65,8 +74,16 @@ export class Live {
       if (socket.bufferedAmount > MAX_UNSENT) socket.terminate();
       else socket.send(text);
     };
-    const send = (message: ServerMessage) => write(JSON.stringify(message));
-    const listener: Listener = { code, host: false, seats: new Set(), send: write };
+    /** Answers don't wait. What was gathered before one goes out with it, in the same order. */
+    const send = (message: ServerMessage) => {
+      write(JSON.stringify(message));
+      if (this.#gathering.delete(line)) line.uncork();
+    };
+    const gather = (text: string) => {
+      this.#gather(line);
+      write(text);
+    };
+    const listener: Listener = { code, host: false, seats: new Set(), send: gather };
     const messages = new Limiter(MESSAGES_AT_ONCE, MESSAGES_PER_SECOND);
     let forgeries = 0;
     const forged = () => {
@@ -80,6 +97,7 @@ export class Live {
     socket.on("pong", () => this.#sockets.set(socket, true));
     socket.on("close", () => {
       this.#sockets.delete(socket);
+      this.#gathering.delete(line);
       const left = (this.#perAddress.get(address) ?? 1) - 1;
       if (left > 0) this.#perAddress.set(address, left);
       else this.#perAddress.delete(address);
@@ -157,6 +175,19 @@ export class Live {
     const accepted = String(result.accepted);
     send({ t: "refused", channel, total, reason: result.reason, accepted });
     return result.reason;
+  }
+
+  #gather(line: Duplex) {
+    if (this.#gathering.has(line)) return;
+    if (this.#gathering.size === 0) setTimeout(() => this.#letGo(), GATHER_MS);
+    this.#gathering.add(line);
+    line.cork();
+  }
+
+  #letGo() {
+    const lines = [...this.#gathering];
+    this.#gathering.clear();
+    for (const line of lines) line.uncork();
   }
 
   #check() {
