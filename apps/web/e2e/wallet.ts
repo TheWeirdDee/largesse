@@ -16,6 +16,8 @@ export class TestWallet {
   /** Transactions it was asked to sign. */
   asked = 0;
   declines = false;
+  /** What its owner picked in its menu. */
+  network: string = NETWORK.passphrase;
 
   constructor(private readonly key: Keypair = Keypair.random()) {
     this.address = key.publicKey();
@@ -38,7 +40,7 @@ export class TestWallet {
         return { publicKey: this.address };
       case "REQUEST_NETWORK_DETAILS":
         return {
-          networkDetails: { network: "TESTNET", networkPassphrase: NETWORK.passphrase },
+          networkDetails: { network: "TESTNET", networkPassphrase: this.network },
         };
       case "SUBMIT_TRANSACTION":
         this.asked++;

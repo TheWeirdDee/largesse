@@ -22,6 +22,14 @@ function explain(error: unknown): WalletError {
   return new WalletError(refused ? "rejected" : "walletFailed", text);
 }
 
+/** Freighter follows the network its owner picked. The others are told ours with every request. */
+async function onTestnet(): Promise<typeof import("@stellar/freighter-api")> {
+  const api = await import("@stellar/freighter-api");
+  const network = await api.getNetwork();
+  if (network.networkPassphrase !== NETWORK.passphrase) throw new WalletError("network");
+  return api;
+}
+
 const freighter: Wallet = {
   id: "freighter",
   name: "Freighter",
@@ -30,12 +38,12 @@ const freighter: Wallet = {
     const api = await import("@stellar/freighter-api");
     const { address, error } = await api.requestAccess();
     if (error || !address) throw explain(error ?? new Error("No address"));
-    const network = await api.getNetwork();
-    if (network.networkPassphrase !== NETWORK.passphrase) throw new WalletError("network");
+    await onTestnet();
     return address;
   },
   async sign(xdr, address) {
-    const api = await import("@stellar/freighter-api");
+    // Its owner may have switched since it was connected.
+    const api = await onTestnet();
     const { signedTxXdr, error } = await api.signTransaction(xdr, {
       networkPassphrase: NETWORK.passphrase,
       address,

@@ -678,7 +678,8 @@ export const copy = {
       rejected: "Your wallet declined. Nothing left your account.",
       shut: "The wallet closed before it answered. Nothing left your account. Try again, and stay in the wallet until it closes by itself.",
       walletFailed: "Your wallet stopped before it was done. Nothing left your account. Try again.",
-      wrongNetwork: "Switch your wallet to testnet and try again.",
+      wrongNetwork:
+        "Your wallet is on another network, so nothing was asked of it. Open Freighter, pick Test Net from the network list at the top, then try again here.",
       issuer:
         "This account issues the test dollar, so it can't be used at a party. Use another one.",
       unauthorized:
@@ -761,7 +762,8 @@ export const copy = {
     accept: "Add the test dollar",
     accepted: "Your wallet can hold the test dollar again.",
     wrongWallet: "That isn't the wallet that funded this budget.",
-    wrongNetwork: "Switch your wallet to testnet and try again.",
+    wrongNetwork:
+        "Your wallet is on another network, so nothing was asked of it. Open Freighter, pick Test Net from the network list at the top, then try again here.",
     demo: "Largesse funded this demo budget, so only Largesse can take it back.",
     declined: "Your wallet declined. Nothing changed.",
     failed: "Stellar refused that. Nothing changed.",

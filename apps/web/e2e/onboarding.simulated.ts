@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { Keypair, Networks, xdr } from "@stellar/stellar-sdk";
 import { NETWORK } from "../lib/network";
 import { look } from "./look";
 import { device, PHONE } from "./play";
@@ -154,6 +155,59 @@ for (const [kind, screen] of Object.entries(SCREENS)) {
     await look(page, `receive-${kind}-send-address`);
   });
 }
+
+/** An open account, the way a Stellar server hands it out. */
+function accountEntry(address: string) {
+  const accountId = Keypair.fromPublicKey(address).xdrAccountId();
+  const key = xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId }));
+  const entry = new xdr.AccountEntry({
+    accountId,
+    balance: 50_000_000n,
+    seqNum: 41n,
+    numSubEntries: 0,
+    inflationDest: null,
+    flags: 0,
+    homeDomain: "",
+    thresholds: new Uint8Array(4),
+    signers: [],
+    ext: xdr.AccountEntryExt.v0(),
+  });
+  return {
+    latestLedger: 1,
+    entries: [
+      {
+        key: key.toXDR("base64"),
+        xdr: xdr.LedgerEntryData.account(entry).toXDR("base64"),
+        lastModifiedLedgerSeq: 1,
+      },
+    ],
+  };
+}
+
+test("a wallet on another network is caught before it is asked for anything", async ({
+  browser,
+}) => {
+  const wallet = new TestWallet();
+  const phone = await device(browser, PHONE);
+  await wallet.installIn(phone.context());
+  await phone.goto("/receive");
+  wallet.network = Networks.PUBLIC;
+  await phone.getByRole("button", { name: "Freighter" }).click();
+  await expect(phone.getByText("Your wallet is on another network")).toBeInViewport();
+  await expect(phone.getByText("pick Test Net from the network list")).toBeVisible();
+  await look(phone, "wrong-network");
+  // Switched, connected, and switched away again before the approval.
+  await make(`noTrustline/${wallet.address}`);
+  await phone.route(NETWORK.rpcUrl, async (route) => {
+    wallet.network = Networks.PUBLIC;
+    const { id } = route.request().postDataJSON();
+    await route.fulfill({ json: { jsonrpc: "2.0", id, result: accountEntry(wallet.address) } });
+  });
+  wallet.network = NETWORK.passphrase;
+  await phone.getByRole("button", { name: "Freighter" }).click();
+  await expect(phone.getByText("Your wallet is on another network")).toBeInViewport();
+  expect(wallet.asked).toBe(0);
+});
 
 test("a guest whose setup stops halfway sees how far it got", async ({ browser }) => {
   const celebrantAddress = await make("");
