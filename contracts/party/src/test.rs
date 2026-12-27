@@ -3,7 +3,10 @@ extern crate std;
 use ed25519_dalek::{Signer, SigningKey};
 use soroban_sdk::{
     contract, contractimpl, contracttype,
-    testutils::{Address as _, Events as _, IssuerFlags, Ledger as _, MockAuth, MockAuthInvoke},
+    testutils::{
+        Address as _, Deployer as _, Events as _, IssuerFlags, Ledger as _, MockAuth,
+        MockAuthInvoke,
+    },
     token::{StellarAssetClient, TokenClient},
     vec, Address, Bytes, BytesN, Env, Event, IntoVal, Vec,
 };
@@ -537,6 +540,43 @@ fn a_guest_recovers_the_budget_when_everyone_else_is_gone() {
     channel.refund();
     assert_eq!(night.balance(&night.celebrant), 7 * DOLLAR);
     assert_eq!(night.balance(&guest.funder), 13 * DOLLAR);
+}
+
+/// Lets so much time pass that nobody pays for the contracts any more, and the network archives them.
+/// The test host then restores them on use, as the network does since protocol 23.
+fn archive(night: &Night, budget: &Address) {
+    let left = night.env.deployer().get_contract_instance_ttl(budget);
+    night.env.ledger().with_mut(|ledger| ledger.sequence_number += left + 1);
+    let state = night.env.to_ledger_snapshot();
+    let is_over = state.ledger_entries.iter().any(|(key, (_, live_until))| {
+        std::format!("{key:?}").contains("LedgerKeyContractInstance")
+            && live_until.is_some_and(|last| last < state.sequence_number)
+    });
+    assert!(is_over, "nothing was archived");
+}
+
+#[test]
+fn an_archived_budget_can_still_be_settled() {
+    let mut night = Night::new();
+    let guest = night.guest(20 * DOLLAR);
+    let item = night.item(&guest, 7 * DOLLAR);
+    archive(&night, &guest.channel);
+    night.close(&vec![&night.env, item]);
+    assert_eq!(night.balance(&night.celebrant), 7 * DOLLAR);
+    assert_eq!(night.balance(&guest.funder), 13 * DOLLAR);
+}
+
+#[test]
+fn an_archived_budget_can_still_be_taken_back() {
+    let mut night = Night::new();
+    let guest = night.guest(20 * DOLLAR);
+    let channel = channel::Client::new(&night.env, &guest.channel);
+    archive(&night, &guest.channel);
+    night.env.mock_all_auths();
+    channel.close_start();
+    archive(&night, &guest.channel);
+    channel.refund();
+    assert_eq!(night.balance(&guest.funder), 20 * DOLLAR);
 }
 
 #[test]
