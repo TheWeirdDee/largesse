@@ -133,7 +133,8 @@ for (const [kind, screen] of Object.entries(SCREENS)) {
     await wallet.installIn(page.context());
     await horizonSays(page, []);
 
-    await page.goto(`/receive#${wallet.address.slice(0, -1)}A`);
+    const wrong = wallet.address.endsWith("A") ? "B" : "A";
+    await page.goto(`/receive#${wallet.address.slice(0, -1)}${wrong}`);
     await expect(page.getByText("This link is damaged.")).toBeVisible();
 
     await make(`missing/${wallet.address}`);
