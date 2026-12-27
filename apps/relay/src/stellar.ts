@@ -32,6 +32,7 @@ import {
   type Item,
   type Outcome,
   type Prepared,
+  patiently,
 } from "./chain.js";
 import type { Config } from "./config.js";
 import { messageOf } from "./errors.js";
@@ -97,7 +98,7 @@ export class StellarChain implements Chain {
   }
 
   holder(address: string): Promise<Holder> {
-    return readHolder(this.#server, address, this.config.asset);
+    return patiently(() => readHolder(this.#server, address, this.config.asset), sleep);
   }
 
   budgets(contracts: string[]): Promise<BudgetReading> {
@@ -174,7 +175,7 @@ export class StellarChain implements Chain {
         ]),
       ),
     );
-    const tx = await this.#contractTransaction(
+    const tx = await this.#signed(
       this.#settler,
       Operation.invokeContractFunction({
         contract: party,
@@ -232,9 +233,12 @@ export class StellarChain implements Chain {
   #deploy(lane: Lane, operation: xdr.Operation, salt: Uint8Array): Promise<Deployed> {
     const contract = contractAddress(this.config.passphrase, lane.key.publicKey(), salt);
     return lane.run(async () => {
-      const { entries } = await this.#server.getLedgerEntries(instanceKey(contract));
+      const { entries } = await patiently(
+        () => this.#server.getLedgerEntries(instanceKey(contract)),
+        sleep,
+      );
       if (entries.length > 0) return { contract, hash: null };
-      const tx = await this.#contractTransaction(lane, operation);
+      const tx = await this.#signed(lane, operation);
       return { contract, hash: await this.#confirm(tx) };
     });
   }
@@ -246,6 +250,11 @@ export class StellarChain implements Chain {
     });
     for (const operation of operations) builder.addOperation(operation);
     return builder.setTimeout(VALID_SECONDS).build();
+  }
+
+  /** A contract call that is ready to send. Nothing leaves here, so it may take a few tries. */
+  #signed(lane: Lane, operation: xdr.Operation): Promise<Transaction> {
+    return patiently(() => this.#contractTransaction(lane, operation), sleep);
   }
 
   async #contractTransaction(lane: Lane, operation: xdr.Operation): Promise<Transaction> {
@@ -264,7 +273,7 @@ export class StellarChain implements Chain {
 
   #submit(lane: Lane, operations: xdr.Operation[]): Promise<string> {
     return lane.run(async () => {
-      const tx = await this.#build(lane, operations);
+      const tx = await patiently(() => this.#build(lane, operations), sleep);
       tx.sign(lane.key);
       return this.#confirm(tx);
     });

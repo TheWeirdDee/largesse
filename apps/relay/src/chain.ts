@@ -72,6 +72,28 @@ const LONGEST_WAIT_MS = 30_000;
 
 export const waitAfter = (failures: number) => Math.min(LONGEST_WAIT_MS, POLL_MS * 2 ** failures);
 
+const ASKS = 3;
+/** A server that takes this long isn't stumbling, it's down. Asking on would only hold others up. */
+const PATIENCE_MS = 5000;
+
+/** Asks something that changes nothing, and asks again when Stellar's public server stumbles. */
+export async function patiently<T>(
+  ask: () => Promise<T>,
+  pause: (ms: number) => Promise<unknown>,
+): Promise<T> {
+  const startedAt = Date.now();
+  for (let failures = 0; ; ) {
+    try {
+      return await ask();
+    } catch (error) {
+      failures++;
+      const isAnswer = error instanceof ChainError && error.final;
+      if (isAnswer || failures === ASKS || Date.now() - startedAt > PATIENCE_MS) throw error;
+      await pause(waitAfter(failures - 1));
+    }
+  }
+}
+
 interface Following {
   /** True when no copy of it has ever been sent. */
   fresh: boolean;

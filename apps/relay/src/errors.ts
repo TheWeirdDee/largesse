@@ -12,5 +12,8 @@ export class Refused extends Error {
   }
 }
 
-export const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
+/** The Stellar SDK throws a server's answer as it came, which is no Error but has a message. */
+export function messageOf(error: unknown): string {
+  if (typeof error !== "object" || error === null) return String(error);
+  return "message" in error ? String(error.message) : JSON.stringify(error);
+}
