@@ -14,7 +14,11 @@ const TIMEOUT_MS = 90_000;
 /** The party server said no, or couldn't be reached at all. */
 export class RelayError extends Error {
   override readonly name = "RelayError";
-  constructor(readonly reason: ApiError | "unreachable") {
+  constructor(
+    readonly reason: ApiError | "unreachable",
+    /** Seconds until it's worth asking again, when the server said. */
+    readonly wait: number | null = null,
+  ) {
     super(reason);
   }
 }
@@ -35,7 +39,10 @@ async function call<T>(path: string, body?: object, token?: string): Promise<T> 
     throw new RelayError("unreachable");
   }
   const reply = await response.json().catch(() => null);
-  if (!response.ok) throw new RelayError(reply?.error ?? "unreachable");
+  if (!response.ok) {
+    const wait = response.headers.get("retry-after");
+    throw new RelayError(reply?.error ?? "unreachable", wait === null ? null : Number(wait));
+  }
   return reply;
 }
 

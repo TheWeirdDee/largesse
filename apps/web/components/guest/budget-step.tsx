@@ -9,6 +9,7 @@ import type { Denomination } from "@/lib/notes";
 import {
   type ConnectedWallet,
   type Funding,
+  type FundingProblem,
   type FundingStep,
   type Person,
   useFunding,
@@ -41,6 +42,11 @@ function handOf(amount: number): Denomination[] {
   return hand;
 }
 
+function sentence(problem: FundingProblem, wait: number | null): string {
+  const text = words[problem];
+  return typeof text === "function" ? text(wait) : text;
+}
+
 export function BudgetStep({
   party,
   person,
@@ -55,7 +61,7 @@ export function BudgetStep({
   const funding = useFunding(party, person, onReady);
   /** Kept here, so a declined wallet comes back to the amount the guest chose. */
   const [choice, setChoice] = useState<Choice>({ picked: 50, typed: "" });
-  const { busy, problem, unfinished } = funding;
+  const { busy, problem, wait, unfinished } = funding;
   const stage = busy === "sign" || busy === "confirm" || busy === "verify" ? busy : null;
 
   return (
@@ -75,7 +81,7 @@ export function BudgetStep({
           )}
         </>
       )}
-      {problem && !stage ? <Problem key={problem} text={words[problem]} sudden /> : null}
+      {problem && !stage ? <Problem key={problem} text={sentence(problem, wait)} sudden /> : null}
     </StepSheet>
   );
 }

@@ -6,6 +6,13 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 const inTransactions = (count: number) =>
   count === 1 ? "in one transaction" : `in ${count} transactions`;
 
+/** The server says how many seconds to wait, when it can tell. */
+const tryAgain = (seconds: number | null) => {
+  const minutes = Math.ceil((seconds ?? 60) / 60);
+  if (minutes <= 1) return "Try again in a minute.";
+  return minutes < 50 ? `Try again in ${minutes} minutes.` : "Try again in about an hour.";
+};
+
 export const copy = {
   site: {
     name: "Largesse",
@@ -228,9 +235,9 @@ export const copy = {
     },
     slow: "The network is slow right now. Still working on it.",
     openFailed: "The demo party didn't open.",
-    busy: "Every demo party is in use. Try again in a minute.",
-    crowded:
-      "Lots of people on this connection are trying the demo at once. Try again in a minute.",
+    busy: (wait: number | null) => `Every demo party is in use. ${tryAgain(wait)}`,
+    crowded: (wait: number | null) =>
+      `Lots of people on this connection are trying the demo at once. ${tryAgain(wait)}`,
     retry: "Try again",
     recorded: "Read the recorded runs",
     guests: ["Ada", "Tunde"],
@@ -292,7 +299,8 @@ export const copy = {
       submit: "Create the party",
       creating: "Creating the party on Stellar. This takes about 10 seconds.",
       failed: "The party wasn't created. Nothing was charged. Try again.",
-      busy: "Too many parties are being started right now. Yours wasn't created. Try again later.",
+      busy: (wait: number | null) =>
+        `Too many parties are being started right now. Yours wasn't created. ${tryAgain(wait)}`,
     },
     required: "Fill this in.",
     addressInvalid: "That isn't a Stellar address. It starts with G and has 56 characters.",
@@ -463,9 +471,10 @@ export const copy = {
         "Stellar hasn't confirmed this yet. Don't fund again. Check once more in a moment.",
       unchecked: "Your budget is open on Stellar, but the party server hasn't checked it yet.",
       tooLate: "The party ended before your budget was checked. You can take it back yourself.",
-      demoBusy: "There are no demo budgets free right now. Try again in a minute.",
-      crowded:
-        "Lots of people on this connection are setting up at once. Nothing was sent. Try again in a minute.",
+      demoBusy: (wait: number | null) =>
+        `There are no demo budgets free right now. ${tryAgain(wait)}`,
+      crowded: (wait: number | null) =>
+        `Lots of people on this connection are setting up at once. Nothing was sent. ${tryAgain(wait)}`,
       noGrant:
         "We can't give this wallet any more test dollars. Use another wallet, or try again tomorrow.",
       forgetful:

@@ -44,6 +44,8 @@ export interface Funding {
   /** What is happening right now, or null when it's the guest's turn. */
   busy: "connecting" | "settingUp" | FundingStep | null;
   problem: FundingProblem | null;
+  /** Seconds until it's worth trying again, when the server said. */
+  wait: number | null;
   /** Set while a wallet window has to be opened by a tap. */
   approve: (() => void) | null;
   /** A budget that was started here and isn't registered yet. */
@@ -111,6 +113,7 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
   const [connected, setConnected] = useState<ConnectedWallet | null>(null);
   const [busy, setBusy] = useState<Funding["busy"]>(null);
   const [problem, setProblem] = useState<FundingProblem | null>(null);
+  const [wait, setWait] = useState<number | null>(null);
   const [unfinished, setUnfinished] = useState<Slip | null>(null);
   const working = useRef(false);
 
@@ -129,6 +132,7 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
       try {
         await work();
       } catch (error) {
+        setWait(error instanceof RelayError ? error.wait : null);
         setProblem(problemOf(error));
       } finally {
         working.current = false;
@@ -161,7 +165,11 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
     run(async () => {
       setBusy("connecting");
       const address = await wallet.connect();
-      const account = await relay.account(address);
+      const account = await relay.account(address).catch((error: unknown) => {
+        // Only looking an account up. What "busy" means for a demo budget would be wrong here.
+        const isBusy = error instanceof RelayError && error.reason === "busy";
+        throw isBusy ? ({ problem: "networkDown" } satisfies Problem) : error;
+      });
       setConnected({
         wallet,
         address,
@@ -254,6 +262,7 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
     connected,
     busy,
     problem,
+    wait,
     approve,
     unfinished,
     connect,

@@ -16,9 +16,10 @@ const STEPS: DemoStep[] = ["party", "budgets", "checking"];
 const SLOW_MS = 20_000;
 
 function sentenceFor(error: unknown): string {
-  const reason = error instanceof RelayError ? error.reason : null;
-  if (reason === "slow") return words.crowded;
-  return reason === "busy" || reason === "full" ? words.busy : words.openFailed;
+  if (!(error instanceof RelayError)) return words.openFailed;
+  const { reason, wait } = error;
+  if (reason === "slow") return words.crowded(wait);
+  return reason === "busy" || reason === "full" ? words.busy(wait) : words.openFailed;
 }
 
 /** Says what the demo is, then really opens a party and two budgets while showing each step. */

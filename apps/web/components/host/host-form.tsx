@@ -34,7 +34,7 @@ function reasonFor(error: unknown): string {
   if (!(error instanceof RelayError)) return words.review.failed;
   if (error.reason === "receive") return words.celebrant.cannotReceive;
   const crowded = ["busy", "slow", "full"].includes(error.reason);
-  return crowded ? words.review.busy : words.review.failed;
+  return crowded ? words.review.busy(error.wait) : words.review.failed;
 }
 
 type AccountCheck = "checking" | "canReceive" | "cannotReceive" | "checkFailed" | null;
