@@ -1,5 +1,6 @@
 /** Rebuilds docs/evidence.json from the recorded script output. No number here is typed by hand. */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { formatAmount } from "@largesse/core";
 
 const root = new URL("../docs/", import.meta.url);
 
@@ -19,6 +20,10 @@ interface Run {
   settleMs: number | null;
   result: "pass" | "refused" | "fail";
   transactions: Link[];
+}
+
+interface Checked {
+  explorer: string;
 }
 
 interface Batch {
@@ -48,6 +53,8 @@ const recovery = load<{
   refundHash: string;
   returned: string;
 }>("g06-recovery");
+const stale: { at: string; collected: string; budgets: object[]; transactions: Checked[] } =
+  JSON.parse(readFileSync(new URL("evidence/verified/stale.json", root), "utf8"));
 const baseline = load<{
   startedAt: string;
   medianConfirmMs: number;
@@ -122,6 +129,19 @@ const runs: Run[] = [
     channels: 1,
     result: "refused",
     transactions: [{ label: "Attempt", hash: authority.guestClosesWithOldCommitment.hash }],
+  },
+  {
+    ...none,
+    id: "underpaid",
+    date: stale.at,
+    kind: "failure",
+    what: "A party's own settler closes a budget with $25 when its guest had signed $37. We did this on purpose, with a throwaway party. The contract can't prevent it. Our check of the signed totals names the missing $12.",
+    channels: stale.budgets.length,
+    total: formatAmount(BigInt(stale.collected)),
+    result: "fail",
+    transactions: stale.transactions
+      .slice(-1)
+      .map(({ explorer }) => ({ label: "Settlement", hash: explorer.split("/").at(-1) ?? "" })),
   },
   {
     ...none,
@@ -209,6 +229,8 @@ const pending = [
   "Any of this on a real phone. The phones in our tests are emulated by a desktop browser",
   "Flick speed on real phones, on mobile data",
   "Funding a budget from a phone wallet, with Albedo and xBull",
+  "Taking a budget back after the full 12 hours. It has been running since 27 December",
+  "Settling or taking back a budget of ours that Stellar has archived. None is old enough yet",
   "A security audit of either contract",
 ];
 

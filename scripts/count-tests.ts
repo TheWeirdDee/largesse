@@ -83,7 +83,7 @@ const suites = [
     name: "Money and signatures",
     where: "code",
     tests: vitest("@largesse/core"),
-    what: "Amounts, signed totals and reading budgets from the ledger. 18 example signatures, one honest and 17 forged, get the same answer here and from the network's own check.",
+    what: "Amounts, signed totals, reading budgets from the ledger, and catching a party that was settled wrongly. 18 example signatures, one honest and 17 forged, get the same answer here and from the network's own check.",
   },
   {
     name: "Web app",
@@ -101,7 +101,7 @@ const suites = [
     name: "Whole parties in a browser",
     where: "deployed",
     tests: browsers("party recovery"),
-    what: "A host, a hall and two guests with wallets on separate screens, the demo on a phone, and taking a budget back without the party server.",
+    what: "A host, a hall and two guests with wallets on separate screens, the demo on a phone, and taking a budget back with nothing but the wallet, without the party server.",
   },
   {
     name: "Funding a budget",

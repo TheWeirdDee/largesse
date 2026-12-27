@@ -205,6 +205,23 @@
       ]
     },
     {
+      "channels": 2,
+      "total": "45.0000000",
+      "openMs": null,
+      "settleMs": null,
+      "id": "underpaid",
+      "date": "2026-12-27T19:11:44.812Z",
+      "kind": "failure",
+      "what": "A party's own settler closes a budget with $25 when its guest had signed $37. We did this on purpose, with a throwaway party. The contract can't prevent it. Our check of the signed totals names the missing $12.",
+      "result": "fail",
+      "transactions": [
+        {
+          "label": "Settlement",
+          "hash": "8d576a8810ab764f238402392732379a29b591684ff47a44a66669f927de3813"
+        }
+      ]
+    },
+    {
       "channels": null,
       "total": "15.0000000",
       "openMs": null,
@@ -355,6 +372,20 @@
       "transactions": [
         "ec427e09fa04c1d3e4368cc3f830129921d5133d0836cc61c8265309278ab7c9"
       ]
+    },
+    {
+      "id": "leaves-4",
+      "date": "2026-12-27T18:53:25.273Z",
+      "what": "One of four guests starts taking the budget back while the party goes on. The server notices, pays the celebrant what that guest had sprayed and returns the rest. The others spray on",
+      "guests": 4,
+      "notes": 28,
+      "total": "1900000000",
+      "settleMs": 5338,
+      "result": "pass",
+      "transactions": [
+        "54ae5b0bb2c0071d7551a21577e03a2a0ce68c60b3c81eac0c911fbdf7241ea2",
+        "5201c8558136564e1d3cd09897dbf73bc1a5b92a5caf9fd786a5c805e099cef9"
+      ]
     }
   ],
   "at": "2026-12-27T17:59:30.497Z",
@@ -451,6 +482,8 @@
     "Any of this on a real phone. The phones in our tests are emulated by a desktop browser",
     "Flick speed on real phones, on mobile data",
     "Funding a budget from a phone wallet, with Albedo and xBull",
+    "Taking a budget back after the full 12 hours. It has been running since 27 December",
+    "Settling or taking back a budget of ours that Stellar has archived. None is old enough yet",
     "A security audit of either contract"
   ]
 }
