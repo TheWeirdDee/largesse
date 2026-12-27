@@ -20,6 +20,7 @@ code, person or agent.
 | `scripts` | Headless parties, attempts to cheat, evidence |
 | `docs/evidence*` | Recorded evidence. Scripts write it, nobody types numbers into it |
 | `docs/security.md` | Who may do what, every limit, and what is still trusted. Change it with the limits |
+| `docs/device-checklist.md` | What only a person with real phones can test, and what they found |
 | `docs/completion-checklist.md` | The gates this project is finished in, with the evidence for each task |
 
 ## Setup

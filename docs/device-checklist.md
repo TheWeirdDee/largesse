@@ -1,0 +1,89 @@
+# Checks on real devices
+
+Our tests run in a desktop browser that pretends to be a phone. They can't answer what is asked here,
+so nothing on this page counts as done until a person has done it on the device named.
+
+You need about 40 minutes, two phones or a phone and a laptop, and a second look after 12 hours.
+Everything is testnet money. Never use a wallet that holds real money.
+
+Site: https://web-production-d32b1011.up.railway.app
+
+| | iPhone, Safari | Android, Chrome |
+|---|---|---|
+| Model and system version | | |
+| Connection (mobile data, Wi-Fi) | | |
+| Tester and date | | |
+
+Write **pass**, **fail** or **not done** in each box, and what you saw when it wasn't a pass.
+
+## 1. The demo, on mobile data
+
+| Do | It should | iPhone | Android |
+|---|---|---|---|
+| Open `/demo` and tap "Open the demo party" | Show each step, and open within about 20 seconds | | |
+| Flick 10 notes upwards, slowly, then 10 fast | Send one note per flick. The page doesn't scroll, zoom or go back | | |
+| Change the note between $1, $5, $20 and $100 | Send the note that is shown. The total adds up | | |
+| End the party and open the register | Show the same total as the phone, and "Settled" | | |
+
+## 2. A party of your own, with a real wallet
+
+Host on a laptop or on the second phone. Open the hall on a third screen if you have one.
+
+| Do | It should | iPhone | Android |
+|---|---|---|---|
+| `/host`: create a party with "Use our test celebrant" | Open the host page within about 10 seconds | | |
+| "Open the hall screen" on another device | Show the party's name and a code to scan | | |
+| Scan the code with the phone and join | Open the invitation | | |
+| Connect Albedo or xBull, on testnet, and use the free test dollars | Open the wallet and come back to the party. Note the wallet's name | | |
+| Fund $50 and approve | Show the budget. The host sees "Phone connected" | | |
+| Flick a few notes | Show them in the hall with your name, at once | | |
+| Decline in the wallet once, with another budget | Say that nothing left your account | | |
+
+## 3. Host controls
+
+| Do | It should | iPhone | Android |
+|---|---|---|---|
+| "Pause spraying", then flick | Hold the note back and say so | | |
+| "Resume spraying" | Let the guest go on | | |
+| "Hide name" | Show "A guest" in the hall | | |
+| "Download signed totals" | Save a file on the phone | | |
+
+## 4. Coming and going
+
+Write down the total before each one. It has to be right afterwards, with no note twice and none gone.
+
+| Do | It should | iPhone | Android |
+|---|---|---|---|
+| Go to another app for two minutes, then return | Reconnect by itself | | |
+| Lock the phone for five minutes | The same | | |
+| Close the tab and open the invitation again | Know you and your budget | | |
+| Turn on airplane mode, flick three notes, turn it off | Keep the notes, then send them | | |
+| Change from Wi-Fi to mobile data while flicking | Go on | | |
+
+## 5. Settlement and refund
+
+| Do | It should | iPhone | Android |
+|---|---|---|---|
+| "End the party" as the host | Settle within about 15 seconds, and link the transactions | | |
+| Look at the guest's phone | Show what was paid and what came back | | |
+| Open your wallet | Hold the dollars that came back. The sum fits | | |
+
+## 6. Taking a budget back without the party server
+
+The server settles any budget it knows about, so this needs one that it never heard of.
+
+| Do | It should | iPhone | Android |
+|---|---|---|---|
+| In a new party, fund $10. Approve in the wallet, and close the party's tab as soon as you have, before the budget shows | | | |
+| Open `/recover` on the same phone, not the party | List the budget under "Budgets on this device" | | |
+| "Ask for it back" and approve | Say that the wait is about 12 hours | | |
+| Return after 12 hours, "Take back $10" and approve | Say it is back in your wallet. The wallet agrees | | |
+
+If the party page did show the budget, the server knows it. Then it gets settled and refunded within
+about five minutes of asking. That is right too, but it isn't this test. Try again with a new party.
+
+## What to send back
+
+The filled-in tables, the party codes, and a screenshot or screen recording of anything that failed.
+Cover wallet addresses you don't want published. Never send a secret key, a recovery phrase or the
+private host link.
