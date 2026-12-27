@@ -39,6 +39,7 @@ export const copy = {
     unreachableHint:
       "Your money doesn't depend on it. Check your connection and try again, or take your budget back from your own wallet.",
     transaction: "See the transaction",
+    horizon: "Horizon record",
     account: "See the account",
     opensNew: "opens in a new tab",
     testnet: { stamp: "Testnet", text: "Test dollars only. No real money moves." },
@@ -655,6 +656,10 @@ export const copy = {
     look: "Look it up",
     looking: "Reading it from Stellar",
     notFound: "Stellar has no Largesse budget at that address.",
+    lost: "Don't have the address?",
+    lostHint: "Connect the wallet you paid with. Stellar remembers what it paid for.",
+    noneFound: "This wallet has no money in any budget.",
+    mine: "Budgets this wallet paid for",
     networkDown: "We couldn't reach Stellar. Try again.",
     noWallet: "No wallet opened. Allow pop-ups for this site, then try again.",
     walletsBroken: "The wallets didn't load. Check your connection and load the page again.",

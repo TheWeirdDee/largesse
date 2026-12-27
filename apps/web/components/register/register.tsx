@@ -15,6 +15,7 @@ import { type Guest, isLive, type Party } from "@/lib/party/types";
 import { looseEndLines, publicName, shortfallLine, totalSprayed } from "@/lib/party/views";
 import { Button, ButtonLink } from "../button";
 import { CopyButton } from "../copy-button";
+import { HorizonLink } from "../horizon-link";
 import { Message } from "../page-shell";
 import { ReloadButton } from "../reload-button";
 import { TestnetMark } from "../testnet-mark";
@@ -151,7 +152,10 @@ function Book({ party }: { party: Party }) {
           <Reference title={words.transactions}>
             {party.settlement?.hashes.length
               ? party.settlement.hashes.map((hash) => (
-                  <Id key={hash} value={hash} href={explorerTransaction(hash)} />
+                  <div key={hash} className="flex flex-wrap items-center gap-x-4">
+                    <Id value={hash} href={explorerTransaction(hash)} />
+                    <HorizonLink hash={hash} className="no-print" />
+                  </div>
                 ))
               : words.noSettlement}
           </Reference>

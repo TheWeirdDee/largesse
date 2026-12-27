@@ -6,6 +6,7 @@ export const NETWORK = {
   passphrase: "Test SDF Network ; September 2015",
   rpcUrl: "https://soroban-testnet.stellar.org",
   token: "CA2OJKDEXUDJJYH7NM6I2VLMSDVWROYTBBEG5RDE66CAAKVXVURIURUQ",
+  horizonUrl: "https://horizon-testnet.stellar.org",
   assetCode: "USD",
   assetIssuer: "GCA7CXWIOXBTZLEWWJ7BRSUHAFRNQL4KEBGOWHV7KAW3QZQX74A3F7HI",
   channelWasm: "34c91b5730d88aba93ec8acf7a61447c1c42a717f44111a3bd06a4b71b0eeee7",
@@ -18,6 +19,9 @@ export const SOURCE_URL = "https://github.com/TheWeirdDee/largesse";
 const EXPLORER = "https://stellar.expert/explorer/testnet";
 
 export const explorerTransaction = (hash: string) => `${EXPLORER}/tx/${hash}`;
+/** The same transaction from Stellar's own Horizon server: every transfer in it, as data. */
+export const horizonTransaction = (hash: string) =>
+  `${NETWORK.horizonUrl}/transactions/${hash}/operations`;
 export const explorerContract = (id: string) => `${EXPLORER}/contract/${id}`;
 export const explorerAccount = (id: string) => `${EXPLORER}/account/${id}`;
 

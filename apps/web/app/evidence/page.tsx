@@ -2,6 +2,7 @@ import { formatDollars, parseAmount } from "@largesse/core/money";
 import { ArrowUpRight, Check, Minus, X } from "lucide-react";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { HorizonLink } from "@/components/horizon-link";
 import { PageShell } from "@/components/page-shell";
 import { copy } from "@/content/copy";
 import { live, pending, runs, seconds, speed, suitesIn } from "@/lib/evidence";
@@ -157,17 +158,19 @@ function Entry({
         </p>
         <p className="typed">{date.format(new Date(on))}</p>
         {links.map(({ label, hash }) => (
-          <a
-            key={hash}
-            href={explorerTransaction(hash)}
-            target="_blank"
-            rel="noreferrer"
-            className="typed link flex min-h-11 items-center gap-1.5 md:min-h-8"
-          >
-            {label} {shorten(hash, 4)}
-            <ArrowUpRight aria-hidden="true" className="size-4" />
-            <span className="sr-only">{copy.site.opensNew}</span>
-          </a>
+          <div key={hash} className="typed flex flex-wrap items-center gap-x-4">
+            <a
+              href={explorerTransaction(hash)}
+              target="_blank"
+              rel="noreferrer"
+              className="link flex min-h-11 items-center gap-1.5 md:min-h-8"
+            >
+              {label} {shorten(hash, 4)}
+              <ArrowUpRight aria-hidden="true" className="size-4" />
+              <span className="sr-only">{copy.site.opensNew}</span>
+            </a>
+            <HorizonLink hash={hash} />
+          </div>
         ))}
       </div>
     </li>

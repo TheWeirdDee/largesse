@@ -8,6 +8,7 @@ import { hostTokens } from "@/lib/party/slips";
 import type { Party } from "@/lib/party/types";
 import { looseEndLines, settledCount } from "@/lib/party/views";
 import { Button, ButtonLink } from "../button";
+import { HorizonLink } from "../horizon-link";
 
 const words = copy.demo;
 
@@ -63,7 +64,7 @@ export function Outcome({ party, onAgain }: { party: Party; onAgain: () => void 
       </dl>
       <ul className="typed mt-3">
         {settlement?.hashes.map((hash) => (
-          <li key={hash}>
+          <li key={hash} className="flex flex-wrap items-center gap-x-4">
             <a
               href={explorerTransaction(hash)}
               target="_blank"
@@ -74,6 +75,7 @@ export function Outcome({ party, onAgain }: { party: Party; onAgain: () => void 
               <ArrowUpRight aria-hidden="true" className="size-4" />
               <span className="sr-only">{copy.site.opensNew}</span>
             </a>
+            <HorizonLink hash={hash} />
           </li>
         ))}
       </ul>

@@ -36,6 +36,7 @@ import {
 import { useOrigin } from "@/lib/use-origin";
 import { Button, ButtonLink, buttonClass } from "../button";
 import { CopyButton } from "../copy-button";
+import { HorizonLink } from "../horizon-link";
 import { Message } from "../page-shell";
 import { Qr } from "../qr";
 import { ReloadButton } from "../reload-button";
@@ -373,7 +374,7 @@ function Results({ party }: { party: Party }) {
       <h2 className="headline text-2xl">{copy.register.transactions}</h2>
       <ul className="typed mt-3">
         {hashes.map((hash) => (
-          <li key={hash} className="border-t border-ink/35">
+          <li key={hash} className="flex flex-wrap items-center gap-x-4 border-t border-ink/35">
             <a
               href={explorerTransaction(hash)}
               target="_blank"
@@ -384,6 +385,7 @@ function Results({ party }: { party: Party }) {
               <ArrowUpRight aria-hidden="true" className="size-4" />
               <span className="sr-only">{copy.site.opensNew}</span>
             </a>
+            <HorizonLink hash={hash} />
           </li>
         ))}
       </ul>

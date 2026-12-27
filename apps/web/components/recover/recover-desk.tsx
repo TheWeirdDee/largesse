@@ -9,8 +9,10 @@ import { isContractAddress } from "@/lib/address";
 import { explorerContract, explorerTransaction, shorten } from "@/lib/network";
 import { type Slip, slips } from "@/lib/party/slips";
 import { type Recovery, useRecovery } from "@/lib/party/use-recovery";
+import type { Wallet } from "@/lib/stellar/wallets";
 import { Button } from "../button";
 import { Field } from "../field";
+import { HorizonLink } from "../horizon-link";
 import { ReloadButton } from "../reload-button";
 import { TestnetMark } from "../testnet-mark";
 import styles from "./recover.module.css";
@@ -65,32 +67,12 @@ export function RecoverDesk() {
           <Budget recovery={recovery} />
         ) : (
           <>
-            {saved.length > 0 ? (
-              <section className="mb-10">
-                <h2 className="headline text-3xl">{words.found}</h2>
-                <ul className="mt-4 border-b border-ink/35">
-                  {saved.map((slip) => (
-                    <li
-                      key={slip.channel}
-                      className="flex items-center justify-between gap-4 border-t border-ink/35 py-3"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate text-lg font-[680]">{slip.party}</span>
-                        <span className="typed">{shorten(slip.channel)}</span>
-                      </span>
-                      <Button
-                        tone="line"
-                        size="small"
-                        disabled={busy !== null}
-                        onClick={() => open(slip.channel)}
-                      >
-                        {words.open}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
+            <Choices
+              title={words.found}
+              choices={saved.map(({ channel, party }) => ({ channel, name: party }))}
+              busy={busy !== null}
+              onOpen={open}
+            />
             <form
               noValidate
               onSubmit={(event) => {
@@ -116,10 +98,98 @@ export function RecoverDesk() {
               </Button>
             </form>
             {problem ? <Trouble>{words[problem]}</Trouble> : null}
+            <div className="mt-10">
+              {recovery.mine ? (
+                <Choices
+                  title={words.mine}
+                  choices={recovery.mine.map(({ channel, balance }) => ({
+                    channel,
+                    name: formatDollars(balance),
+                  }))}
+                  busy={busy !== null}
+                  onOpen={open}
+                />
+              ) : (
+                <>
+                  <h2 className="headline text-2xl">{words.lost}</h2>
+                  <p className="mt-1">{words.lostHint}</p>
+                  <Wallets recovery={recovery} onPick={recovery.search} />
+                </>
+              )}
+            </div>
           </>
         )}
       </div>
     </div>
+  );
+}
+
+function Choices({
+  title,
+  choices,
+  busy,
+  onOpen,
+}: {
+  title: string;
+  choices: { channel: string; name: string }[];
+  busy: boolean;
+  onOpen: (channel: string) => void;
+}) {
+  if (choices.length === 0) return null;
+  return (
+    <section className="mb-10">
+      <h2 className="headline text-3xl">{title}</h2>
+      <ul className="mt-4 border-b border-ink/35">
+        {choices.map(({ channel, name }) => (
+          <li
+            key={channel}
+            className="flex items-center justify-between gap-4 border-t border-ink/35 py-3"
+          >
+            <span className="min-w-0">
+              <span className="block truncate text-lg font-[680]">{name}</span>
+              <span className="typed">{shorten(channel)}</span>
+            </span>
+            <Button tone="line" size="small" disabled={busy} onClick={() => onOpen(channel)}>
+              {words.open}
+              <span className="sr-only"> {name}</span>
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Wallets({ recovery, onPick }: { recovery: Recovery; onPick: (wallet: Wallet) => void }) {
+  if (recovery.broken) {
+    return (
+      <>
+        <Trouble>{words.walletsBroken}</Trouble>
+        <div className="mt-4">
+          <ReloadButton />
+        </div>
+      </>
+    );
+  }
+  return (
+    <ul className="mt-3 border-b border-ink/35">
+      {recovery.wallets.map((one) => (
+        <li key={one.id} className="border-t border-ink/35">
+          <button
+            type="button"
+            disabled={recovery.busy !== null}
+            onClick={() => onPick(one)}
+            className="flex min-h-15 w-full items-center justify-between gap-4 py-2 text-left hover:bg-ink/6"
+          >
+            <span>
+              <span className="block text-xl font-[700]">{one.name}</span>
+              <span className="small-print">{copy.guest.budget.wallets[one.id]}</span>
+            </span>
+            <ArrowUpRight aria-hidden="true" />
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -134,7 +204,7 @@ function waitFor(ledgers: number): string {
 }
 
 function Budget({ recovery }: { recovery: Recovery }) {
-  const { found, wallet, wallets, broken, connect, busy, approve, problem, result } = recovery;
+  const { found, wallet, connect, busy, approve, problem, result } = recovery;
   if (!found) return null;
   const { budget, latestLedger, canReceive } = found;
   const { closesAt, balance, channel, funder } = budget;
@@ -200,7 +270,8 @@ function Budget({ recovery }: { recovery: Recovery }) {
               className="link"
             >
               {copy.site.transaction}
-            </a>
+            </a>{" "}
+            <HorizonLink hash={result.hash} />
           </span>
         </p>
       ) : null}
@@ -231,33 +302,10 @@ function Budget({ recovery }: { recovery: Recovery }) {
               <p className="mt-3">{words.askHint}</p>
             </>
           )
-        ) : broken ? (
-          <>
-            <Trouble>{words.walletsBroken}</Trouble>
-            <div className="mt-4">
-              <ReloadButton />
-            </div>
-          </>
         ) : (
           <>
             <h2 className="headline text-2xl">{words.connect}</h2>
-            <ul className="mt-3 border-b border-ink/35">
-              {wallets.map((one) => (
-                <li key={one.id} className="border-t border-ink/35">
-                  <button
-                    type="button"
-                    onClick={() => connect(one)}
-                    className="flex min-h-15 w-full items-center justify-between gap-4 py-2 text-left hover:bg-ink/6"
-                  >
-                    <span>
-                      <span className="block text-xl font-[700]">{one.name}</span>
-                      <span className="small-print">{copy.guest.budget.wallets[one.id]}</span>
-                    </span>
-                    <ArrowUpRight aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <Wallets recovery={recovery} onPick={connect} />
           </>
         )}
       </div>
