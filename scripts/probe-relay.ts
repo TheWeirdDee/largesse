@@ -17,6 +17,7 @@ import {
 } from "@largesse/core";
 import { Keypair } from "@stellar/stellar-sdk";
 import { WebSocket } from "ws";
+import { cheatWithPasskeys } from "./lib/cheat-passkeys.js";
 import { publicHex, RelayClient } from "./lib/relay.js";
 
 const [url, origin, record] = process.argv.slice(2);
@@ -202,15 +203,17 @@ expect(
   "same",
 );
 tab.socket.close();
-await relay.call(`/parties/${otherCode}`);
+await cheatWithPasskeys(relay, network, otherCode, expect);
 
+/** Enough to outrun the refill of 8 a second, on a slow connection too. */
+const TOGETHER = 60;
 /** Asks for something cheap, each time under another made-up address. Stops at the first no. */
 async function hideBehindHeaders() {
-  const MOST = 600;
+  const MOST = 1200;
   let asked = 0;
   while (asked < MOST) {
     const replies = await Promise.all(
-      Array.from({ length: 20 }, () => {
+      Array.from({ length: TOGETHER }, () => {
         const address = [...randomBytes(4)].join(".");
         return fetch(`${url}/network`, {
           headers: {
@@ -244,7 +247,7 @@ if (record === "--record") {
     relay: url,
     code,
     transactions: settlement?.hashes,
-    limitReachedAfter: `${asked} requests, 20 at a time`,
+    limitReachedAfter: `${asked} requests, ${TOGETHER} at a time`,
     results,
   };
   writeFileSync(

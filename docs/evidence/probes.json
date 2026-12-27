@@ -1,11 +1,11 @@
 {
-  "at": "2026-12-27T20:11:50.376Z",
+  "at": "2026-12-27T23:24:47.510Z",
   "relay": "https://relay-production-e4fe647a.up.railway.app",
-  "code": "PTN7PB",
+  "code": "8U5GMM",
   "transactions": [
-    "0e50207248d4320380e96f73a6f702511aef958cb63dedc518460a2216c0b132"
+    "41e4c7d563d4a431a4ca4e24d544b83245bf1006dde6f05733e50c0540ecf3c0"
   ],
-  "limitReachedAfter": "280 requests, 20 at a time",
+  "limitReachedAfter": "300 requests, 60 at a time",
   "results": [
     {
       "what": "Join with someone else's budget",
@@ -171,6 +171,66 @@
       "what": "Nothing is paid for that",
       "pass": true,
       "got": "same"
+    },
+    {
+      "what": "Have a stranger's account pay for a passkey's",
+      "pass": true,
+      "got": "input"
+    },
+    {
+      "what": "A new passkey's account holds its test dollars",
+      "pass": true,
+      "got": "2500000000"
+    },
+    {
+      "what": "Take more than the passkey approved",
+      "pass": true,
+      "got": "signature"
+    },
+    {
+      "what": "Approve with somebody else's passkey",
+      "pass": true,
+      "got": "signature"
+    },
+    {
+      "what": "Take an approval to a different party",
+      "pass": true,
+      "got": "signature"
+    },
+    {
+      "what": "Have us pay the fee at a demo party",
+      "pass": true,
+      "got": "budget"
+    },
+    {
+      "what": "Pay from a contract that isn't a passkey's account",
+      "pass": true,
+      "got": "receive"
+    },
+    {
+      "what": "Nothing has left the account so far",
+      "pass": true,
+      "got": "2500000000"
+    },
+    {
+      "what": "An honest budget of $10",
+      "pass": true,
+      "got": "2400000000"
+    },
+    {
+      "what": "The same approval again",
+      "pass": true,
+      "got": "same"
+    },
+    {
+      "what": "It takes nothing a second time",
+      "pass": true,
+      "got": "2400000000"
+    },
+    {
+      "what": "All of it comes back to the passkey's account",
+      "pass": true,
+      "got": "2500000000"
     },
     {
       "what": "Hide from the limits behind made-up addresses",
