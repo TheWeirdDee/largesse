@@ -16,16 +16,25 @@ export interface SprayerState {
   status: SprayStatus;
 }
 
+/** What this browser itself knows about its totals, whatever the server says later. */
+export interface Marks {
+  /** The highest total it ever signed. */
+  signed: bigint;
+  /** The highest total it signed and the server said it accepted. */
+  acknowledged: bigint;
+}
+
 export interface SprayerOptions {
   channel: string;
   deposit: bigint;
   accepted: bigint;
   unsent: Unsent[];
+  marks?: Marks;
   sign: (total: bigint) => string;
   /** Returns false when there is no connection. */
   send: (message: ClientMessage) => boolean;
   /** Called whenever there is something new to remember across a refresh. */
-  save: (accepted: bigint, unsent: Unsent[]) => void;
+  save: (accepted: bigint, unsent: Unsent[], marks: Marks) => void;
 }
 
 const RESEND_AFTER = 400;
@@ -43,21 +52,28 @@ export const undelivered = (unsent: Unsent[], accepted: bigint): bigint =>
  *
  * Every note signs the running total that includes the notes before it, so they must arrive in
  * order. When the server and this phone disagree, the server's accepted total wins and whatever is
- * still waiting is signed again on top of it.
+ * still waiting is signed again on top of it. A total this phone never signed is the exception:
+ * signing on top of that would be paying for notes nobody threw, so nothing more is signed.
  */
 export class Sprayer {
   #accepted: bigint;
+  #signed: bigint;
+  #acknowledged: bigint;
   #unsent: Unsent[];
   #status: SprayStatus = "idle";
   #state: SprayerState;
   #resend: ReturnType<typeof setTimeout> | null = null;
   /** How many of the unsent notes are on the way, counted from the oldest. */
   #sent = 0;
+  /** Whether the party was taking notes when the phone last heard. */
+  #open = true;
   readonly #watchers = new Set<() => void>();
 
   constructor(private readonly options: SprayerOptions) {
     this.#accepted = options.accepted;
     this.#unsent = options.unsent;
+    this.#acknowledged = options.marks?.acknowledged ?? options.accepted;
+    this.#signed = options.marks?.signed ?? this.#promised();
     if (this.#unsent.length > 0) this.#status = "waiting";
     this.#state = this.#snapshot();
   }
@@ -72,8 +88,8 @@ export class Sprayer {
   /** False when the budget doesn't cover the note. */
   flick(note: Denomination): boolean {
     const total = this.#promised() + dollars(BigInt(note));
-    if (total > this.options.deposit) return false;
-    const one = { note, total: String(total), signature: this.options.sign(total) };
+    if (this.#status === "disputed" || total > this.options.deposit) return false;
+    const one = { note, total: String(total), signature: this.#sign(total) };
     this.#unsent.push(one);
     this.#remember();
     // While a resend is due, this note goes out with the others, in order.
@@ -87,7 +103,10 @@ export class Sprayer {
    * party is open, what is still waiting goes on waiting.
    */
   resume(accepted: bigint, open = true) {
+    this.#open = open;
+    if (accepted > this.#signed) return this.#dispute();
     this.stop();
+    if (this.#status === "disputed") this.#status = "waiting";
     const waited = this.#unsent.length > 0;
     const dropped = this.#rebase(accepted);
     if (this.#unsent.length === 0) {
@@ -114,9 +133,14 @@ export class Sprayer {
   }
 
   hear(message: ServerMessage) {
+    if (message.t === "seated" && message.channel === this.options.channel) {
+      this.#recall(BigInt(message.total), message.signature);
+    }
+    if (this.#status === "disputed") return;
     if (message.t === "ack" && message.channel === this.options.channel) {
       const total = BigInt(message.total);
-      if (total > this.#accepted) this.#accepted = total;
+      if (total > this.#signed) return this.#dispute();
+      if (total > this.#accepted) this.#accept(total);
       const before = this.#unsent.length;
       this.#unsent = this.#unsent.filter((one) => BigInt(one.total) > total);
       this.#sent = Math.max(0, this.#sent - (before - this.#unsent.length));
@@ -151,8 +175,9 @@ export class Sprayer {
       this.hold();
       return;
     }
+    if (accepted > this.#signed) return this.#dispute();
     this.#unsent = [];
-    this.#accepted = accepted;
+    this.#accept(accepted);
     this.#remember();
     this.#show("refused");
   }
@@ -162,7 +187,7 @@ export class Sprayer {
    * true when the budget no longer covers all of them.
    */
   #rebase(accepted: bigint): boolean {
-    this.#accepted = accepted;
+    this.#accept(accepted);
     let dropped = false;
     let total = accepted;
     this.#unsent = this.#unsent
@@ -179,7 +204,7 @@ export class Sprayer {
           {
             note,
             total: String(next),
-            signature: same ? before.signature : this.options.sign(next),
+            signature: same ? before.signature : this.#sign(next),
           },
         ];
       });
@@ -196,12 +221,40 @@ export class Sprayer {
     return true;
   }
 
+  #sign(total: bigint): string {
+    if (total > this.#signed) this.#signed = total;
+    return this.options.sign(total);
+  }
+
+  #accept(total: bigint) {
+    this.#accepted = total;
+    if (total > this.#acknowledged) this.#acknowledged = total;
+  }
+
+  /**
+   * A phone that couldn't save its last notes doesn't know that it signed them. Its own signature
+   * proves it, and nobody else can make one. Signing here only compares: nothing is sent.
+   */
+  #recall(total: bigint, signature: string) {
+    if (total <= this.#signed || this.options.sign(total) !== signature) return;
+    this.#signed = total;
+    if (this.#status === "disputed") this.resume(total, this.#open);
+  }
+
+  #dispute() {
+    this.stop();
+    this.#show("disputed");
+  }
+
   #promised(): bigint {
     return BigInt(this.#unsent.at(-1)?.total ?? this.#accepted);
   }
 
   #remember() {
-    this.options.save(this.#accepted, this.#unsent);
+    this.options.save(this.#accepted, this.#unsent, {
+      signed: this.#signed,
+      acknowledged: this.#acknowledged,
+    });
   }
 
   #show(status: SprayStatus) {

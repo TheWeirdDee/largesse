@@ -127,6 +127,11 @@ export type ServerMessage =
   /** The note is on disk. `total` repeats the one that was sent. */
   | { t: "ack"; channel: string; total: string }
   | { t: "refused"; channel: string; total: string; reason: Refusal; accepted: string }
+  /**
+   * The answer to taking a seat: the guest's last accepted total, with their own signature on it.
+   * A phone that forgot its last notes knows by it that it did sign them.
+   */
+  | { t: "seated"; channel: string; total: string; signature: string }
   /** Sent every few seconds, so a phone notices a dead connection. */
   | { t: "beat" };
 

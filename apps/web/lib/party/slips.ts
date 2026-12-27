@@ -24,6 +24,8 @@ export interface Slip {
   guest: string | null;
   accepted: string;
   unsent: Unsent[];
+  /** What this browser knows for itself. Slips from before it was kept don't have it. */
+  marks?: { signed: string; acknowledged: string };
 }
 
 const PREFIX = "largesse.slip.";

@@ -536,6 +536,8 @@ export const copy = {
       unsaved: "This browser won't remember your budget. Keep this page open, or copy your slip.",
       unsavedDemo: "This browser won't remember you. Keep this page open.",
       broken: "Part of this page didn't load, so you can't spray yet.",
+      disputed:
+        "The party server says you sprayed more than this phone signed. We've stopped here, so you can't be charged for it.",
     },
     otherTab: "You're spraying from another tab",
     useThisTab: "Spray here instead",

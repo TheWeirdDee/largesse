@@ -92,10 +92,23 @@ export function useSprayer(
         deposit: BigInt(ready.deposit),
         accepted: BigInt(ready.accepted),
         unsent: ready.unsent,
+        ...(ready.marks
+          ? {
+              marks: {
+                signed: BigInt(ready.marks.signed),
+                acknowledged: BigInt(ready.marks.acknowledged),
+              },
+            }
+          : {}),
         sign,
         send: (message) => room.send(message),
-        save: (accepted, unsent) =>
-          slips.save({ ...ready, accepted: String(accepted), unsent: [...unsent] }),
+        save: (accepted, unsent, marks) =>
+          slips.save({
+            ...ready,
+            accepted: String(accepted),
+            unsent: [...unsent],
+            marks: { signed: String(marks.signed), acknowledged: String(marks.acknowledged) },
+          }),
       });
       let seated = false;
       const catchUp = () => {

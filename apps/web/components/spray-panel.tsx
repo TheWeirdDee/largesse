@@ -20,9 +20,11 @@ export type SprayStatus =
   /** Kept on the phone until the host carries on. */
   | "held"
   | "refused"
+  /** The server claims more than this phone ever signed. */
+  | "disputed"
   | "offline";
 /** Why nothing can be sprayed for now. */
-export type Blocked = "paused" | "steadying" | "usedUp";
+export type Blocked = "paused" | "steadying" | "usedUp" | "disputed";
 
 const lines = {
   idle: { text: copy.notes.hint, icon: null },
@@ -37,6 +39,7 @@ const lines = {
   paused: { text: copy.guest.spray.paused, icon: Pause },
   steadying: { text: copy.guest.spray.steadying, icon: LoaderCircle },
   usedUp: { text: copy.guest.spray.usedUp, icon: Check },
+  disputed: { text: copy.guest.spray.disputed, icon: TriangleAlert },
 } as const;
 
 const unsavedLines = { waiting: "waitingUnsaved", held: "heldUnsaved" } as const;

@@ -54,7 +54,8 @@ export function BudgetPanel({
   }
 
   let blocked: Blocked | null = null;
-  if (party.status === "paused") blocked = "paused";
+  if (status === "disputed") blocked = "disputed";
+  else if (party.status === "paused") blocked = "paused";
   else if (!flick) blocked = "steadying";
   else if (accepted >= deposit) blocked = "usedUp";
 

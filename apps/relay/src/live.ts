@@ -117,6 +117,11 @@ export class Live {
         if (guest === null) return forged();
         if (seats.has(guest)) return;
         seats.add(guest);
+        const known = this.store.guest(guest);
+        if (known) {
+          const { channel, accepted, signature } = known;
+          send({ t: "seated", channel, total: String(accepted), signature });
+        }
         this.hub.tellWhoIsHere(code);
       } else if (this.#spray(code, message, send) === "signature") {
         forged();

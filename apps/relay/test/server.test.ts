@@ -491,6 +491,34 @@ describe("the live connection", () => {
     expect(hall.messages.some(({ t }) => t === "here")).toBe(false);
   });
 
+  it("shows a phone its own signature on the last total, and shows it to nobody else", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const phone = await joined(server, code);
+    const [page, stranger] = [await tab(server.base, code), await tab(server.base, code)];
+    const signature = phone.sign(dollars(5n));
+    page.say({
+      t: "spray",
+      channel: phone.channel,
+      note: 5,
+      total: String(dollars(5n)),
+      signature,
+    });
+    await page.hear("ack");
+    page.say({ t: "seat", channel: phone.channel, signature: phone.sign(0n) });
+    expect(await page.hear("seated")).toEqual({
+      t: "seated",
+      channel: phone.channel,
+      total: String(dollars(5n)),
+      signature,
+    });
+    const pretender = Object.assign(new Phone(), { channel: phone.channel });
+    stranger.say({ t: "seat", channel: phone.channel, signature: pretender.sign(0n) });
+    stranger.say({ t: "host", token: TOKEN_A });
+    await stranger.hear("here");
+    expect(stranger.messages.some(({ t }) => t === "seated")).toBe(false);
+  });
+
   it("stops even while a phone that lost its connection never says goodbye", async () => {
     const server = await relay();
     const { code } = (await server.post("/demo", { token: TOKEN_A })).body;

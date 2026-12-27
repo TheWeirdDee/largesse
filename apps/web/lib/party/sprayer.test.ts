@@ -2,7 +2,7 @@ import { dollars } from "@largesse/core/money";
 import type { ClientMessage, ServerMessage } from "@largesse/core/wire";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Denomination } from "@/lib/notes";
-import { Sprayer, type Unsent, undelivered } from "./sprayer";
+import { type Marks, Sprayer, type Unsent, undelivered } from "./sprayer";
 
 const usd = (amount: number) => String(dollars(BigInt(amount)));
 
@@ -10,7 +10,7 @@ const usd = (amount: number) => String(dollars(BigInt(amount)));
 function setup(deposit = 100) {
   const line = { up: true, deaf: false, paused: false, refuse: null as string | null };
   const server = { accepted: 0n, heard: [] as string[] };
-  let saved: { accepted: bigint; unsent: Unsent[] } = { accepted: 0n, unsent: [] };
+  let saved: { accepted: bigint; unsent: Unsent[]; marks?: Marks } = { accepted: 0n, unsent: [] };
   const replies: ServerMessage[] = [];
 
   const receive = ({ channel, note, total }: Extract<ClientMessage, { t: "spray" }>) => {
@@ -33,20 +33,25 @@ function setup(deposit = 100) {
     return line.deaf ? 0 : replies.push({ t: "ack", channel, total });
   };
 
-  const make = (accepted = 0n, unsent: Unsent[] = []) =>
+  const signed: bigint[] = [];
+  const make = (accepted = 0n, unsent: Unsent[] = [], marks?: Marks) =>
     new Sprayer({
+      ...(marks ? { marks } : {}),
       channel: "C",
       deposit: dollars(BigInt(deposit)),
       accepted,
       unsent,
-      sign: (total) => `signed ${total}`,
+      sign: (total) => {
+        signed.push(total);
+        return `signed ${total}`;
+      },
       send: (message) => {
         if (!line.up) return false;
         if (message.t === "spray") receive(message);
         return true;
       },
-      save: (at, notes) => {
-        saved = { accepted: at, unsent: structuredClone(notes) };
+      save: (at, notes, marks) => {
+        saved = { accepted: at, unsent: structuredClone(notes), marks };
       },
     });
   const phone = make();
@@ -57,7 +62,7 @@ function setup(deposit = 100) {
     }
   };
   const flick = (...notes: Denomination[]) => notes.map((note) => phone.flick(note));
-  return { line, server, phone, deliver, flick, make, saved: () => saved };
+  return { line, server, phone, deliver, flick, make, signed, saved: () => saved };
 }
 
 beforeEach(() => void vi.useFakeTimers());
@@ -238,5 +243,71 @@ describe("when the host pauses or ends the party", () => {
     deliver();
     expect(phone.getState().accepted).toBe(0n);
     expect(undelivered(saved().unsent, 0n)).toBe(dollars(20n));
+  });
+});
+
+describe("a server that claims more than was signed", () => {
+  const claims = {
+    "when the phone connects": (phone: Sprayer) => phone.resume(dollars(60n)),
+    "in the reply to a note": (phone: Sprayer) =>
+      phone.hear({ t: "ack", channel: "C", total: usd(60) }),
+    "in a refusal": (phone: Sprayer) => {
+      phone.hear({ t: "refused", channel: "C", total: usd(5), reason: "base", accepted: usd(60) });
+      vi.runAllTimers();
+    },
+    "in a final refusal": (phone: Sprayer) =>
+      phone.hear({
+        t: "refused",
+        channel: "C",
+        total: usd(5),
+        reason: "budget",
+        accepted: usd(60),
+      }),
+  };
+
+  it.each(Object.entries(claims))("gets nothing signed on top of it %s", (_, claim) => {
+    const { phone, flick, signed } = setup();
+    flick(5);
+    claim(phone);
+    expect(phone.getState().status).toBe("disputed");
+    expect(flick(1)).toEqual([false]);
+    expect(signed).toEqual([dollars(5n)]);
+  });
+
+  it("still can't after a refresh, and the phone goes on once the server is right again", () => {
+    const { phone, flick, deliver, make, saved, signed } = setup();
+    flick(5, 20);
+    deliver();
+    const { accepted, unsent, marks } = saved();
+    const again = make(accepted, unsent, marks);
+    again.resume(dollars(26n));
+    expect(again.flick(1)).toBe(false);
+    again.resume(dollars(25n));
+    expect(again.flick(1)).toBe(true);
+    expect(Math.max(...signed.map(Number))).toBe(Number(dollars(26n)));
+    expect(phone.getState().accepted).toBe(dollars(25n));
+  });
+
+  it("has to show the phone's own signature for notes the phone forgot", () => {
+    const { phone, flick } = setup();
+    flick(5);
+    phone.resume(dollars(25n));
+    phone.hear({ t: "seated", channel: "C", total: usd(25), signature: "made up" });
+    expect(flick(1)).toEqual([false]);
+    phone.hear({ t: "seated", channel: "C", total: usd(25), signature: `signed ${usd(25)}` });
+    expect(phone.getState().accepted).toBe(dollars(25n));
+    expect(flick(1)).toEqual([true]);
+  });
+
+  it("can't make the phone forget what it acknowledged by claiming less", () => {
+    const { phone, flick, deliver, saved } = setup();
+    flick(20);
+    deliver();
+    phone.resume(dollars(5n));
+    flick(1);
+    expect(saved()).toMatchObject({
+      accepted: dollars(5n),
+      marks: { signed: dollars(20n), acknowledged: dollars(20n) },
+    });
   });
 });
