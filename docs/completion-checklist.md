@@ -7,8 +7,8 @@ next begins. A task is ticked only when the evidence next to it can be checked b
 |---|---|
 | 1. Financial correctness | Approved on 27 December 2026, with what is listed under "What stays true after this gate" |
 | 2. Security and reliability | Approved on 27 December 2026, after the reconciliation and with what is listed under "What stays true after this gate" |
-| 3. Independent verification and recovery | Ready for review. One task is open: the 12 hour recovery, which is still running. Archived contracts are simulated only |
-| 4. Stellar smart accounts and sponsored transactions | Not started |
+| 3. Independent verification and recovery | Conditionally approved on 27 December 2026, pending the result of the 12 hour recovery, which is still running. Archived contracts are simulated only |
+| 4. Stellar smart accounts and sponsored transactions | In review. Built and tried on testnet. Not tried on a real phone |
 | 5. Frontend refinement and mobile UX | Not started |
 | 6. Real-world user validation | Not started |
 | 7. Final submission readiness | Not started |
@@ -350,7 +350,7 @@ and not a phone. [`device-checklist.md`](device-checklist.md) is still empty.
 
 - The script proves an underpayment afterwards. It can't prevent or undo one.
 - It sees only the evidence it gets. A newer total that nobody handed over can't show up.
-- A guest can't export their own signed total from the app. The host can export everybody's.
+- Only the host could export signed totals. Guests can save their own since gate 4.
 - Stellar's public server forgets openings and transfers after about seven days. Keep the totals file.
 - Four situations have no way out. They are in [`recovery.md`](recovery.md#with-no-way-out).
 
@@ -360,9 +360,53 @@ and not a phone. [`device-checklist.md`](device-checklist.md) is still empty.
 and what the sponsor can and can't do is written down. If the scope turns out to be too large, the
 reasons are recorded here instead.
 
-Nothing in the code yet.
+**Scope:** a passkey as another choice next to the wallets, for guests and celebrants, with the fees paid
+by the party server on testnet. No contract changed, and no wallet was taken away.
 
-- [ ] Decide the scope
+| | Task | Commit | Evidence |
+|---|---|---|---|
+| x | Try it on testnet before building it: fund, settle, refund, recover alone, 12 in one settlement, and ten things that must fail | `783869b` | [`experiment.json`](evidence/passkey/experiment.json), [`batch.json`](evidence/passkey/batch.json) |
+| x | Decide about the Smart Account Kit | `783869b` | [Its account code, not its package](passkeys.md#how-it-works) |
+| x | The server opens accounts and pays fees, and can't change what was approved | `add40c6` | [`passkeys.test.ts`](../apps/relay/test/passkeys.test.ts). Limits in [`security.md`](security.md#endpoints) |
+| x | A guest with nothing funds a budget and sprays | `fae700c` | 2 taps and 2 confirms, [counted by a test](../apps/web/e2e/passkeys.simulated.ts). Testnet: [a whole party](passkeys.md#a-whole-party) |
+| x | A celebrant with nothing gets paid | `fae700c` | The same party |
+| x | Taking a budget back, and moving money out, without the party server | `fae700c` | The same page, last three rows |
+| x | Interrupted, declined and doubled requests | `fae700c` | [Every case and its test](passkeys.md#interruptions) |
+| x | External wallets stay, and a wrong network is caught before anything is signed | `f4ffb34` | [`wallet-onboarding.md`](wallet-onboarding.md#on-the-wrong-network) |
+| x | Guests save their own signed total, without any key in it | `1490cc8` | [`proof.test.ts`](../apps/web/lib/party/proof.test.ts) |
+| x | `verify-party` takes a guest's file, and finds a register that disagrees with it | `1490cc8` | [`verification.md`](verification.md#a-guests-own-file) |
+| x | What a sponsor costs, and who would pay with real money | | [`passkeys.md`](passkeys.md#who-pays) |
+| **people** | Passkeys on a real iPhone and a real Android phone | | [`device-checklist.md`](device-checklist.md#with-a-passkey-and-no-wallet-at-all). None done |
+
+### Found and fixed in this gate
+
+| Problem | Commit |
+|---|---|
+| If the server claimed a higher total than the phone had signed, the phone signed its next note on top of it. A dishonest server could have had a guest pay for notes nobody sprayed. Now the server has to show the guest's own signature, or the phone stops | `7e331bd` |
+| The hall said "Sound on" and played nothing but a faint rustle. The owner found it on a real phone and laptop. A wedding band plays now, and the button only says so while it does | `8b4094d` |
+| Freighter's network was only checked when it connected. A wallet changed to another network afterwards was asked to sign | `f4ffb34` |
+| A single guest's file made `verify-party` call every other guest's row wrong | `1490cc8` |
+
+### Checks
+
+On 27 December 2026.
+
+| Check | Where | Result |
+|---|---|---|
+| Lint, types, build, known problems in packages | One computer | Pass |
+| Contracts 49, server 210, shared code 107, web app 160 | One computer, pretend ledger | 526 pass. 460 after gate 3 |
+| Browser tests with things going wrong | One computer, pretend ledger | 54 pass. 41 after gate 3. In the last full run one of them failed: it damaged a random address in a way that changed nothing for one address in 32. The test was corrected and passed with the rest of its file |
+| Two passkey tests: a whole party, and recovery on another device | Testnet, through a party server on one computer | 2 pass |
+| The deployed site and server | | Not deployed yet |
+| Real phones | | No passkey yet. The owner's own party before this gate is in [`device-checklist.md`](device-checklist.md#what-people-have-found-so-far) |
+
+### What stays true after this gate
+
+- Passkeys are an experiment. They have never been used on a real phone.
+- A passkey works on this website's address only, and losing it loses the account. [All limits](passkeys.md#what-it-cant-do).
+- Sponsoring works because test lumens are free. Nothing here is a plan that pays for itself.
+- The account contract isn't ours, and this version hasn't been audited.
+- The server can still underpay the celebrant. Passkeys change nothing about that.
 
 ## Gate 5. Frontend refinement and mobile UX
 

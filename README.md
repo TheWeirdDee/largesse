@@ -20,11 +20,12 @@ moves.
 
 ## Who it's for
 
-- **The guest abroad**, who holds dollars on Stellar and can't make it home on Saturday. They approve
-  one transaction, then nothing gets in the way of the fun: no fee, no wait and no pop-up per note.
+- **The guest abroad**, who can't make it home on Saturday. They bring a Stellar wallet or make a passkey
+  with a face or a finger, and approve one transaction. Then nothing gets in the way of the fun: no fee,
+  no wait and no pop-up per note.
 - **The host and the MC**, who need a hall screen that runs in any browser, one code to share, and a
   register afterwards of who sprayed what.
-- **The celebrant**, who needs a Stellar account that can hold the dollar, and nothing else.
+- **The celebrant**, who needs a Stellar account that can hold the dollar, or a passkey, and nothing else.
 
 ## Why payment channels
 
@@ -54,8 +55,9 @@ clear end.
 | Working product | [/demo](https://web-production-d32b1011.up.railway.app/demo) from start to settlement. `pnpm demo` does it without a browser and prints every transaction. Whole parties on separate screens are tested in [`apps/web/e2e`](apps/web/e2e) |
 | Innovation | Payment channels for a crowd: many guests, one celebrant, settled in batches by [a contract that can only pay the celebrant](contracts/party/src/lib.rs). Guest signatures constrain the amount that can be collected. The settlement relay is trusted to submit the latest accepted commitment |
 | Market fit | The [front page](https://web-production-d32b1011.up.railway.app), the [invitation](apps/web/components/guest/invitation.tsx) and the [hall](apps/web/components/hall/hall-screen.tsx): a custom that already exists, for the people who miss it |
+| No wallet needed | An invitation, two taps and two passkey confirms, and a guest is spraying. No extension, recovery phrase, network setting or lumens. [What was tried on testnet, and the limits](docs/passkeys.md). It's an experiment, and no real phone has tried it |
 | Reliability | [17 defects found and fixed](docs/completion-checklist.md#found-and-fixed), 12 of them with a test that failed before the fix. [18 example signatures](packages/core/test/signatures.txt), one honest and 17 forged, get the same answer from our code and from the network's own check |
-| Checkable without us | `pnpm verify-party` compares the totals guests signed with the ledger, and names a budget settled with an old total, a changed signature or a guest left out. [How, and what no check can see](docs/verification.md) |
+| Checkable without us | `pnpm verify-party` compares the totals guests signed with the ledger. A guest can save their own total and check it alone. It compares the register too, and names a budget settled with an old total, a changed signature or a guest left out. [How, and what no check can see](docs/verification.md) |
 | Code quality | [`packages/core`](packages/core) checks its bytes against the contract, the [settler](apps/relay/src/settler.ts) survives being stopped at any line, and [CI](.github/workflows/ci.yml) runs on every push |
 
 ## On the network
@@ -117,11 +119,11 @@ pretend ledger.
 
 ```
  guest's phone                 party server                    Stellar testnet
- wallet: opens the budget ───────────────────────────────────▶ channel contract, one per guest
+ wallet or passkey: opens budget ────────────────────────────▶ channel contract, one per guest
  browser key: signs totals ──▶ checks, stores, acknowledges
  hall screen, host console ◀── every note, live
                                last totals, 12 at a time ────▶ party contract ──▶ celebrant
- wallet: takes the rest back ────────────────────────────────▶ channel contract ──▶ guest
+ the same: takes the rest back ──────────────────────────────▶ channel contract ──▶ guest
 ```
 
 - **Web app** (Next.js). The commitment key is made in the browser and stays there.
@@ -171,6 +173,8 @@ What each caller may do, how often, and what is left to abuse is in [docs/securi
 - The key that signs notes lives in the browser's storage. Losing it stops the spraying, not the refund.
 - Money already paid to the celebrant can't be taken back by a guest.
 - Guests in the demo are accounts of ours, not people.
+- Passkey accounts are experimental. A passkey only works on this website, losing it loses the account, and
+  on testnet we pay the fees. [All of its limits](docs/passkeys.md#what-it-cant-do).
 - Wallets: Freighter, Albedo and xBull. Funding from a phone wallet hasn't been tested on a real phone.
 - One party server, on one machine, with [no automatic backup](docs/security.md#backups). If it goes
   down mid-party, phones keep their notes and send them when it is back.
@@ -226,7 +230,7 @@ pnpm --filter @largesse/web dev   # http://localhost:3000
 | [`contracts/party`](contracts/party) | The contract that pays the celebrant |
 | [`contracts/channel`](contracts/channel) | The one-way channel, vendored without edits |
 | [`scripts`](scripts) | Headless parties, attempts to cheat, and the evidence they record |
-| [`docs`](docs) | Recorded evidence, [limits](docs/security.md), [recovery](docs/recovery.md), [checking a party](docs/verification.md) and the [first feasibility report](docs/gate0-report.md) |
+| [`docs`](docs) | Recorded evidence, [limits](docs/security.md), [recovery](docs/recovery.md), [checking a party](docs/verification.md), [passkeys](docs/passkeys.md) and the [first feasibility report](docs/gate0-report.md) |
 
 [AGENTS.md](AGENTS.md) has the conventions for changing the code.
 
@@ -241,5 +245,9 @@ Largesse is under the [MIT licence](LICENSE), except for three things that came 
 - The music on the hall screen joins two recordings from Nigeria, also from Wikimedia Commons and
   under CC BY-SA 4.0: a live band at a traditional marriage in Imo State, and a talking drum.
   [Both are credited](docs/photo-credits.md#music).
+
+Passkey accounts run contract code of Stellar's
+[Smart Account Kit](https://github.com/stellar/smart-account-kit) that was already on testnet. None of it is
+copied here.
 
 The banknotes, the textures and the rustle of a note were made for this project.

@@ -9,7 +9,17 @@ pnpm install
 cat docs/evidence/totals/leaves-4.json | pnpm verify-party --code BE3DRN
 ```
 
-The host downloads the file of signed totals from the host page, during the party or after it.
+The host downloads the file of signed totals from the host page, during the party or after it. Each guest can
+save their own from the party page: "Download your signed total", under Budget details and after the party. It
+holds the last total the server acknowledged with the guest's signature, the budget, the wallet that funded it,
+the opening transaction and a link to take the budget back. It holds no key and no name.
+
+```sh
+cat my-total.json | pnpm verify-party --code <code>
+```
+
+That checks the guest's own row and the register against it. What the other guests signed is then unknown, and
+the answer says so instead of calling them wrong.
 
 | Option | What it does |
 |---|---|
@@ -55,8 +65,8 @@ example because Stellar didn't answer. That says nothing about the party.
 The answer is only as good as the evidence it gets.
 
 - **A newer total that nobody handed over.** If a guest signed $37 and you only have their $25, a
-  settlement at $25 looks right. Only the guest's browser, the party server and the host's file ever had
-  the $37. The register helps only if it is honest about it.
+  settlement at $25 looks right. The guest's file, the host's file and the party server have the $37. The
+  register helps only if it is honest about it.
 - **A guest no list names.** If a budget is left out of the files, the register and the roster, and Stellar
   no longer remembers its opening, only money that reached the party shows that somebody is missing.
   A guest whose notes were never collected leaves no such trace.
@@ -87,6 +97,22 @@ All on Stellar testnet, on 27 December 2026. The full output is in
 | A throwaway party we closed on purpose with an old total | The signed totals | **Wrong:** "$37 was signed and $25 collected. $12 is out of reach" |
 | [7B82G9](https://web-production-d32b1011.up.railway.app/r/7B82G9), the reviewer's own demo party on a desktop | The register only | $400 in, $146 received, $254 back, and nothing wrong. **Not everything proven**, because nobody kept its signed totals |
 
+### A guest's own file
+
+Party SJ82HF, with a guest who paid with a [passkey](passkeys.md#a-whole-party) and one with a wallet. The
+passkey guest signed $37 and the other $5.
+
+| Evidence | Result |
+|---|---|
+| The guest's file and the register | Nothing wrong. The guest's own row is proven, the other is **unknown**: "No total for this guest was handed over" |
+| The host's file as well | **Verified** |
+| The guest's file, and a register changed to say $25 | **Wrong:** "The register says the guest sprayed $25. It is $37." |
+| The guest's file with the amount changed | **Wrong:** "A total of $45 isn't signed by this guest." |
+
+SJ82HF ran through a party server on our own computer, so its register isn't online. Its contracts and
+transactions are on testnet, and both files are in [`docs/evidence/totals`](evidence/totals): leave out `--code` to
+check them.
+
 The transactions, on two explorers run by different people:
 
 | Transaction | StellarExpert | Horizon |
@@ -98,5 +124,5 @@ The transactions, on two explorers run by different people:
 
 Horizon answers in JSON. Look for `asset_balance_changes`: it lists who paid whom, and how much.
 
-The rules are in [`audit.ts`](../packages/core/src/audit.ts), with 35 tests on made-up parties in
+The rules are in [`audit.ts`](../packages/core/src/audit.ts), with 39 tests on made-up parties in
 [`audit.test.ts`](../packages/core/test/audit.test.ts).

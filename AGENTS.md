@@ -21,6 +21,7 @@ code, person or agent.
 | `docs/evidence*` | Recorded evidence. Scripts write it, nobody types numbers into it |
 | `docs/security.md` | Who may do what, every limit, and what is still trusted. Change it with the limits |
 | `docs/recovery.md` | Every place money can be left behind, and the way out. A new state needs a row |
+| `docs/passkeys.md` | How passkey accounts work, what was tried, who pays and what they can't do |
 | `docs/verification.md` | How anyone checks a party without us, and what no check can see |
 | `docs/device-checklist.md` | What only a person with real phones can test, and what they found |
 | `docs/completion-checklist.md` | The gates this project is finished in, with the evidence for each task |
@@ -81,6 +82,8 @@ server.
   succeeded. Both contracts let a transfer bounce without failing.
 - A reading older than the one already stored is dropped. A balance that can't be seen is unknown,
   not zero.
+- The browser builds what a passkey approves. It never signs an approval a server sends.
+- Never sign on top of a total this browser didn't sign.
 - Never log or display a signing key or a host token. The server keeps only the token's hash.
 - `/recover` must work without the party server.
 

@@ -16,6 +16,16 @@ Site: https://web-production-d32b1011.up.railway.app
 
 Write **pass**, **fail** or **not done** in each box, and what you saw when it wasn't a pass.
 
+## What people have found so far
+
+Only what somebody did on a device in their hands. Nothing here comes from our own tests.
+
+| When | Who, on what | What happened |
+|---|---|---|
+| 27 December 2026 | The owner, on a phone and a laptop. Models, browsers and wallet not written down | A whole party of their own: $20 in, $17 to the celebrant, $3 back, [settled](https://stellar.expert/explorer/testnet/tx/87b348928b5f76c8e066fa30cbc9923ae425257435af54b5a9b4c4b501b84891). **Failed:** the hall said "Sound on" and nothing was heard. There was no music then, only a quiet rustle for each note. There is a band now, and nobody has listened to it on a phone yet |
+
+The steps below weren't followed one by one, so their boxes stay empty.
+
 ## 1. The demo, on mobile data
 
 | Do | It should | iPhone | Android |
@@ -39,6 +49,21 @@ Host on a laptop or on the second phone. Open the hall on a third screen if you 
 | Flick a few notes | Show them in the hall with your name, at once | | |
 | Decline in the wallet once, with another budget | Say that nothing left your account | | |
 
+### With a passkey, and no wallet at all
+
+This has only ever run with a software passkey in a desktop browser. Use a phone with a screen lock.
+
+| Do | It should | iPhone | Android |
+|---|---|---|---|
+| Join a party, "New passkey", and cancel the prompt | Say that nothing happened | | |
+| "New passkey" again, and approve | Show "$250 available" within about 20 seconds. Count the prompts | | |
+| "Fund $50" and approve | Show the note to flick | | |
+| Flick a few notes, close the tab, open the invitation again | Know you and your total | | |
+| Budget details, "Download your signed total" | Save a file on the phone | | |
+| `/receive` on the other phone, "New passkey". Use the address it shows as the celebrant of a new party | Say the account can receive dollars, on both screens | | |
+| End that party. On the celebrant's phone open `/recover`, "A passkey you made here before", and move the money to a wallet | Say it was moved. The wallet agrees | | |
+| Open `/recover` on a second device with the same Apple or Google account | Offer the same passkey, and show the same account | | |
+
 ### Setting up a wallet
 
 Nobody has done these on a real phone since they were corrected on 27 December 2026. Use a new xBull
@@ -58,6 +83,8 @@ wallet, and write down its address.
 | "Pause spraying", then flick | Hold the note back and say so | | |
 | "Resume spraying" | Let the guest go on | | |
 | "Hide name" | Show "A guest" in the hall | | |
+| Hall screen on the phone, tap "Sound off", with the silent switch on and off | Play a wedding band until you tap again. Say "Sound on" only while it plays | | |
+| The same on the laptop that is plugged into the speakers | The same, and a note can be heard over it | | |
 | "Download signed totals" | Save a file on the phone | | |
 
 ## 4. Coming and going

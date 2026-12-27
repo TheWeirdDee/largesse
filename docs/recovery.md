@@ -6,7 +6,7 @@ environment. None of this was tried on a real phone.
 
 Two facts decide all of it:
 
-- Only the wallet that funded a budget can take it back, after 8,640 ledgers, about 12 hours.
+- Only the wallet or passkey that funded a budget can take it back, after 8,640 ledgers, about 12 hours.
 - A party contract can only pay its celebrant, and anybody may tell it to.
 
 ## With a way out
@@ -27,11 +27,15 @@ Two facts decide all of it:
 | 12 | Somebody sent dollars straight to a budget | They count as that guest's and come back with the rest | As in 1 or 3 | Pretend: "accounts for money the guest added to the budget later" |
 | 13 | Somebody sent dollars straight to the party contract | They go to the celebrant with the next payout | No | Pretend: "money sent straight to the party goes to the celebrant" |
 | 14 | Stellar archived the budget or the party after seven days | The same steps. The transaction restores the contract first | No | **Simulated only.** [See below](#archived-contracts) |
+| 15 | A budget was funded with a passkey, and Largesse is gone | The guest, on `/recover`, on any device that has the passkey. A throwaway account made in the browser pays the fee. On testnet Friendbot fills it | No. But the page has to be at the same web address, see below | Testnet, with a wait of a minute: [`passkeys.e2e.ts`](../apps/web/e2e/passkeys.e2e.ts). [Opened](https://stellar.expert/explorer/testnet/tx/6b8e7bf1a428454d5135b38ce1bb6f4c15f91aa1ef15592efd4443b84bae4eb4), [taken back](https://stellar.expert/explorer/testnet/tx/e1f9532b5bff8dd26406d8993e03bac91c7a6fdd5f588b362950f3cd875478ef) |
+| 16 | The money is in a passkey's account and its owner wants it elsewhere | Its owner, on `/recover`: "Move" to any wallet that can hold the dollar | No | Testnet: [$42 moved](https://stellar.expert/explorer/testnet/tx/fdd533976893ef64d87eeff5841a69d0f738aff8467d9ead53b1dd7307f1c939) |
+| 17 | The server didn't answer, or said no, after a passkey approved a budget | The guest opens the page again. It asks Stellar whether the budget is there. After about three minutes the approval is worth nothing | No. `/recover` finds the budget too | Pretend: "a budget whose opening was cut off is never paid for twice" |
 
 ## With no way out
 
 | What happened | Where the money stays |
 |---|---|
+| A guest or a celebrant lost their passkey, or the website's address is gone for good | In the passkey's account. A passkey works for one web address only. While the address exists anybody can host this page there again, and while both exist the money can be moved to a wallet |
 | A guest lost the wallet that funded the budget, and the server is gone | In the budget. No other key can move it. While the server is there, ending the party sends it back to that same wallet, which doesn't help either |
 | The celebrant's account can never hold the dollar again | In the party contract. The celebrant's address can't be changed, by us or anybody |
 | Largesse is gone and nobody kept the last signed total | Nothing is stuck, but the gift is lost: the guest gets back what the celebrant should have had |

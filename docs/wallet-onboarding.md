@@ -1,7 +1,8 @@
 # Wallet onboarding
 
 How a wallet gets ready to pay or to be paid, what was wrong with it until 27 December 2026, and what
-was tested on testnet after the correction (deployed from `a0e3d86`).
+was tested on testnet after the correction (deployed from `a0e3d86`). A guest or a celebrant without a wallet
+can also use a [passkey](passkeys.md). This page is about external wallets.
 
 ## What was wrong
 
@@ -39,6 +40,14 @@ Every attempt starts from what the ledger says, so trying again carries on and d
 account counts as ready when a reading of the ledger shows it, not because a transaction succeeded.
 Celebrants never get dollars from us. The setup link holds an address and nothing secret. See
 [security.md](security.md).
+
+### On the wrong network
+
+Freighter follows the network its owner picked, so the page asks it: once when it connects, and again right
+before every signature. If it is on another network, nothing is asked of it, and the page says how to pick
+Test Net. Going on afterwards keeps what was already set up. Albedo and xBull are told "testnet" with every
+request and have no setting that could be wrong. Tried with a stand-in for Freighter in
+[`onboarding.simulated.ts`](../apps/web/e2e/onboarding.simulated.ts), not with the real extension.
 
 ## Tested on the deployed version
 

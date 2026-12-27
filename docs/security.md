@@ -64,7 +64,7 @@ Stellar archives a contract when its paid time runs out. Read from testnet on 27
 | Anyone with the party code | Nothing more. Codes are meant to be shared | Look at the party, bring a budget, watch the hall |
 | A guest | A signature by the key their budget names on the ledger | Spray from that budget, and show as connected |
 | The host | A 256-bit key made in the host's browser. The server keeps only its SHA-256 hash | Pause, carry on, end, try again, hide a name, download the signed totals of that one party |
-| The funder of a budget | Their own Stellar wallet, on the ledger, without our server | Take the budget back after about 12 hours |
+| The funder of a budget | Their own Stellar wallet or passkey, on the ledger, without our server | Take the budget back after about 12 hours |
 
 There are no accounts, no passwords, no cookies and no administrator. Nothing on the server can be
 reached only by us. The celebrant's address is an argument of the party contract's constructor, and
@@ -82,6 +82,9 @@ Every request also counts against the visitor's general pace: 240 reads at once 
 | `GET /accounts/:address` | | Reads one account | Valid address | 90 at once then 2 a second. 60 in progress | `server.test.ts`, "limits" |
 | `POST /accounts/:address/dollars` | | **Pays.** Opens a test account or gives it test dollars | Valid address, 4 per wallet, day's total | 160 at once then 120 a day. 600 a day for everybody. 12 in progress | "set up a wallet once, however often it asks" |
 | `POST /accounts/:address/open` | | **Pays.** Opens a test account, or gives one that can't pay its fees 5 test lumens. Never dollars | The same, and shared with the line above. Nothing for the dollar's issuer | The same, shared | "open an account once, top up one that ran dry", "stop helping one wallet after a few times" |
+| `GET /passkeys/sponsor` | | | | None | |
+| `POST /passkeys` | | **Pays.** Opens the account a passkey will own, with $250 of test dollars when asked | Every field. The address follows from ours and the browser's random number, so nobody else's can be asked for. 4 per account, day's total | Shared with `/accounts/…/dollars` | `passkeys.test.ts`, "a passkey's account" |
+| `POST /parties/:code/budgets` | The passkey's approval, checked by the network | **Pays the fee**, never the deposit | Amount, party open and not a demo, account of a known kind with enough dollars. 12 a day per account, at most 0.1 XLM each | 240 at once then 200 a day. 1,000 a day for everybody. 48 in progress | `passkeys.test.ts`, "a budget opened with a passkey" |
 | `POST /parties` | | **Pays.** Creates a contract | Every field. Names 30 or 40 characters, real address | 60 at once then 40 a day. 300 a day for everybody. 12 in progress | "bad requests", `parties.test.ts`, "creating a party" |
 | `POST /demo` | | **Pays.** Uses a contract made ahead, and makes another | Host key | 150 at once then 100 a day. 500 a day for everybody. 12 in progress | "give one party to a visitor who asks for the same one twice" |
 | `POST /parties/:code/demo-budget` | | **Pays.** Locks $200 of test dollars | Guest's key, demo party, still open | 12 per party. 400 at once then 300 a day. 2,000 a day for everybody. 48 in progress | "demo budgets", "won't put our money into anyone else's party" |
@@ -117,6 +120,25 @@ A note is checked against the guest's budget, its signature, the last accepted t
 Then it is written to disk. Only then is it acknowledged and shown in the hall. Signatures are checked
 as strictly as the network checks them, against the same examples the contract's test uses
 ([`signatures.txt`](../packages/core/test/signatures.txt)).
+
+A guest whose browser lost count is told the last total the server accepted, together with the guest's own
+signature for it. The phone goes on from there only if that signature is really its own. If the server claims
+more than the phone ever signed, the phone stops and says so. Otherwise the next note would sign for money
+the guest never sprayed (`sprayer.test.ts`, `passkeys.simulated.ts`, "a server that claims more").
+
+## Passkeys
+
+The whole story is in [passkeys.md](passkeys.md). What matters here:
+
+| Who | Can | Can't |
+|---|---|---|
+| The server that pays the fee | Refuse, wait, or send the approval up to about three minutes after saying it didn't | Change the amount, the party, the spraying key or the wait, take money from the account, or use an approval twice. Ten such attempts were refused on testnet: [`experiment.json`](evidence/passkey/experiment.json) |
+| Somebody with the unlocked phone | Approve like its owner | |
+| Whoever controls the website's address | Ask for passkey approvals under its name | Get the passkey itself |
+
+The last line is new. With an external wallet, a dishonest copy of this website still has to get past what the
+wallet shows. A passkey prompt shows only the website's name. It is one more reason to keep small amounts
+there, and to move money on to a wallet.
 
 ## Who a request counts against
 
@@ -157,6 +179,7 @@ What a day costs when every daily limit is used up, with each transaction at its
 | Deployer | 800 contracts, 4 XLM | A year |
 | Settler, from demos | 500 settlements, 18 XLM | Six weeks |
 | Settler, if strangers also fill all 300 parties with 240 budgets paid from their own accounts | 6,500 settlements, 230 XLM | **Three days** |
+| Demo accounts, fees for passkeys | 600 accounts and 1,000 budgets. At most 160 XLM, shared by 16 | A week |
 | Faucet, lumens | 600 accounts opened or topped up, 3,000 XLM | **Three and a half days** |
 | Faucet, test dollars | $150,000 | Four weeks |
 | Each demo account | 125 budgets, 4 XLM and $25,000. The dollars come back when a demo ends | Three weeks |
@@ -177,6 +200,8 @@ account runs low.
   part after the # isn't sent to a server. Whoever opens it can only prepare a wallet of their own, and
   can't change who a party pays. When a wallet with another address is connected, the page says so and
   changes nothing by itself.
+- **A guest's own proof is not a secret.** The file "Download your signed total" makes holds no key. Whoever
+  has it can only have the celebrant paid what the guest signed. It does show the guest's address.
 - **A guest who loses their browser's storage** can't spray from that budget any more. What's left comes
   back when the party settles. A private window may forget everything when it closes, and no page can
   find out beforehand.
