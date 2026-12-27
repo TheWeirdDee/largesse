@@ -1,0 +1,79 @@
+{
+  "at": "2026-12-27T16:09:05.122Z",
+  "kind": "local",
+  "note": "Measured on one laptop over its own loopback, with a pretend ledger.",
+  "machine": {
+    "processor": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+    "node": "v24.13.1"
+  },
+  "full": {
+    "what": "A full party where everybody flicks every two seconds, behind one internet address",
+    "guests": 240,
+    "seconds": 22,
+    "notesPerSecond": 109,
+    "milliseconds": {
+      "notes": 2400,
+      "median": 20,
+      "p95": 55,
+      "slowest": 86
+    },
+    "refused": 0,
+    "hallSawEveryNote": true,
+    "totalsAgree": true,
+    "serverCpuPercent": 54,
+    "serverMegabytes": 214
+  },
+  "shout": {
+    "what": "The same party when everybody flicks five notes at the same moment",
+    "seconds": 5.8,
+    "notesPerSecond": 208,
+    "milliseconds": {
+      "notes": 1200,
+      "median": 2068,
+      "p95": 3662,
+      "slowest": 3993
+    },
+    "totalsAgree": true
+  },
+  "spoiled": {
+    "what": "Ten guests spray while a hundred strangers at another address flood their party with forged notes, wrong tokens and oversized messages, and the full party goes on too",
+    "alone": {
+      "notes": 200,
+      "median": 9,
+      "p95": 22,
+      "slowest": 44
+    },
+    "during": {
+      "notes": 400,
+      "median": 166,
+      "p95": 469,
+      "slowest": 816
+    },
+    "fullPartyDuring": {
+      "notes": 2400,
+      "median": 161,
+      "p95": 460,
+      "slowest": 749
+    },
+    "howStrangersWereTurnedAway": {
+      "1008": 66,
+      "1009": 90,
+      "1013": 258,
+      "HTTP 429": 5737
+    },
+    "slowHallCutOff": true,
+    "totalsAgree": true,
+    "serverCpuPercent": 86,
+    "serverMegabytes": 195,
+    "connectionsAllowed": [
+      300,
+      5
+    ]
+  },
+  "killed": {
+    "what": "The server is killed while notes are on their way, and the phones hand in the rest again",
+    "acknowledgedNotesLost": 0,
+    "notesWithoutAnAnswer": 674,
+    "totalsAgreeAfterwards": true
+  }
+}
