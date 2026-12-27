@@ -4,7 +4,7 @@ import { auditParty, type Evidence, type Movement } from "../src/audit.js";
 import { signCommitment } from "../src/commitment.js";
 import { bytesToHex } from "../src/hex.js";
 import { dollars } from "../src/money.js";
-import type { WireParty } from "../src/wire.js";
+import type { GuestTotal, WireParty } from "../src/wire.js";
 
 const contractAt = (n: number) => StrKey.encodeContract(new Uint8Array(32).fill(n));
 const NETWORK = Networks.TESTNET;
@@ -422,5 +422,66 @@ describe("a register that isn't true", () => {
     const register = registerOf(made);
     if (register.settlement) register.settlement.received = String(dollars(128n));
     expect(kinds({ ...made.evidence, register })).toEqual(["wrong", "register"]);
+  });
+});
+
+describe("one guest's own total", () => {
+  /** What a guest downloads: their total, and nothing about anybody else. */
+  const own = (made: ReturnType<typeof party>, at: number, amount: bigint): GuestTotal => {
+    const guest = made.guests[at];
+    if (!guest) throw new Error("No such guest");
+    const { channel, funder, total } = guest;
+    const about = { channel, funder, deposit: String(dollars(100n)), openHash: null, recover: "" };
+    return { network: NETWORK, party: PARTY, token: TOKEN, totals: [total(amount)], guest: about };
+  };
+  const two = () =>
+    party([
+      { signed: 37n, collected: 37n },
+      { signed: 20n, collected: 20n },
+    ]);
+
+  it("proves that guest's part, and accuses nobody of leaving the others out", () => {
+    const made = two();
+    const { outcome, findings, budgets } = auditParty({
+      ...made.evidence,
+      totals: [own(made, 0, 37n)],
+      register: registerOf(made),
+    });
+    expect(outcome).toBe("incomplete");
+    expect(findings).toEqual([
+      expect.objectContaining({ kind: "unsigned", channel: made.guests[1]?.channel }),
+    ]);
+    expect(budgets[0]).toMatchObject({ signed: dollars(37n), collected: dollars(37n) });
+  });
+
+  it("is enough for the whole party when every guest hands theirs in", () => {
+    const made = two();
+    const totals = [own(made, 0, 37n), own(made, 1, 20n)];
+    expect(auditParty({ ...made.evidence, totals, register: registerOf(made) }).outcome).toBe(
+      "verified",
+    );
+  });
+
+  it("shows that the host's file, the register and the settlement used an older total", () => {
+    const made = party([{ signed: 25n, collected: 25n }]);
+    const { outcome, findings } = auditParty({
+      ...made.evidence,
+      totals: [...made.evidence.totals, own(made, 0, 37n)],
+      register: registerOf(made),
+    });
+    expect(outcome).toBe("wrong");
+    expect(findings.map(({ kind }) => kind)).toEqual(["underpaid", "register"]);
+    expect(findings[1]?.text).toContain("The register says the guest sprayed $25. It is $37.");
+  });
+
+  it("can't be made up", () => {
+    const made = two();
+    const file = own(made, 0, 37n);
+    const totals = [
+      { ...file, totals: file.totals.map((one) => ({ ...one, amount: "900000000" })) },
+    ];
+    const { outcome, findings } = auditParty({ ...made.evidence, totals });
+    expect(outcome).toBe("wrong");
+    expect(findings).toContainEqual(expect.objectContaining({ kind: "signature" }));
   });
 });

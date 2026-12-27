@@ -9,6 +9,7 @@ import type { Guest, Party } from "@/lib/party/types";
 import { ButtonLink } from "../button";
 import { TestnetMark } from "../testnet-mark";
 import styles from "./guest.module.css";
+import { ProofButton } from "./proof-button";
 
 const words = copy.guest.ended;
 
@@ -87,6 +88,11 @@ export function Farewell({ party, guest, slip }: { party: Party; guest: Guest; s
           </a>
         ) : null}
         <TestnetMark className="mt-2" />
+        {guest.sprayed > 0n ? (
+          <div className="mt-5 border-t border-ink/35 pt-5">
+            <ProofButton party={party} slip={slip} tone="line" />
+          </div>
+        ) : null}
       </div>
       <div className="relative mt-6 flex flex-wrap gap-3">
         <ButtonLink href={`/r/${party.code}`} tone="cream">

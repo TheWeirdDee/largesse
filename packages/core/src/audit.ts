@@ -7,7 +7,7 @@ import { hexToBytes } from "./hex.js";
 import type { Budget } from "./ledger.js";
 import { formatAmount } from "./money.js";
 import { verifyCommitment } from "./verify.js";
-import type { SignedTotals, WireParty } from "./wire.js";
+import type { GuestTotal, SignedTotals, WireParty } from "./wire.js";
 
 /** What a party has to be made of. Taken from this repository, not from the party. */
 export interface Expected {
@@ -38,8 +38,11 @@ export interface Evidence {
   expected: Expected;
   party: string;
   contract: PartyContract | null;
-  /** Any number of files of signed totals. For each budget the highest valid one counts. */
-  totals: SignedTotals[];
+  /**
+   * Any number of files of signed totals. For each budget the highest valid one counts. A guest's
+   * own file says nothing about the others, so nobody is missing from it.
+   */
+  totals: (SignedTotals | GuestTotal)[];
   /** Budgets that are known to belong to this party, wherever that is known from. */
   roster: string[];
   budgets: Map<string, Budget>;
@@ -130,6 +133,7 @@ export function auditParty(evidence: Evidence): Verdict {
     );
   }
   const signed = readTotals(evidence, wrong);
+  const isWholeParty = evidence.totals.some((file) => !("guest" in file));
 
   const roster = new Set([
     ...evidence.roster,
@@ -186,7 +190,9 @@ export function auditParty(evidence: Evidence): Verdict {
       );
       best = null;
     }
-    if (best === null && evidence.totals.length > 0) {
+    if (best === null && evidence.totals.length > 0 && !isWholeParty) {
+      unknown("unsigned", channel, "No total for this guest was handed over.");
+    } else if (best === null && evidence.totals.length > 0) {
       if (withdrawn > 0n || (shown ?? 0n) > 0n) {
         const amount = inUnits(shown !== null && shown > withdrawn ? shown : withdrawn);
         wrong(

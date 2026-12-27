@@ -538,6 +538,10 @@ export const copy = {
       broken: "Part of this page didn't load, so you can't spray yet.",
       disputed:
         "The party server says you sprayed more than this phone signed. We've stopped here, so you can't be charged for it.",
+      proof: "Download your signed total",
+      proofHint:
+        "Your own proof of what you sprayed, to hold against the party's register. It holds no key. Whoever has it can only have the celebrant paid that much.",
+      proofFailed: "The file wasn't made. Try again.",
     },
     otherTab: "You're spraying from another tab",
     useThisTab: "Spray here instead",

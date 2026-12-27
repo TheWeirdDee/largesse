@@ -175,6 +175,20 @@ export interface SignedTotals {
   totals: { channel: string; amount: string; signature: string }[];
 }
 
+/** One guest's own latest total, kept by the guest. It says nothing about anybody else's. */
+export interface GuestTotal extends SignedTotals {
+  /** The budget it is about, and what its funder needs to take back what is left without us. */
+  guest: {
+    channel: string;
+    /** Null for a demo budget, which Largesse pays for. */
+    funder: string | null;
+    deposit: string;
+    openHash: string | null;
+    /** The page that takes a budget back, and works without the party server. */
+    recover: string;
+  };
+}
+
 export interface JoinBody {
   channel: string;
   name: string;

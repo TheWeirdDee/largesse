@@ -13,6 +13,7 @@ import { Drawer } from "../drawer";
 import { TestnetMark } from "../testnet-mark";
 import { BudgetPanel } from "./budget-panel";
 import styles from "./guest.module.css";
+import { ProofButton } from "./proof-button";
 
 const words = copy.guest.spray;
 
@@ -54,13 +55,16 @@ export function SprayScreen({
             ) : null}
           </>
         }
-        footer={<BudgetDrawer slip={slip} />}
+        footer={<BudgetDrawer party={party} slip={slip} />}
       />
     </div>
   );
 }
 
-function BudgetDrawer({ slip }: { slip: Slip }) {
+function BudgetDrawer({ party, slip }: { party: Party; slip: Slip }) {
+  const me = party.guests.find(({ channel }) => channel === slip.channel);
+  const proof =
+    me && me.sprayed > 0n ? <ProofButton party={party} slip={slip} tone="line" /> : null;
   return (
     <Drawer label={words.details}>
       <dl className="space-y-4">
@@ -85,7 +89,10 @@ function BudgetDrawer({ slip }: { slip: Slip }) {
       </dl>
       <TestnetMark className="mt-5" />
       {slip.demo ? (
-        <p className="mt-5">{copy.guest.budget.demoHint}</p>
+        <div className="mt-5 space-y-6">
+          <p>{copy.guest.budget.demoHint}</p>
+          {proof}
+        </div>
       ) : (
         <div className="mt-6 space-y-3">
           <CopyButton
@@ -98,6 +105,7 @@ function BudgetDrawer({ slip }: { slip: Slip }) {
           <ButtonLink href={`/recover?budget=${slip.channel}`} tone="line" className="w-full">
             {words.recover}
           </ButtonLink>
+          {proof}
         </div>
       )}
     </Drawer>
