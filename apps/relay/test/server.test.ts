@@ -1,7 +1,7 @@
 import { dollars, hexToBytes, verifyCommitment } from "@largesse/core";
 import type { ClientMessage, ServerMessage, SignedTotals } from "@largesse/core/wire";
 import { Keypair } from "@stellar/stellar-sdk";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { WebSocket } from "ws";
 import { BUDGETS_PER_DEMO } from "../src/demo.js";
 import { COSTLY_AT_ONCE } from "../src/http.js";
@@ -218,6 +218,12 @@ describe("demo budgets", () => {
   });
 });
 
+/** Limits refill with time, so on a slow machine a script could go on without ever meeting one. */
+function stopTheClock() {
+  const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now());
+  onTestFinished(() => clock.mockRestore());
+}
+
 describe("the live connection", () => {
   it("only opens for pages of ours", async () => {
     const server = await relay();
@@ -238,11 +244,12 @@ describe("the live connection", () => {
   );
 
   it("hangs up on a script that floods it", async () => {
+    stopTheClock();
     const server = await relay();
     const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
     const page = await tab(server.base, code);
     const closed = page.closed();
-    for (let i = 0; i < MESSAGES_AT_ONCE + 20; i++) page.say({ t: "host", token: "b".repeat(64) });
+    for (let i = 0; i < MESSAGES_AT_ONCE + 1; i++) page.say({ t: "host", token: "b".repeat(64) });
     expect(await closed).toBe(1008);
   });
 
@@ -296,16 +303,18 @@ describe("the live connection", () => {
   });
 
   it("slows a script down without losing its place", async () => {
+    stopTheClock();
     const server = await relay();
     const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
     const phone = await joined(server, code);
     const page = await tab(server.base, code);
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 31; i++) {
       page.say(flickOf(phone, 1));
       phone.total += dollars(1n);
     }
     const refused = await page.hear("refused", (m) => m.t === "refused" && m.reason === "slow");
-    expect(BigInt(refused.accepted)).toBe(BigInt(refused.total) - dollars(1n));
+    expect(refused.total).toBe(String(dollars(31n)));
+    expect(refused.accepted).toBe(String(dollars(30n)));
   });
 });
 
