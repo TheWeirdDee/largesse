@@ -227,7 +227,7 @@ describe("what only a host may do", () => {
     const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
     await server.post("/demo", { token: TOKEN_B });
     const ada = await joined(server, code);
-    const before = JSON.stringify(server.store.party(code));
+    const before = server.store.party(code);
     const shown = credential(code) ?? undefined;
     const hide = [`/guests/${ada.id}`, { hidden: true }] as const;
     for (const [path, body] of [...orders, hide]) {
@@ -238,7 +238,7 @@ describe("what only a host may do", () => {
       headers: shown ? { authorization: `Bearer ${shown}` } : {},
     });
     expect(totals.status).toBe(403);
-    expect(JSON.stringify(server.store.party(code))).toBe(before);
+    expect(server.store.party(code)).toEqual(before);
     expect(server.store.guest(ada.id)?.hidden).toBe(false);
   });
 
