@@ -1,56 +1,59 @@
 {
   "id": "restart-5",
-  "at": "2026-12-27T12:09:40.686Z",
-  "what": "A hosted party with five new wallets. The server was restarted halfway through the spraying.",
+  "at": "2026-12-27T16:36:24.905Z",
+  "what": "The server is restarted halfway through a demo party",
   "relay": "https://relay-production-e4fe647a.up.railway.app",
   "pass": true,
-  "code": "U9EN39",
+  "code": "BAN4QF",
   "status": "settled",
-  "ownWallets": true,
-  "sprayedTogether": false,
+  "ownWallets": false,
+  "sprayedTogether": true,
   "keptThroughRestart": true,
   "guests": 5,
   "notes": 37,
   "sprayed": "2490000000",
   "received": "2490000000",
   "books": {
-    "deposited": "$500",
+    "deposited": "$1,000",
     "paid": "$249",
-    "returned": "$251",
+    "returned": "$751",
     "remaining": "$0",
     "held": "$0",
     "serverAgrees": true
   },
   "whileRefundWaited": null,
   "paidWithoutUs": null,
-  "contract": "CDA5QURK7LJ3BCXHSPMJWIOML26WUPNWIKQVJHU4YEGRZBAW6TOOTIQ6",
+  "payoutBounced": false,
+  "askedAgain": null,
+  "refundTakenByGuest": null,
+  "contract": "CBNWESIYSWAWSFPIZWVGQD7K3CKSZCQ6HMWEPE3XF46QXDPUBSXHPKD6",
   "transactions": [
-    "d9e4e3e31d4c369861df36bb4cd4c70796fb5ee77e3110d3a949a07318af5c6d"
+    "ec427e09fa04c1d3e4368cc3f830129921d5133d0836cc61c8265309278ab7c9"
   ],
   "budgetTransactions": [
-    "4ec461a7154f498af205034e658569458ef2f2601fb35de12cfab687778ba770",
-    "be1bbcae100606ab9ba483cd2ef9ecd31e74ef6c7af1c55060aa7d47a94e0115",
-    "cbc16c8580f296813edf19ffd690fda3a25aea1fd8ddccd42dfa2baab9f286d0",
-    "56877d698ca8fb6387bdb95337dd17e687730eeb97763b508eed5feeb06c389d",
-    "ba5cee904c9f2ec314c7fe927545f227962c93146a0af64c3deee9c2d459bbf3"
+    "bb050661e98aca29bb2059230cb8c052331d4a00121e2da9d27a09061554d635",
+    "8048f319f5cb96687ab1b7ee2403d0b8187732625ff9e0d961bc8de98bd3b08d",
+    "943e705eb6ea234dff21683f536949d68f65b618c7a61cd86ed91b634a70e7e8",
+    "82686c8b581dca29be3af586723a642b01a73da0814d99ed819ac4b5ac319daf",
+    "368607ecbff14796a816da2d0d9d88033bcc03da7da90e2ba96bf95a38765286"
   ],
   "milliseconds": {
-    "start": 6105,
+    "start": 653,
     "join": [
-      29933,
-      34240,
-      40231,
-      43836,
-      20274
+      2781,
+      2846,
+      2968,
+      7659,
+      4785
     ],
     "accepted": {
-      "median": 186.85169999999925,
-      "p95": 233.02599999999802
+      "median": 203.05909999999858,
+      "p95": 252.09060000001045
     },
     "hall": {
-      "median": 181.4713000000047,
-      "p95": 233.296399999992
+      "median": 223.3091999999997,
+      "p95": 261.0688000000009
     },
-    "settle": 5962
+    "settle": 3979
   }
 }

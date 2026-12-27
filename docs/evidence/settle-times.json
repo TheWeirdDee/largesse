@@ -1,0 +1,164 @@
+{
+  "at": "2026-12-27T16:46:57.693Z",
+  "what": "Testnet parties on the deployed server, timed by the server from the end of the party to the settled register. Preparing asks Stellar to simulate, confirming waits for the ledger to close, reading fetches every balance again",
+  "parties": [
+    {
+      "code": "2J79TY",
+      "at": "2026-12-27T16:21:34.055Z",
+      "guests": 4,
+      "milliseconds": 2241,
+      "waitingForStellarPercent": 81,
+      "transactions": [
+        {
+          "guests": 4,
+          "ledger": 6472967,
+          "confirm": 1807,
+          "prepare": 313,
+          "read": 113
+        }
+      ]
+    },
+    {
+      "code": "PF97K8",
+      "at": "2026-12-27T16:25:14.510Z",
+      "guests": 12,
+      "milliseconds": 2554,
+      "waitingForStellarPercent": 77,
+      "transactions": [
+        {
+          "guests": 12,
+          "ledger": 6473011,
+          "confirm": 1962,
+          "prepare": 455,
+          "read": 119
+        }
+      ]
+    },
+    {
+      "code": "U67JZK",
+      "at": "2026-12-27T16:29:29.593Z",
+      "guests": 20,
+      "milliseconds": 6688,
+      "waitingForStellarPercent": 85,
+      "transactions": [
+        {
+          "guests": 12,
+          "ledger": 6473062,
+          "confirm": 1389,
+          "prepare": 434,
+          "read": 130
+        },
+        {
+          "guests": 8,
+          "ledger": 6473063,
+          "confirm": 4319,
+          "prepare": 286,
+          "read": 121
+        }
+      ]
+    },
+    {
+      "code": "BAN4QF",
+      "at": "2026-12-27T16:36:23.305Z",
+      "guests": 5,
+      "milliseconds": 3121,
+      "waitingForStellarPercent": 84,
+      "transactions": [
+        {
+          "guests": 5,
+          "ledger": 6473145,
+          "confirm": 2630,
+          "prepare": 369,
+          "read": 112
+        }
+      ]
+    },
+    {
+      "code": "S6HBMA",
+      "at": "2026-12-27T16:37:08.853Z",
+      "guests": 12,
+      "milliseconds": 3294,
+      "waitingForStellarPercent": 84,
+      "transactions": [
+        {
+          "guests": 12,
+          "ledger": 6473154,
+          "confirm": 2758,
+          "prepare": 398,
+          "read": 132
+        }
+      ]
+    },
+    {
+      "code": "U8FYM8",
+      "at": "2026-12-27T16:38:14.902Z",
+      "guests": 12,
+      "milliseconds": 1579,
+      "waitingForStellarPercent": 71,
+      "transactions": [
+        {
+          "guests": 12,
+          "ledger": 6473167,
+          "confirm": 1119,
+          "prepare": 343,
+          "read": 111
+        }
+      ]
+    },
+    {
+      "code": "MCGYTF",
+      "at": "2026-12-27T16:39:04.519Z",
+      "guests": 12,
+      "milliseconds": 2377,
+      "waitingForStellarPercent": 80,
+      "transactions": [
+        {
+          "guests": 12,
+          "ledger": 6473177,
+          "confirm": 1906,
+          "prepare": 343,
+          "read": 109
+        }
+      ]
+    },
+    {
+      "code": "9BRY2G",
+      "at": "2026-12-27T16:40:00.354Z",
+      "guests": 12,
+      "milliseconds": 6551,
+      "waitingForStellarPercent": 92,
+      "transactions": [
+        {
+          "guests": 12,
+          "ledger": 6473189,
+          "confirm": 6028,
+          "prepare": 373,
+          "read": 140
+        }
+      ]
+    },
+    {
+      "code": "R3Q7GB",
+      "at": "2026-12-27T16:44:13.980Z",
+      "guests": 20,
+      "milliseconds": 8025,
+      "waitingForStellarPercent": 87,
+      "transactions": [
+        {
+          "guests": 12,
+          "ledger": 6473239,
+          "confirm": 1911,
+          "prepare": 450,
+          "read": 109
+        },
+        {
+          "guests": 8,
+          "ledger": 6473240,
+          "confirm": 5098,
+          "prepare": 340,
+          "read": 108
+        }
+      ]
+    }
+  ]
+}
