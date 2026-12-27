@@ -51,7 +51,7 @@ clear end.
 | Criterion | Where to look |
 |---|---|
 | Working product | [/demo](https://web-production-d32b1011.up.railway.app/demo) from start to settlement. `pnpm demo` does it without a browser and prints every transaction. Whole parties on separate screens are tested in [`apps/web/e2e`](apps/web/e2e) |
-| Innovation | Payment channels for a crowd: many guests, one celebrant, settled in batches by [a contract that can only pay the celebrant](contracts/party/src/lib.rs). A guest's signature decides what they pay, never the server |
+| Innovation | Payment channels for a crowd: many guests, one celebrant, settled in batches by [a contract that can only pay the celebrant](contracts/party/src/lib.rs). Guest signatures constrain the amount that can be collected. The settlement relay is trusted to submit the latest accepted commitment |
 | Market fit | The [front page](https://web-production-d32b1011.up.railway.app), the [invitation](apps/web/components/guest/invitation.tsx) and the [hall](apps/web/components/hall/hall-screen.tsx): a custom that already exists, for the people who miss it |
 | Code quality | [`packages/core`](packages/core) checks its bytes against the contract, the [settler](apps/relay/src/settler.ts) survives being stopped at any line, and [CI](.github/workflows/ci.yml) runs on every push |
 
