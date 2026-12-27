@@ -72,12 +72,50 @@
   letter-spacing: 0;
 }
 
-.table td:nth-of-type(n + 4) {
-  grid-column: span 1;
+.table td:nth-of-type(5) {
+  grid-column: 2 / -1;
 }
 
 .table td:last-child {
-  grid-column: 2 / -1;
+  grid-column: 1 / -1;
+}
+
+/* A statement: one amount, and under it the three parts it went into. */
+.books {
+  max-width: 40rem;
+  margin-top: 2.75rem;
+}
+
+.books dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.5rem;
+  border-top: 1px dashed rgb(35 37 29 / 0.5);
+  padding-block: 0.55rem;
+  font-size: 1.0625rem;
+}
+
+.books dl > div:first-child {
+  border-top: 2px solid var(--color-ink);
+}
+
+.books dl > div:last-child {
+  border-bottom: 2px solid var(--color-ink);
+}
+
+.books dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.books dd {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.books [data-part="true"] dt {
+  padding-left: 1.25rem;
 }
 
 .foot {
@@ -138,11 +176,11 @@
     font-weight: 400;
   }
 
-  .table :is(th, td):nth-child(n + 2):nth-child(-n + 4) {
+  .table :is(th, td):nth-child(n + 2):nth-child(-n + 5) {
     text-align: right;
   }
 
-  .table :is(th, td):nth-child(5) {
+  .table :is(th, td):nth-child(6) {
     padding-left: 1.5rem;
   }
 

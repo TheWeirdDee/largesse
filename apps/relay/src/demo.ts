@@ -14,7 +14,9 @@ const SPARES = 4;
 /** The network archives an unused contract after about a week. */
 const SPARE_LIFE = 5 * DAY;
 const DEMOS_PER_DAY = 500;
-const GUESTS_PER_DEMO = 12;
+export const BUDGETS_PER_DEMO = 12;
+/** Every demo budget ties up our test dollars until its party settles. */
+const BUDGETS_PER_DAY = 2000;
 const GRANTS_PER_DAY = 300;
 const GRANTS_PER_WALLET = 2;
 
@@ -31,6 +33,8 @@ const DETAILS = {
  */
 export class Demo {
   #stocking = false;
+  /** Parties being opened right now, which the day's count can't see yet. */
+  #starting = 0;
 
   constructor(
     private readonly store: Store,
@@ -56,15 +60,20 @@ export class Demo {
   }
 
   async start(token: string): Promise<string> {
-    if (this.store.partiesSince(true, Date.now() - DAY) >= DEMOS_PER_DAY) throw new Refused("busy");
-    const deployed = this.#spare() ?? (await this.#deployNow());
-    void this.stock();
-    return this.parties.add(
-      { ...DETAILS, celebrant: this.celebrant },
-      sha256(token),
-      deployed,
-      true,
-    );
+    const known = this.store.partyByToken(sha256(token));
+    if (known) return known.code;
+    if (this.store.partiesSince(true, Date.now() - DAY) + this.#starting >= DEMOS_PER_DAY) {
+      throw new Refused("busy");
+    }
+    this.#starting++;
+    try {
+      const deployed = this.#spare() ?? (await this.#deployNow());
+      void this.stock();
+      const details = { ...DETAILS, celebrant: this.celebrant };
+      return this.parties.add(details, sha256(token), deployed, true);
+    } finally {
+      this.#starting--;
+    }
   }
 
   /** Opens a budget for a key made in the visitor's browser. Repeating it finds the same one. */
@@ -73,7 +82,15 @@ export class Demo {
     if (!party) throw new Refused("missing");
     if (!party.demo) throw new Refused("budget");
     if (party.status !== "open" && party.status !== "paused") throw new Refused("closed");
-    if (this.store.guests(code).length >= GUESTS_PER_DEMO) throw new Refused("full");
+    // A place is taken before any money moves and isn't given back, so budgets that are opened and
+    // never brought to the party count as well.
+    if (!this.store.hasDemoBudget(code, commitmentKey)) {
+      if (this.store.countDemoBudgets(0, code) >= BUDGETS_PER_DEMO) throw new Refused("full");
+      if (this.store.countDemoBudgets(Date.now() - DAY) >= BUDGETS_PER_DAY) {
+        throw new Refused("busy");
+      }
+      this.store.addDemoBudget(code, commitmentKey);
+    }
     const salt = hexToBytes(sha256(`budget:${party.contract}:${commitmentKey}`));
     try {
       const { contract, hash } = await this.chain.openDemoBudget(

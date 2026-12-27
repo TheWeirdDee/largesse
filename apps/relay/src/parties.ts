@@ -19,7 +19,10 @@ import type { Hub } from "./hub.js";
 import { log } from "./log.js";
 import type { GuestRow, PartyRow, Store } from "./store.js";
 
-const MAX_GUESTS = 240;
+export const MAX_GUESTS = 240;
+/** Each one costs us a contract. Far above what a testnet launch sees in a day. */
+export const PARTIES_PER_DAY = 300;
+const DAY = 24 * 60 * 60 * 1000;
 const RECENT = 20;
 /** An RPC node can be a ledger or two behind the one that confirmed the budget. */
 const READ_ATTEMPTS = 8;
@@ -45,6 +48,9 @@ export type FlickResult = { ok: true } | { ok: false; reason: Refusal; accepted:
 
 /** The rules of a party: who may do what, and when. */
 export class Parties {
+  /** Contracts being deployed right now, which the day's count can't see yet. */
+  #creating = 0;
+
   constructor(
     private readonly store: Store,
     private readonly chain: Chain,
@@ -59,12 +65,20 @@ export class Parties {
     const tokenHash = sha256(token);
     const known = this.store.partyByToken(tokenHash);
     if (known) return known.code;
-    const holder = await this.#network(() => this.chain.holder(details.celebrant));
-    if (holder.dollars === null) throw new Refused("receive");
-    // The salt comes from the token, so a retry finds a contract that was already deployed.
-    const salt = hexToBytes(sha256(`party:${tokenHash}`));
-    const deployed = await this.#network(() => this.chain.createParty(details.celebrant, salt));
-    return this.add(details, tokenHash, deployed, false);
+    if (this.store.partiesSince(false, Date.now() - DAY) + this.#creating >= PARTIES_PER_DAY) {
+      throw new Refused("busy");
+    }
+    this.#creating++;
+    try {
+      const holder = await this.#network(() => this.chain.holder(details.celebrant));
+      if (holder.dollars === null) throw new Refused("receive");
+      // The salt comes from the token, so a retry finds a contract that was already deployed.
+      const salt = hexToBytes(sha256(`party:${tokenHash}`));
+      const deployed = await this.#network(() => this.chain.createParty(details.celebrant, salt));
+      return this.add(details, tokenHash, deployed, false);
+    } finally {
+      this.#creating--;
+    }
   }
 
   add(details: PartyDetails, tokenHash: string, deployed: Deployed, demo: boolean): string {
@@ -89,7 +103,7 @@ export class Parties {
       return known.id;
     }
     if (party.status !== "open" && party.status !== "paused") throw new Refused("closed");
-    if (this.store.guests(code).length >= MAX_GUESTS) throw new Refused("full");
+    if (this.store.countGuests(code) >= MAX_GUESTS) throw new Refused("full");
 
     const budget = await this.#budget(guest.channel);
     if (
@@ -109,11 +123,13 @@ export class Parties {
     }
     const openHash = await this.#openedBy(guest);
 
-    // Everything above took time, and the party may have ended or the request may be a repeat.
+    // Everything above took time. The request may be a repeat, the party may have ended, or others
+    // may have taken the last places.
     const raced = this.store.guestByChannel(guest.channel);
     if (raced) return raced.id;
     const { status } = this.#party(code);
     if (status !== "open" && status !== "paused") throw new Refused("closed");
+    if (this.store.countGuests(code) >= MAX_GUESTS) throw new Refused("full");
     const id = randomUUID();
     this.store.addGuest({
       id,
@@ -173,29 +189,28 @@ export class Parties {
     const { status } = this.#party(code);
     if (status !== "open" && status !== "paused") return;
     this.store.transaction(() => {
-      this.store.setStatus(code, this.store.guests(code).length > 0 ? "settling" : "settled");
-      this.store.moveStates(code, "open", "closing");
-      this.store.moveStates(code, "failed", "closing");
+      this.store.setStatus(code, this.store.countGuests(code) > 0 ? "settling" : "settled");
+      this.store.closeAll(code);
     });
     log("party ended", { code });
     this.tellParty(code);
     this.settle();
   }
 
-  /** Tries the budgets that didn't settle again, and a payout the celebrant couldn't take. */
+  /** Tries again whatever is left: budgets, refunds that bounced, and a payout that did. */
   retry(code: string) {
     if (this.#party(code).status !== "partial") return;
     this.store.transaction(() => {
       this.store.setStatus(code, "settling");
-      this.store.moveStates(code, "failed", "closing");
+      this.store.closeAll(code);
     });
     this.tellParty(code);
     this.settle();
   }
 
   /**
-   * A guest who starts taking a budget back early gets settled right away. Waiting would let the
-   * celebrant lose what was already sprayed.
+   * A guest who starts taking a budget back early gets settled right away, and again if that
+   * failed. Waiting would let the celebrant lose what was already sprayed.
    */
   async watchBudgets() {
     const channels = this.store.openChannels();
@@ -204,7 +219,7 @@ export class Parties {
     for (const budget of budgets.values()) {
       if (budget.closesAt === null) continue;
       const guest = this.store.guestByChannel(budget.channel);
-      if (guest?.state !== "open") continue;
+      if (guest?.state !== "open" && guest?.state !== "failed") continue;
       this.store.setState(guest.id, "closing");
       this.tellGuest(guest.id);
       log("guest is leaving early", { code: guest.code, guest: guest.id });
@@ -250,8 +265,8 @@ export class Parties {
     if (party.status === "open" || party.status === "paused") return null;
     return {
       hashes: this.store.confirmedBatches(party.code),
-      paid: String(party.paid),
-      held: party.held,
+      received: String(party.received),
+      held: String(party.held),
     };
   }
 
@@ -326,6 +341,7 @@ function guestView(guest: GuestRow, host: boolean): WireGuest {
     state: guest.state,
     paid: guest.paid === null ? null : String(guest.paid),
     returned: guest.returned === null ? null : String(guest.returned),
+    remaining: guest.remaining === null ? null : String(guest.remaining),
     openHash: guest.openHash,
     settlementHash: guest.settlementHash,
   };

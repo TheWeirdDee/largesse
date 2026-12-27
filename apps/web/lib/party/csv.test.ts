@@ -14,6 +14,7 @@ const guest: Guest = {
   state: "closed",
   paid: dollars(26n),
   returned: dollars(24n),
+  remaining: 0n,
   openHash: null,
   settlementHash: "abc",
 };
@@ -30,19 +31,29 @@ describe("register export", () => {
 
   it("writes exact amounts", () => {
     expect(lines(guest)).toEqual([
-      "Guest,Place,Sprayed,Paid,Returned,Budget contract,Settlement,Check",
-      '"Ada ""Queen"", O",Houston,26.0000000,26.0000000,24.0000000,CABC,abc,Matches',
+      "Guest,Place,Budget,Sprayed,Paid out,Returned,Still in budget,Budget contract,Settlement,Check",
+      '"Ada ""Queen"", O",Houston,50.0000000,26.0000000,26.0000000,24.0000000,0.0000000,CABC,abc,Complete',
     ]);
   });
 
   it("keeps hidden names hidden", () => {
     const [, row] = lines({ ...guest, hidden: true });
-    expect(row).toBe("A guest,,26.0000000,26.0000000,24.0000000,CABC,abc,Matches");
+    expect(row).toMatch(/^A guest,,50\.0000000,.*,CABC,abc,Complete$/);
   });
 
   it("shows a payout that differs, and one that hasn't happened", () => {
     expect(lines({ ...guest, paid: dollars(25n) })[1]).toContain("Doesn't match");
-    const open = { ...guest, paid: null, returned: null, settlementHash: null };
-    expect(lines(open)[1]).toContain(",26.0000000,,,CABC,,Not settled yet");
+    const open = { ...guest, paid: null, returned: null, remaining: null, settlementHash: null };
+    expect(lines(open)[1]).toContain(",26.0000000,,,,CABC,,Not settled yet");
+  });
+
+  it("doesn't call a budget complete while a refund waits in it", () => {
+    const bounced: Guest = {
+      ...guest,
+      state: "refund_pending",
+      returned: 0n,
+      remaining: dollars(24n),
+    };
+    expect(lines(bounced)[1]).toContain(",0.0000000,24.0000000,CABC,abc,Refund waiting");
   });
 });

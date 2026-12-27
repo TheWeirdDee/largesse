@@ -1,5 +1,6 @@
 import { formatAmount } from "@largesse/core/money";
 import { copy } from "@/content/copy";
+import { checkOf } from "./books";
 import type { Guest } from "./types";
 import { publicName } from "./views";
 
@@ -11,17 +12,19 @@ export function csvCell(text: string): string {
 
 /** The register as a file, with full amounts and addresses and one line for each guest. */
 export function registerCsv(guests: Guest[]): string {
-  const { columns, matches, differs, pending } = copy.register;
+  const { columns } = copy.register;
+  const amount = (units: bigint | null) => (units === null ? "" : formatAmount(units));
   const cells: Record<keyof typeof columns, (guest: Guest) => string> = {
     guest: publicName,
     place: (guest) => (guest.hidden ? "" : (guest.place ?? "")),
+    deposit: (guest) => formatAmount(guest.deposit),
     sprayed: (guest) => formatAmount(guest.sprayed),
-    paid: (guest) => (guest.paid === null ? "" : formatAmount(guest.paid)),
-    returned: (guest) => (guest.returned === null ? "" : formatAmount(guest.returned)),
+    paid: (guest) => amount(guest.paid),
+    returned: (guest) => amount(guest.returned),
+    remaining: (guest) => amount(guest.remaining),
     budget: (guest) => guest.channel,
     settlement: (guest) => guest.settlementHash ?? "",
-    check: (guest) =>
-      guest.paid === null ? pending : guest.paid === guest.sprayed ? matches : differs,
+    check: (guest) => copy.register[checkOf(guest)],
   };
   const keys = Object.keys(columns) as (keyof typeof columns)[];
   const rows = guests.map((guest) => keys.map((key) => cells[key](guest)));

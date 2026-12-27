@@ -13,6 +13,7 @@ const guest: WireGuest = {
   state: "open",
   paid: null,
   returned: null,
+  remaining: null,
   openHash: null,
   settlementHash: null,
 };
@@ -94,6 +95,14 @@ describe("a room", () => {
     expect(sockets).toHaveLength(2);
     arrive();
     expect(room.getState()).toMatchObject({ kind: "ready", connected: true });
+  });
+
+  it("remembers whose phones are connected when the party is sent again", () => {
+    const { room, last, arrive } = setup("a".repeat(64));
+    arrive();
+    last().say({ t: "here", guests: ["ada"] });
+    last().say({ t: "party", party: party({ status: "paused" }) });
+    expect(room.getState()).toMatchObject({ party: { status: "paused", here: ["ada"] } });
   });
 
   it("notices a connection that went quiet without closing", () => {

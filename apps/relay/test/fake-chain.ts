@@ -32,6 +32,10 @@ export class FakeChain implements Chain {
 
   trouble: {
     unreachable?: boolean;
+    /** Nothing answers this many times in a row, and then it does. */
+    unreachableFor?: number;
+    /** Budgets whose balance the ledger doesn't show. */
+    unseen?: Set<string>;
     /** This many transactions are accepted and then never included. */
     drop?: number;
     /** This many apply on the network while the sender only sees an error. */
@@ -39,6 +43,8 @@ export class FakeChain implements Chain {
     /** The celebrant's account can't receive. */
     payoutHeld?: boolean;
     refuse?: Set<string>;
+    /** Funders whose accounts can't take a refund. */
+    cannotReceive?: Set<string>;
   } = {};
   #height = 1000;
 
@@ -56,22 +62,49 @@ export class FakeChain implements Chain {
       balance: deposit,
     };
     this.ledger.set(budget.channel, budget);
+    this.holders.set(budget.funder, 0n);
     return budget;
   }
 
   async holder(address: string) {
     this.#reach();
+    if (this.trouble.cannotReceive?.has(address)) return { exists: true, dollars: null };
     return { exists: true, dollars: this.holders.get(address) ?? null };
   }
 
-  async budgets(channels: string[]) {
+  async budgets(contracts: string[]) {
     this.#reach();
     const budgets = new Map<string, Budget>();
-    for (const channel of channels) {
-      const budget = this.ledger.get(channel);
-      if (budget) budgets.set(channel, { ...budget });
+    const balances = new Map<string, bigint>();
+    for (const contract of contracts) {
+      const budget = this.ledger.get(contract);
+      if (budget) budgets.set(contract, { ...budget });
+      const holds = budget?.balance ?? this.held.get(contract);
+      if (holds !== undefined && !this.trouble.unseen?.has(contract)) balances.set(contract, holds);
     }
-    return { budgets, latestLedger: this.#height };
+    return { budgets, balances, latestLedger: this.#height };
+  }
+
+  /** What anyone could do with a guest's signed total, without the relay hearing of it. */
+  settleFromOutside(channel: string, amount: bigint) {
+    const budget = this.ledger.get(channel);
+    if (!budget) throw new Error("No budget");
+    const paid = amount - budget.withdrawn;
+    budget.withdrawn = amount;
+    budget.balance -= paid;
+    this.#payOut(budget.to, (this.held.get(budget.to) ?? 0n) + paid);
+  }
+
+  payOutFromOutside(party: string) {
+    this.#payOut(party, this.held.get(party) ?? 0n);
+  }
+
+  /** The funder calls the channel's own `refund`. */
+  pullRefund(channel: string) {
+    const budget = this.ledger.get(channel);
+    if (!budget) throw new Error("No budget");
+    this.#height++;
+    budget.balance = 0n;
   }
 
   async createdBy() {
@@ -132,8 +165,6 @@ export class FakeChain implements Chain {
       ledger: this.#height,
       closed: [],
       skipped: [],
-      paid: 0n,
-      held: false,
     };
     let holding = this.held.get(party) ?? 0n;
     for (const { channel, amount, signature } of items) {
@@ -150,25 +181,34 @@ export class FakeChain implements Chain {
         outcome.skipped.push({ channel, reason: 4 });
       } else {
         const paid = amount > budget.withdrawn ? amount - budget.withdrawn : 0n;
-        outcome.closed.push({ channel, paid, refunded: budget.balance - paid, held: 0n });
+        const rest = budget.balance - paid;
+        const held = this.trouble.cannotReceive?.has(budget.funder) ? rest : 0n;
+        outcome.closed.push({ channel, paid, refunded: rest - held, held });
         budget.withdrawn += paid;
-        budget.balance = 0n;
-        budget.closesAt = this.#height;
+        budget.balance = held;
+        budget.closesAt ??= this.#height;
+        budget.closesAt = Math.min(budget.closesAt, this.#height);
         holding += paid;
       }
     }
-    if (holding > 0n && this.trouble.payoutHeld) {
-      outcome.held = true;
-    } else {
-      outcome.paid = holding;
-      this.received.set(party, (this.received.get(party) ?? 0n) + holding);
-      holding = 0n;
-    }
-    this.held.set(party, holding);
+    this.#payOut(party, holding);
     return outcome;
   }
 
+  #payOut(party: string, holding: bigint) {
+    if (this.trouble.payoutHeld) {
+      this.held.set(party, holding);
+      return;
+    }
+    this.received.set(party, (this.received.get(party) ?? 0n) + holding);
+    this.held.set(party, 0n);
+  }
+
   #reach() {
+    if (this.trouble.unreachableFor && !this.trouble.loseReply) {
+      this.trouble.unreachableFor--;
+      throw new ChainError("Can't reach the network");
+    }
     if (this.trouble.unreachable) throw new ChainError("Can't reach the network");
   }
 }

@@ -10,13 +10,15 @@ import type { Denomination } from "@/lib/notes";
 
 export type { BudgetState, PartyStatus };
 
-export interface Guest extends Omit<WireGuest, "deposit" | "sprayed" | "paid" | "returned"> {
+export interface Guest
+  extends Omit<WireGuest, "deposit" | "sprayed" | "paid" | "returned" | "remaining"> {
   deposit: bigint;
   /** Accepted at the party. */
   sprayed: bigint;
-  /** Confirmed on Stellar, once the budget has closed. */
+  /** Where the deposit is on Stellar. The three add up to it. Null until a settlement has looked. */
   paid: bigint | null;
   returned: bigint | null;
+  remaining: bigint | null;
 }
 
 export interface Spray {
@@ -26,8 +28,11 @@ export interface Spray {
   at: number;
 }
 
-export interface Settlement extends Omit<WireSettlement, "paid"> {
-  paid: bigint;
+export interface Settlement extends Omit<WireSettlement, "received" | "held"> {
+  /** What reached the celebrant's account. */
+  received: bigint;
+  /** What the party contract keeps for them until their account can take it. */
+  held: bigint;
 }
 
 export interface Party extends Omit<WireParty, "guests" | "recent" | "settlement"> {
@@ -35,6 +40,8 @@ export interface Party extends Omit<WireParty, "guests" | "recent" | "settlement
   /** Newest first. */
   recent: Spray[];
   settlement: Settlement | null;
+  /** Ids of the guests whose phones are connected. Only a host is told. */
+  here: string[];
 }
 
 const units = (value: string | null) => (value === null ? null : BigInt(value));
@@ -45,6 +52,7 @@ export const toGuest = (wire: WireGuest): Guest => ({
   sprayed: BigInt(wire.sprayed),
   paid: units(wire.paid),
   returned: units(wire.returned),
+  remaining: units(wire.remaining),
 });
 
 export const toSpray = ({ seq, guest, note, at }: WireSpray): Spray => ({
@@ -55,13 +63,14 @@ export const toSpray = ({ seq, guest, note, at }: WireSpray): Spray => ({
 });
 
 export const toSettlement = (wire: WireSettlement | null): Settlement | null =>
-  wire && { ...wire, paid: BigInt(wire.paid) };
+  wire && { ...wire, received: BigInt(wire.received), held: BigInt(wire.held) };
 
 export const toParty = (wire: WireParty): Party => ({
   ...wire,
   guests: wire.guests.map(toGuest),
   recent: wire.recent.map(toSpray),
   settlement: toSettlement(wire.settlement),
+  here: [],
 });
 
 /** True until the host ends the party. */

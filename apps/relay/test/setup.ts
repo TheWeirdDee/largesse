@@ -21,11 +21,19 @@ export function temporaryDatabase(): string {
 }
 
 /** The relay's rules and settlement over a fake network. Open it twice to act out a restart. */
-export function open(path = temporaryDatabase(), chain = new FakeChain()) {
+export function open(path = temporaryDatabase(), chain = new FakeChain(), waits: number[] = []) {
   const store = new Store(path);
   const hub = new Hub();
   chain.holders.set(CELEBRANT, 0n);
-  const settler: Settler = new Settler(store, chain, () => parties, noWait);
+  const settler: Settler = new Settler(
+    store,
+    chain,
+    () => parties,
+    (ms) => {
+      waits.push(ms);
+      return noWait();
+    },
+  );
   const network = { passphrase: PASSPHRASE, token: TOKEN, channelWasm: CHANNEL_WASM };
   const parties = new Parties(store, chain, hub, network, () => settler.kick(), noWait);
   let closed = false;

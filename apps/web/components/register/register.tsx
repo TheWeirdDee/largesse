@@ -2,19 +2,21 @@
 
 import { formatDollars } from "@largesse/core/money";
 import type { WireParty } from "@largesse/core/wire";
-import { ArrowUpRight, Check, LoaderCircle, TriangleAlert } from "lucide-react";
+import { ArrowUpRight, Check, Hourglass, LoaderCircle, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { copy } from "@/content/copy";
 import { longDate } from "@/lib/dates";
 import { explorerAccount, explorerContract, explorerTransaction, shorten } from "@/lib/network";
+import { booksOf, checkOf, isBalanced } from "@/lib/party/books";
 import { registerCsv } from "@/lib/party/csv";
 import { useRoom } from "@/lib/party/hooks";
 import { type Guest, isLive, type Party } from "@/lib/party/types";
-import { publicName, totalSprayed } from "@/lib/party/views";
+import { looseEndLines, publicName, totalSprayed } from "@/lib/party/views";
 import { Button, ButtonLink } from "../button";
 import { CopyButton } from "../copy-button";
 import { Message } from "../page-shell";
 import { ReloadButton } from "../reload-button";
+import { TestnetMark } from "../testnet-mark";
 import styles from "./register.module.css";
 
 const words = copy.register;
@@ -53,7 +55,7 @@ function Book({ party }: { party: Party }) {
   const guests = party.guests.toSorted((a, b) =>
     a.sprayed === b.sprayed ? 0 : a.sprayed > b.sprayed ? -1 : 1,
   );
-  const paid = party.settlement?.paid ?? 0n;
+  const received = party.settlement?.received ?? 0n;
   const settled = party.status === "settled";
   return (
     <div className={styles.page}>
@@ -68,6 +70,7 @@ function Book({ party }: { party: Party }) {
               {words.forWhom(party.celebrantName)}. {words.host(party.hostName)}
               {party.date ? `, ${longDate(party.date)}` : ""}.
             </p>
+            <TestnetMark className="mt-4" />
           </div>
           <div className="no-print flex flex-wrap gap-3">
             <Button
@@ -85,21 +88,27 @@ function Book({ party }: { party: Party }) {
 
         <dl className={styles.sums}>
           <Sum name={words.accepted} amount={formatDollars(totalSprayed(party))} />
-          <Sum name={words.confirmed} amount={settled || paid > 0n ? formatDollars(paid) : null} />
+          <Sum
+            name={words.received}
+            amount={settled || received > 0n ? formatDollars(received) : null}
+          />
         </dl>
         {settled ? null : (
-          <p role="status" className="mt-4 flex items-center gap-2.5 text-lg font-[640]">
+          <div role="status" className="mt-5 max-w-3xl space-y-2.5 text-lg font-[640]">
             {party.status === "settling" ? (
-              <LoaderCircle aria-hidden="true" className="size-5 animate-spin" />
+              <p className="flex items-center gap-2.5">
+                <LoaderCircle aria-hidden="true" className="size-5 animate-spin" />
+                {copy.hall.finalizingText}
+              </p>
             ) : (
-              <TriangleAlert aria-hidden="true" className="size-5 text-bad" />
+              looseEndLines(party).map((line) => (
+                <p key={line} className="flex gap-2.5">
+                  <Hourglass aria-hidden="true" className="mt-1 size-5 shrink-0 text-wait" />
+                  {line}
+                </p>
+              ))
             )}
-            {party.status === "settling"
-              ? copy.hall.finalizingText
-              : party.settlement?.held
-                ? copy.console.held(party.celebrantName)
-                : copy.console.partial(guests.filter(({ state }) => state !== "closed").length)}
-          </p>
+          </div>
         )}
 
         {guests.length === 0 ? (
@@ -109,6 +118,7 @@ function Book({ party }: { party: Party }) {
             <thead>
               <tr>
                 <th scope="col">{words.columns.guest}</th>
+                <th scope="col">{words.columns.deposit}</th>
                 <th scope="col">{words.columns.sprayed}</th>
                 <th scope="col">{words.columns.paid}</th>
                 <th scope="col">{words.columns.returned}</th>
@@ -118,11 +128,12 @@ function Book({ party }: { party: Party }) {
             </thead>
             <tbody>
               {guests.map((guest) => (
-                <Row key={guest.id} guest={guest} />
+                <Row key={guest.id} guest={guest} demo={party.demo} />
               ))}
             </tbody>
           </table>
         )}
+        {guests.length === 0 || party.status === "settling" ? null : <Books party={party} />}
 
         <footer className={styles.foot}>
           <Reference title={words.transactions}>
@@ -154,32 +165,78 @@ const Sum = ({ name, amount }: { name: string; amount: string | null }) => (
   </div>
 );
 
-function Row({ guest }: { guest: Guest }) {
+/** The whole deposit, followed to where it is now. */
+function Books({ party }: { party: Party }) {
+  const books = booksOf(party);
+  const balanced = isBalanced(books);
+  const lines = words.books;
+  return (
+    <section className={styles.books}>
+      <h2 className="headline text-2xl">{lines.title}</h2>
+      <dl className="typed mt-3">
+        <Entry name={lines.deposited} amount={books.deposited} />
+        <Entry name={lines.paid} amount={books.paid} part />
+        <Entry name={lines.returned} amount={books.returned} part />
+        <Entry name={lines.remaining} amount={books.remaining} part />
+        <Entry name={lines.received(party.celebrantName)} amount={books.received} />
+        {books.held > 0n ? <Entry name={lines.held} amount={books.held} /> : null}
+      </dl>
+      <p className="mt-3 flex gap-2 font-[640]">
+        {balanced ? (
+          <Check aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-good" strokeWidth={3} />
+        ) : (
+          <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-bad" />
+        )}
+        {balanced ? lines.balanced : lines.unbalanced}
+      </p>
+      <p className="small-print mt-2">{words.checkHint}</p>
+    </section>
+  );
+}
+
+const Entry = ({ name, amount, part }: { name: string; amount: bigint; part?: boolean }) => (
+  <div data-part={part}>
+    <dt>{name}</dt>
+    <dd>{formatDollars(amount)}</dd>
+  </div>
+);
+
+const checks = {
+  matches: { icon: Check, tone: "text-good" },
+  differs: { icon: TriangleAlert, tone: "text-bad" },
+  refund: { icon: Hourglass, tone: "text-wait" },
+  pending: { icon: null, tone: "" },
+} as const;
+
+function Row({ guest, demo }: { guest: Guest; demo: boolean }) {
   const { columns } = words;
-  const closed = guest.paid !== null && guest.returned !== null;
-  const matches = guest.paid === guest.sprayed;
+  const check = checkOf(guest);
+  const { icon: Icon, tone } = checks[check];
+  const amount = (units: bigint | null) => (units === null ? "…" : formatDollars(units));
   return (
     <tr>
       <th scope="row">
         {publicName(guest)}
         {guest.place && !guest.hidden ? <span className="font-normal">, {guest.place}</span> : null}
       </th>
+      <td data-label={columns.deposit}>{formatDollars(guest.deposit)}</td>
       <td data-label={columns.sprayed}>{formatDollars(guest.sprayed)}</td>
-      <td data-label={columns.paid}>{closed ? formatDollars(guest.paid ?? 0n) : "…"}</td>
-      <td data-label={columns.returned}>{closed ? formatDollars(guest.returned ?? 0n) : "…"}</td>
+      <td data-label={columns.paid}>{amount(guest.paid)}</td>
+      <td data-label={columns.returned}>{amount(guest.returned)}</td>
       <td data-label={columns.check}>
-        {closed ? (
-          <span className={`inline-flex items-center gap-1 ${matches ? "text-good" : "text-bad"}`}>
-            {matches ? (
-              <Check aria-hidden="true" className="size-4" strokeWidth={3} />
-            ) : (
-              <TriangleAlert aria-hidden="true" className="size-4" />
-            )}
-            {matches ? words.matches : words.differs}
-          </span>
-        ) : (
-          words.pending
-        )}
+        <span className={`inline-flex items-center gap-1 ${tone}`}>
+          {Icon ? <Icon aria-hidden="true" className="size-4 shrink-0" strokeWidth={2.6} /> : null}
+          {words[check]}
+          {check === "refund" ? `, ${amount(guest.remaining)}` : null}
+        </span>
+        {check === "refund" && !demo ? (
+          <a
+            href={`/recover?budget=${guest.channel}`}
+            className="link no-print flex min-h-11 items-center md:min-h-8"
+          >
+            {words.takeBack}
+          </a>
+        ) : null}
       </td>
       <td data-label={columns.budget}>
         <a

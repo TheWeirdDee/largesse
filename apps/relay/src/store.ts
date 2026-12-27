@@ -13,9 +13,10 @@ export interface PartyRow {
   status: PartyStatus;
   contract: string;
   createHash: string | null;
-  /** Confirmed as received by the celebrant. */
-  paid: bigint;
-  held: boolean;
+  /** What reached the celebrant's account. */
+  received: bigint;
+  /** What the party contract still keeps because the celebrant's account couldn't take it. */
+  held: bigint;
 }
 
 export interface GuestRow {
@@ -31,10 +32,23 @@ export interface GuestRow {
   /** Signs `accepted`. There is always one, because joining takes a signature for zero. */
   signature: string;
   state: BudgetState;
+  /** Paid out of the budget for the celebrant. Null, like the next two, until a settlement looks. */
   paid: bigint | null;
+  /** Given back to the guest. */
   returned: bigint | null;
+  /** Still in the budget. The three always add up to the deposit. */
+  remaining: bigint | null;
   openHash: string | null;
   settlementHash: string | null;
+}
+
+/** Where a budget's money was when the ledger was last read. */
+export interface Standing {
+  state: BudgetState;
+  deposit: bigint;
+  paid: bigint;
+  returned: bigint;
+  remaining: bigint;
 }
 
 export interface BatchRow {
@@ -45,13 +59,13 @@ export interface BatchRow {
   guests: string[];
 }
 
-export type NewParty = Omit<PartyRow, "status" | "paid" | "held">;
+export type NewParty = Omit<PartyRow, "status" | "received" | "held">;
 export type NewGuest = Pick<
   GuestRow,
   "id" | "code" | "channel" | "commitmentKey" | "name" | "place" | "deposit" | "signature"
 > & { openHash: string | null };
 
-const SCHEMA = `
+const FIRST = `
   CREATE TABLE IF NOT EXISTS parties (
     code TEXT PRIMARY KEY,
     token_hash TEXT NOT NULL UNIQUE,
@@ -120,6 +134,34 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS grants (address TEXT NOT NULL, at INTEGER NOT NULL) STRICT;
 `;
 
+/**
+ * The first version closed a budget even when the guest's refund had bounced. It did store what
+ * really went back, so whatever is missing from the deposit is what is still in the budget.
+ */
+const REMAINING = `
+  ALTER TABLE guests ADD COLUMN remaining TEXT;
+  UPDATE guests SET remaining = CAST(
+    CAST(deposit AS INTEGER) - CAST(paid AS INTEGER) - CAST(returned AS INTEGER) AS TEXT
+  ) WHERE state = 'closed';
+  UPDATE guests SET state = 'refund_pending' WHERE state = 'closed' AND remaining <> '0';
+  UPDATE parties SET status = 'partial'
+    WHERE status = 'settled' AND code IN (SELECT code FROM guests WHERE state = 'refund_pending');
+
+  ALTER TABLE parties RENAME COLUMN paid TO received;
+  ALTER TABLE parties DROP COLUMN held;
+  ALTER TABLE parties ADD COLUMN held TEXT NOT NULL DEFAULT '0';
+
+  CREATE TABLE demo_budgets (
+    code TEXT NOT NULL REFERENCES parties (code),
+    commitment_key TEXT NOT NULL,
+    at INTEGER NOT NULL,
+    PRIMARY KEY (code, commitment_key)
+  ) STRICT;
+`;
+
+/** Run once each, in order. The database remembers how many it has had. */
+const VERSIONS = [FIRST, REMAINING];
+
 type Row = Record<string, SQLOutputValue>;
 
 const text = (row: Row, column: string): string => {
@@ -142,7 +184,7 @@ const oneOf = <T extends string | number>(value: string | number, options: reado
   return found;
 };
 const STATUSES = ["open", "paused", "settling", "partial", "settled"] as const;
-const STATES = ["open", "closing", "closed", "failed"] as const;
+const STATES = ["open", "closing", "refund_pending", "closed", "failed"] as const;
 
 const toParty = (row: Row): PartyRow => ({
   code: text(row, "code"),
@@ -155,8 +197,8 @@ const toParty = (row: Row): PartyRow => ({
   status: oneOf(text(row, "status"), STATUSES),
   contract: text(row, "contract"),
   createHash: maybeText(row, "create_hash"),
-  paid: BigInt(text(row, "paid")),
-  held: row.held === 1,
+  received: BigInt(text(row, "received")),
+  held: BigInt(text(row, "held")),
 });
 
 const toGuest = (row: Row): GuestRow => ({
@@ -173,6 +215,7 @@ const toGuest = (row: Row): GuestRow => ({
   state: oneOf(text(row, "state"), STATES),
   paid: maybeUnits(row, "paid"),
   returned: maybeUnits(row, "returned"),
+  remaining: maybeUnits(row, "remaining"),
   openHash: maybeText(row, "open_hash"),
   settlementHash: maybeText(row, "settlement_hash"),
 });
@@ -196,7 +239,19 @@ export class Store {
     // FULL waits for the disk on every commit. An acknowledged note must survive a power cut.
     this.#db.exec("PRAGMA synchronous = FULL");
     this.#db.exec("PRAGMA foreign_keys = ON");
-    this.#db.exec(SCHEMA);
+    this.#upgrade();
+  }
+
+  #upgrade() {
+    const row = this.#db.prepare("PRAGMA user_version").get();
+    const done = row ? number(row, "user_version") : 0;
+    for (const [i, version] of VERSIONS.entries()) {
+      if (i < done) continue;
+      this.transaction(() => {
+        this.#db.exec(version);
+        this.#db.exec(`PRAGMA user_version = ${i + 1}`);
+      });
+    }
   }
 
   close() {
@@ -261,12 +316,15 @@ export class Store {
     );
   }
 
-  addPayout(code: string, paid: bigint, held: boolean) {
-    const party = this.party(code);
-    if (!party) return;
-    this.#sql("UPDATE parties SET paid = ?, held = ? WHERE code = ?").run(
-      String(party.paid + paid),
-      held ? 1 : 0,
+  /**
+   * Everything that leaves a budget goes through the party contract, and the contract pays nobody
+   * but the celebrant. So what it no longer holds has reached them, whoever sent the transaction.
+   */
+  recordPayout(code: string, held: bigint) {
+    const left = this.guests(code).reduce((sum, { paid }) => sum + (paid ?? 0n), 0n);
+    this.#sql("UPDATE parties SET received = ?, held = ? WHERE code = ?").run(
+      String(left > held ? left - held : 0n),
+      String(held),
       code,
     );
   }
@@ -319,6 +377,11 @@ export class Store {
     return this.#sql("SELECT * FROM guests WHERE code = ? ORDER BY rowid").all(code).map(toGuest);
   }
 
+  countGuests(code: string): number {
+    const row = this.#sql("SELECT count(*) AS n FROM guests WHERE code = ?").get(code);
+    return row ? number(row, "n") : 0;
+  }
+
   guest(id: string): GuestRow | null {
     const row = this.#sql("SELECT * FROM guests WHERE id = ?").get(id);
     return row ? toGuest(row) : null;
@@ -329,8 +392,12 @@ export class Store {
     return row ? toGuest(row) : null;
   }
 
+  /** Budgets of parties still going on that could need settling before the end. */
   openChannels(): string[] {
-    return this.#sql("SELECT channel FROM guests WHERE state = 'open'")
+    return this.#sql(
+      `SELECT channel FROM guests JOIN parties USING (code)
+       WHERE status IN ('open', 'paused') AND state IN ('open', 'failed')`,
+    )
       .all()
       .map((row) => text(row, "channel"));
   }
@@ -343,15 +410,25 @@ export class Store {
     this.#sql("UPDATE guests SET state = ? WHERE id = ?").run(state, id);
   }
 
-  /** Moves every budget of a party that is in one state to another. */
-  moveStates(code: string, from: BudgetState, to: BudgetState) {
-    this.#sql("UPDATE guests SET state = ? WHERE code = ? AND state = ?").run(to, code, from);
+  /** Puts every budget of a party that isn't finished in line to be settled. */
+  closeAll(code: string) {
+    this.#sql("UPDATE guests SET state = 'closing' WHERE code = ? AND state <> 'closed'").run(code);
   }
 
-  closeGuest(id: string, paid: bigint, returned: bigint, hash: string) {
+  /** The first transaction that closed a budget stays its settlement, even if a refund follows. */
+  recordBudget(id: string, standing: Standing, hash: string | null) {
     this.#sql(
-      `UPDATE guests SET state = 'closed', paid = ?, returned = ?, settlement_hash = ? WHERE id = ?`,
-    ).run(String(paid), String(returned), hash, id);
+      `UPDATE guests SET state = ?, deposit = ?, paid = ?, returned = ?, remaining = ?,
+         settlement_hash = coalesce(settlement_hash, ?) WHERE id = ?`,
+    ).run(
+      standing.state,
+      String(standing.deposit),
+      String(standing.paid),
+      String(standing.returned),
+      String(standing.remaining),
+      hash,
+      id,
+    );
   }
 
   // Notes
@@ -460,6 +537,30 @@ export class Store {
        RETURNING contract, hash`,
     ).get();
     return row ? { contract: text(row, "contract"), hash: maybeText(row, "hash") } : null;
+  }
+
+  hasDemoBudget(code: string, commitmentKey: string): boolean {
+    const found = this.#sql("SELECT 1 FROM demo_budgets WHERE code = ? AND commitment_key = ?");
+    return found.get(code, commitmentKey) !== undefined;
+  }
+
+  addDemoBudget(code: string, commitmentKey: string) {
+    this.#sql("INSERT INTO demo_budgets (code, commitment_key, at) VALUES (?, ?, ?)").run(
+      code,
+      commitmentKey,
+      Date.now(),
+    );
+  }
+
+  countDemoBudgets(since: number, code?: string): number {
+    const row =
+      code === undefined
+        ? this.#sql("SELECT count(*) AS n FROM demo_budgets WHERE at >= ?").get(since)
+        : this.#sql("SELECT count(*) AS n FROM demo_budgets WHERE at >= ? AND code = ?").get(
+            since,
+            code,
+          );
+    return row ? number(row, "n") : 0;
   }
 
   addGrant(address: string) {

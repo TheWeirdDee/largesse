@@ -1,8 +1,9 @@
 import { type Budget, dollars } from "@largesse/core";
 import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
+import { MAX_GUESTS, PARTIES_PER_DAY } from "../src/parties.js";
 import { newContract, TOKEN } from "./fake-chain.js";
-import { DETAILS, newGuest, newParty, open, Phone } from "./setup.js";
+import { DETAILS, newGuest, newParty, open, Phone, type Relay } from "./setup.js";
 
 describe("creating a party", () => {
   it("gives back the same party when the request is repeated", async () => {
@@ -18,6 +19,24 @@ describe("creating a party", () => {
     const celebrant = Keypair.random().publicKey();
     const creating = relay.parties.create({ ...DETAILS, celebrant }, "e".repeat(64));
     await expect(creating).rejects.toThrow("receive");
+  });
+
+  it("stops at the day's limit, even when everyone asks at once", async () => {
+    const relay = open();
+    for (let i = 0; i < PARTIES_PER_DAY - 2; i++) {
+      const deployed = { contract: newContract(), hash: null };
+      relay.parties.add(DETAILS, `known-${i}`, deployed, false);
+    }
+    const asked = Array.from({ length: 5 }, () => newParty(relay));
+    const answers = await Promise.allSettled(asked);
+    expect(answers.map(({ status }) => status).sort()).toEqual([
+      "fulfilled",
+      "fulfilled",
+      "rejected",
+      "rejected",
+      "rejected",
+    ]);
+    await expect(newParty(relay)).rejects.toThrow("busy");
   });
 });
 
@@ -100,6 +119,35 @@ describe("joining", () => {
     const code = await newParty(relay);
     relay.parties.end(code);
     await expect(newGuest(relay, code)).rejects.toThrow("closed");
+  });
+});
+
+describe("a full party", () => {
+  const fill = (relay: Relay, code: string, count: number) => {
+    for (let i = 0; i < count; i++) {
+      relay.store.addGuest({
+        id: `guest-${i}`,
+        code,
+        channel: newContract(),
+        commitmentKey: "ab".repeat(32),
+        name: "Ada",
+        place: null,
+        deposit: dollars(5n),
+        signature: "cd".repeat(64),
+        openHash: null,
+      });
+    }
+  };
+
+  it("gives its last places to nobody twice, however many ask at once", async () => {
+    const relay = open();
+    const code = await newParty(relay);
+    fill(relay, code, MAX_GUESTS - 2);
+    const answers = await Promise.allSettled(
+      Array.from({ length: 6 }, () => newGuest(relay, code)),
+    );
+    expect(answers.filter(({ status }) => status === "fulfilled")).toHaveLength(2);
+    expect(relay.parties.view(code, false).guests).toHaveLength(MAX_GUESTS);
   });
 });
 

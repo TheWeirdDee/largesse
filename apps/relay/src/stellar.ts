@@ -96,8 +96,8 @@ export class StellarChain implements Chain {
     return readHolder(this.#server, address, this.config.asset);
   }
 
-  budgets(channels: string[]): Promise<BudgetReading> {
-    return readBudgets(this.#server, this.#token, channels);
+  budgets(contracts: string[]): Promise<BudgetReading> {
+    return readBudgets(this.#server, this.#token, contracts);
   }
 
   async createdBy(hash: string): Promise<string | null> {
@@ -204,8 +204,6 @@ export class StellarChain implements Chain {
       ledger: found.ledger,
       closed: [] as Closed[],
       skipped: [] as { channel: string; reason: number }[],
-      paid: 0n,
-      held: false,
     };
     for (const event of found.events.contractEventsXdr.flat()) {
       const [name, subject] = event.body.v0.topics.map((topic): unknown => scValToNative(topic));
@@ -216,10 +214,6 @@ export class StellarChain implements Chain {
         outcome.closed.push({ channel, paid, refunded, held });
       } else if (name === "channel_skipped") {
         outcome.skipped.push({ channel: String(subject), reason: Number(data.reason) });
-      } else if (name === "party_paid") {
-        outcome.paid += BigInt(data.amount);
-      } else if (name === "payout_held") {
-        outcome.held = true;
       }
     }
     return outcome;

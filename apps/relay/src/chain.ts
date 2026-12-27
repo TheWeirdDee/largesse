@@ -36,17 +36,15 @@ export type Outcome =
       state: "confirmed";
       ledger: number;
       closed: Closed[];
+      /** Budgets the contract passed over, with its reason. */
       skipped: { channel: string; reason: number }[];
-      /** What reached the celebrant in this transaction. */
-      paid: bigint;
-      /** True when the celebrant's account couldn't take it. */
-      held: boolean;
     };
 
 /** Everything the relay asks of Stellar. */
 export interface Chain {
   holder(address: string): Promise<Holder>;
-  budgets(channels: string[]): Promise<BudgetReading>;
+  /** Reads budgets, and what any other contract holds, such as the party's own. */
+  budgets(contracts: string[]): Promise<BudgetReading>;
   /** The contract a confirmed transaction created, or null. */
   createdBy(hash: string): Promise<string | null>;
   createParty(celebrant: string, salt: Uint8Array): Promise<Deployed>;

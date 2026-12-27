@@ -157,6 +157,8 @@ export class Room {
     } else if (message.t === "state") {
       const { status, settlement } = message;
       this.#update({ ...party, status, settlement: toSettlement(settlement) });
+    } else if (message.t === "here") {
+      this.#update({ ...party, here: message.guests });
     } else if (message.t === "spray") {
       const spray = toSpray(message.spray);
       const sprayed = BigInt(message.spray.total);
@@ -169,8 +171,9 @@ export class Room {
   }
 
   #arrive(wire: WireParty) {
-    const party = toParty(wire);
     const first = this.#state.kind !== "ready";
+    const here = this.#state.kind === "ready" ? this.#state.party.here : [];
+    const party = { ...toParty(wire), here };
     this.#failures = 0;
     this.#update(party);
     if (first) {

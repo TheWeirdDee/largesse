@@ -2,6 +2,7 @@
 
 import { type ReactNode, useMemo } from "react";
 import { copy } from "@/content/copy";
+import { looseEnds } from "@/lib/party/books";
 import { useShower } from "@/lib/party/hooks";
 import type { Room } from "@/lib/party/room";
 import { isLive, type Party } from "@/lib/party/types";
@@ -18,7 +19,11 @@ function noticeFor(party: Party, connected: boolean): string | null {
   if (!connected) return words.reconnecting;
   if (party.status === "paused") return words.paused;
   const done = settledCount(party);
-  if (party.status === "partial") return words.partialText(done, party.guests.length);
+  if (party.status === "partial") {
+    const { unsettled, held } = looseEnds(party);
+    if (unsettled > 0) return words.partialText(done, party.guests.length);
+    return held > 0n ? words.heldText(party.celebrantName) : words.refundText(party.celebrantName);
+  }
   if (party.status !== "settling") return null;
   return done > 0 ? words.partialText(done, party.guests.length) : words.finalizing;
 }
@@ -54,8 +59,8 @@ export function LiveHall({
     <HallStage
       partyName={party.name}
       celebrant={party.celebrantName}
-      total={settled ? (settlement?.paid ?? 0n) : totalSprayed(party)}
-      totalLabel={settled ? words.confirmed : words.total}
+      total={settled ? (settlement?.received ?? 0n) : totalSprayed(party)}
+      totalLabel={settled ? words.confirmed : words.liveTotal}
       top={top}
       last={last ? sprayView(party, last) : null}
       source={shower}

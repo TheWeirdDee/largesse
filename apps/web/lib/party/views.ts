@@ -1,5 +1,7 @@
+import { formatDollars } from "@largesse/core/money";
 import type { HallGuest, HallSpray } from "@/components/hall-stage";
 import { copy } from "@/content/copy";
+import { looseEnds } from "./books";
 import type { Guest, Party, Spray } from "./types";
 
 /** The name anyone may see. A hidden one never reaches this browser unless it is the host's. */
@@ -35,6 +37,18 @@ export function sprayView(party: Party, spray: Spray): HallSpray {
 export const lastMinute = (recent: Spray[], now: number): number =>
   recent.filter(({ at }) => now - at < 60_000).length;
 
-/** How far the settlement has come, counted in budgets. */
+/** What still has to happen before a party that has ended is settled, one sentence for each. */
+export function looseEndLines(party: Party): string[] {
+  const words = copy.console;
+  const { unsettled, held, refunds, refundAmount } = looseEnds(party);
+  const back = formatDollars(refundAmount);
+  return [
+    ...(unsettled > 0 ? [words.partial(unsettled)] : []),
+    ...(held > 0n ? [words.held(party.celebrantName, formatDollars(held))] : []),
+    ...(refunds > 0 ? [party.demo ? words.demoRefunds(back) : words.refunds(refunds, back)] : []),
+  ];
+}
+
+/** How far the settlement has come, counted in budgets with nothing left in them. */
 export const settledCount = (party: Party): number =>
   party.guests.filter(({ state }) => state === "closed").length;

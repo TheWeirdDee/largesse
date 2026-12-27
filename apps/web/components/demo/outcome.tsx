@@ -6,7 +6,7 @@ import { explorerTransaction, shorten } from "@/lib/network";
 import { relay } from "@/lib/party/relay";
 import { hostTokens } from "@/lib/party/slips";
 import type { Party } from "@/lib/party/types";
-import { settledCount } from "@/lib/party/views";
+import { looseEndLines, settledCount } from "@/lib/party/views";
 import { Button, ButtonLink } from "../button";
 
 const words = copy.demo;
@@ -41,8 +41,8 @@ export function Outcome({ party, onAgain }: { party: Party; onAgain: () => void 
       </h2>
       <p role="status" className="mt-3 text-lg">
         {status === "settled"
-          ? words.settled(formatDollars(settlement?.paid ?? 0n), settlement?.hashes.length ?? 0)
-          : copy.console.partial(guests.length - done)}
+          ? words.settled(formatDollars(settlement?.received ?? 0n), settlement?.hashes.length ?? 0)
+          : looseEndLines(party).join(" ")}
       </p>
       <dl className="mt-5 border-b border-ink/35">
         {guests.map((guest) => (
@@ -55,6 +55,9 @@ export function Outcome({ party, onAgain }: { party: Party; onAgain: () => void 
             {guest.returned === null ? null : (
               <dd className="col-span-2">{words.returned(formatDollars(guest.returned))}</dd>
             )}
+            {guest.remaining ? (
+              <dd className="col-span-2">{words.remaining(formatDollars(guest.remaining))}</dd>
+            ) : null}
           </div>
         ))}
       </dl>

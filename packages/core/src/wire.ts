@@ -19,7 +19,13 @@ export const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 export const CODE_LENGTH = 6;
 
 export type PartyStatus = "open" | "paused" | "settling" | "partial" | "settled";
-export type BudgetState = "open" | "closing" | "closed" | "failed";
+export type BudgetState =
+  | "open"
+  | "closing"
+  /** The celebrant's part was paid, but the guest's account couldn't take the rest back. */
+  | "refund_pending"
+  | "closed"
+  | "failed";
 
 export interface WireGuest {
   id: string;
@@ -32,9 +38,14 @@ export interface WireGuest {
   /** The latest total the server accepted and stored. */
   sprayed: string;
   state: BudgetState;
-  /** What Stellar confirmed was paid out of the budget and given back, once it has closed. */
+  /**
+   * Where the deposit is, as last read from Stellar: paid out for the celebrant, given back to the
+   * guest, and still in the budget. The three always add up to the deposit. Null until a
+   * settlement has looked.
+   */
   paid: string | null;
   returned: string | null;
+  remaining: string | null;
   openHash: string | null;
   settlementHash: string | null;
 }
@@ -52,10 +63,10 @@ export interface WireSpray {
 export interface WireSettlement {
   /** Confirmed transactions, oldest first. */
   hashes: string[];
-  /** Confirmed as received by the celebrant. */
-  paid: string;
-  /** True while the celebrant's account can't take the money and the party contract keeps it. */
-  held: boolean;
+  /** What reached the celebrant's account. It can be less than what left the budgets. */
+  received: string;
+  /** What the party contract still keeps because the celebrant's account couldn't take it. */
+  held: string;
 }
 
 export interface WireParty {
@@ -94,6 +105,8 @@ export type ClientMessage =
       total: string;
       signature: string;
     }
+  /** This browser sprays from the budget. The host's screen shows the phone as connected. */
+  | { t: "seat"; channel: string }
   | { t: "host"; token: string };
 
 export type ServerMessage =
@@ -102,6 +115,8 @@ export type ServerMessage =
   | { t: "guest"; guest: WireGuest }
   | { t: "state"; status: PartyStatus; settlement: WireSettlement | null }
   | { t: "spray"; spray: WireSpray }
+  /** The guests whose phones are connected right now. Only hosts get this. */
+  | { t: "here"; guests: string[] }
   /** The note is on disk. `total` repeats the one that was sent. */
   | { t: "ack"; channel: string; total: string }
   | { t: "refused"; channel: string; total: string; reason: Refusal; accepted: string }
