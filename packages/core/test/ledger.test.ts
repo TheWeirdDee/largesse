@@ -116,6 +116,18 @@ describe("reading budgets", () => {
     expect([...budgets.keys()]).toEqual([CHANNEL]);
   });
 
+  it("tells an empty contract from one the ledger has no balance for", async () => {
+    const server = network([
+      budget(CHANNEL, stored),
+      balance(PARTY, dollars(3n)),
+      balance(OTHER, 0n),
+    ]);
+    const { balances } = await readBudgets(server, TOKEN, [CHANNEL, PARTY, OTHER]);
+    expect(balances.has(CHANNEL)).toBe(false);
+    expect(balances.get(PARTY)).toBe(dollars(3n));
+    expect(balances.get(OTHER)).toBe(0n);
+  });
+
   it("splits a big party into requests the network accepts", async () => {
     const server = network([]);
     await readBudgets(server, TOKEN, Array(130).fill(CHANNEL));

@@ -9,6 +9,7 @@ export class MoneyError extends Error {
   override readonly name = "MoneyError";
 }
 
+const GROUPED = new Intl.NumberFormat("en-US");
 const DECIMAL = /^(0|[1-9]\d*)(?:\.(\d{1,7}))?$/;
 
 /** Parses a plain decimal string such as "12.5" into units. Rejects signs, exponents and spaces. */
@@ -32,7 +33,7 @@ export function formatAmount(units: bigint): string {
 /** Display format: "$1,412.50". Never rounds up: anything below a cent is cut off. */
 export function formatDollars(units: bigint): string {
   assertUnits(units);
-  const whole = (units / UNITS_PER_DOLLAR).toString().replace(/\B(?=(\d{3})+$)/g, ",");
+  const whole = GROUPED.format(units / UNITS_PER_DOLLAR);
   const cents = (units % UNITS_PER_DOLLAR) / 100_000n;
   return cents === 0n ? `$${whole}` : `$${whole}.${cents.toString().padStart(2, "0")}`;
 }

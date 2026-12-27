@@ -19,6 +19,8 @@ export interface Budget {
 
 export interface BudgetReading {
   budgets: Map<string, Budget>;
+  /** What each contract holds, budget or not. Missing when the ledger has no such entry. */
+  balances: Map<string, bigint>;
   latestLedger: number;
 }
 
@@ -45,22 +47,23 @@ const balanceKey = (token: string, holder: string) =>
     xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Balance"), Address.fromString(holder).toScVal()]),
   );
 
-/** Reads budgets that hold one token. Addresses that aren't budgets are left out. */
+/** Reads contracts that hold one token. Those that aren't budgets only show up in `balances`. */
 export async function readBudgets(
   server: Reader,
   token: string,
-  channels: string[],
+  contracts: string[],
 ): Promise<BudgetReading> {
   const budgets = new Map<string, Budget>();
+  const balances = new Map<string, bigint>();
   let latestLedger = 0;
-  for (let start = 0; start < channels.length; start += PER_REQUEST) {
-    const group = channels.slice(start, start + PER_REQUEST);
+  for (let start = 0; start < contracts.length; start += PER_REQUEST) {
+    const group = contracts.slice(start, start + PER_REQUEST);
     const reply = await server.getLedgerEntries(
       ...group.map(instanceKey),
       ...group.map((channel) => balanceKey(token, channel)),
     );
-    latestLedger = reply.latestLedger;
-    const balances = new Map<string, bigint>();
+    // The oldest of the answers is the one the whole reading can be trusted for.
+    latestLedger = start === 0 ? reply.latestLedger : Math.min(latestLedger, reply.latestLedger);
     for (const { val } of reply.entries) {
       if (val.type !== "contractData") continue;
       const { contract, key, val: value } = val.contractData;
@@ -77,7 +80,7 @@ export async function readBudgets(
       if (budget) budget.balance = balances.get(channel) ?? 0n;
     }
   }
-  return { budgets, latestLedger };
+  return { budgets, balances, latestLedger };
 }
 
 function budgetFrom(channel: string, instance: xdr.ScContractInstance): Budget | null {
