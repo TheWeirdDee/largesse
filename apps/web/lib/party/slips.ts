@@ -27,13 +27,39 @@ export interface Slip {
 }
 
 const PREFIX = "largesse.slip.";
+const HOST_PREFIX = "largesse.host.";
+const PROBE = "largesse.probe";
 const nameOf = (code: string, seat: Seat) => `${PREFIX}${code}.${seat}`;
 
-/** Used when the browser refuses to store anything, as some private windows do. */
+/** Holds what the browser refuses to store, as some private windows do. It goes with the page. */
 const unsaved = new Map<string, string>();
 
+function recall(name: string): string | null {
+  const held = unsaved.get(name);
+  if (held !== undefined) return held;
+  try {
+    return localStorage.getItem(name);
+  } catch (error) {
+    console.warn("This browser won't let the page read what it kept", error);
+    return null;
+  }
+}
+
+/** False when the text will be gone as soon as this page closes. */
+function keep(name: string, text: string): boolean {
+  try {
+    localStorage.setItem(name, text);
+    unsaved.delete(name);
+    return true;
+  } catch (error) {
+    console.warn("This browser won't keep things for the next visit", error);
+    unsaved.set(name, text);
+    return false;
+  }
+}
+
 function read(name: string): Slip | null {
-  const text = unsaved.get(name) ?? localStorage.getItem(name);
+  const text = recall(name);
   if (!text) return null;
   try {
     return JSON.parse(text);
@@ -44,34 +70,47 @@ function read(name: string): Slip | null {
 }
 
 export const slips = {
+  /** Asked before any money moves: would a slip still be here after a refresh? */
+  canKeep(): boolean {
+    const kept = keep(PROBE, "1");
+    slips.forget(PROBE);
+    return kept;
+  },
+
   find: (code: string, seat: Seat = "me"): Slip | null => read(nameOf(code, seat)),
 
-  save(slip: Slip) {
-    const name = nameOf(slip.code, slip.seat);
+  save: (slip: Slip): boolean => keep(nameOf(slip.code, slip.seat), JSON.stringify(slip)),
+
+  /** True while the slip only lives in this page. */
+  isUnsaved: (slip: Slip): boolean => unsaved.has(nameOf(slip.code, slip.seat)),
+
+  remove: (slip: Slip) => slips.forget(nameOf(slip.code, slip.seat)),
+
+  forget(name: string) {
+    unsaved.delete(name);
     try {
-      localStorage.setItem(name, JSON.stringify(slip));
+      localStorage.removeItem(name);
     } catch (error) {
-      console.warn("This browser won't keep the budget slip", error);
-      unsaved.set(name, JSON.stringify(slip));
+      console.warn("This browser won't let the page clear what it kept", error);
     }
   },
 
-  remove(slip: Slip) {
-    localStorage.removeItem(nameOf(slip.code, slip.seat));
-    unsaved.delete(nameOf(slip.code, slip.seat));
-  },
-
   all(): Slip[] {
-    return Object.keys(localStorage)
+    let stored: string[] = [];
+    try {
+      stored = Object.keys(localStorage);
+    } catch (error) {
+      console.warn("This browser won't let the page read what it kept", error);
+    }
+    return [...new Set([...stored, ...unsaved.keys()])]
       .filter((name) => name.startsWith(PREFIX))
       .flatMap((name) => read(name) ?? []);
   },
 };
 
-const HOST_PREFIX = "largesse.host.";
-
 /** The host's tokens, one for each party started in this browser. */
 export const hostTokens = {
-  find: (code: string): string | null => localStorage.getItem(HOST_PREFIX + code),
-  save: (code: string, token: string) => localStorage.setItem(HOST_PREFIX + code, token),
+  find: (code: string): string | null => recall(HOST_PREFIX + code),
+  save: (code: string, token: string): boolean => keep(HOST_PREFIX + code, token),
+  isUnsaved: (code: string): boolean => unsaved.has(HOST_PREFIX + code),
 };

@@ -38,6 +38,10 @@ export interface ConnectedWallet {
 
 export interface Funding {
   wallets: Wallet[];
+  /** True when the wallet code couldn't be fetched. */
+  broken: boolean;
+  /** True when this browser won't remember the budget once the page is closed. */
+  forgetful: boolean;
   connected: ConnectedWallet | null;
   /** What is happening right now, or null when it's the guest's turn. */
   busy: "connecting" | "settingUp" | FundingStep | null;
@@ -104,7 +108,8 @@ const loadStellar = () => import("../stellar/budgets");
  * a refresh, a crash or a lost reply never leaves money in a budget this browser can't find.
  */
 export function useFunding(party: Party, person: Person, onReady: (slip: Slip) => void): Funding {
-  const { wallets, approve, sign, forgetApproval } = useWallets(!party.demo);
+  const { wallets, broken, approve, sign, forgetApproval } = useWallets(!party.demo);
+  const [forgetful, setForgetful] = useState(false);
   const [connected, setConnected] = useState<ConnectedWallet | null>(null);
   const [busy, setBusy] = useState<Funding["busy"]>(null);
   const [problem, setProblem] = useState<FundingProblem | null>(null);
@@ -114,6 +119,7 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
   useEffect(() => {
     const slip = slips.find(party.code);
     if (slip && !slip.guest) setUnfinished(slip);
+    setForgetful(!slips.canKeep());
   }, [party.code]);
 
   /** Runs one thing at a time and turns whatever it throws into a sentence. */
@@ -244,6 +250,8 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
 
   return {
     wallets,
+    broken,
+    forgetful,
     connected,
     busy,
     problem,

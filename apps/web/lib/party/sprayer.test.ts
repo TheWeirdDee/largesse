@@ -2,13 +2,13 @@ import { dollars } from "@largesse/core/money";
 import type { ClientMessage, ServerMessage } from "@largesse/core/wire";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Denomination } from "@/lib/notes";
-import { Sprayer, type Unsent } from "./sprayer";
+import { Sprayer, type Unsent, undelivered } from "./sprayer";
 
 const usd = (amount: number) => String(dollars(BigInt(amount)));
 
 /** The relay's rule for accepting totals, reached over a line that can be cut or lose replies. */
 function setup(deposit = 100) {
-  const line = { up: true, deaf: false, refuse: null as string | null };
+  const line = { up: true, deaf: false, paused: false, refuse: null as string | null };
   const server = { accepted: 0n, heard: [] as string[] };
   let saved: { accepted: bigint; unsent: Unsent[] } = { accepted: 0n, unsent: [] };
   const replies: ServerMessage[] = [];
@@ -20,6 +20,9 @@ function setup(deposit = 100) {
       const reason = line.refuse as "slow";
       line.refuse = null;
       return replies.push({ t: "refused", channel, total, reason, accepted });
+    }
+    if (line.paused) {
+      return replies.push({ t: "refused", channel, total, reason: "paused", accepted });
     }
     if (BigInt(total) > server.accepted) {
       if (BigInt(total) !== server.accepted + dollars(BigInt(note))) {
@@ -137,11 +140,32 @@ describe("when the server disagrees", () => {
     expect(phone.getState()).toMatchObject({ pending: 0n, status: "landed" });
   });
 
+  it("hands in a long night of offline notes a few at a time", () => {
+    const { line, phone, server, make, saved } = setup(1000);
+    line.up = false;
+    for (let i = 0; i < 300; i++) phone.flick(1);
+    line.up = true;
+    let [onTheWay, most] = [0, 0];
+    const { accepted, unsent } = saved();
+    const reopened = make(accepted, unsent);
+    reopened.resume(0n);
+    most = server.heard.length;
+    expect(most).toBe(20);
+    while (server.heard.length > onTheWay) {
+      onTheWay = server.heard.length;
+      const total = server.heard[onTheWay - 1] ?? "0";
+      reopened.hear({ t: "ack", channel: "C", total });
+    }
+    expect(server.accepted).toBe(dollars(300n));
+    expect(server.heard).toHaveLength(300);
+    expect(reopened.getState()).toMatchObject({ pending: 0n, status: "landed" });
+  });
+
   it("gives refused notes back instead of counting them", () => {
     const { line, phone, flick, deliver } = setup();
     flick(5);
     deliver();
-    line.refuse = "paused";
+    line.refuse = "signature";
     flick(20, 20);
     deliver();
     expect(phone.getState()).toEqual({ accepted: dollars(5n), pending: 0n, status: "refused" });
@@ -161,5 +185,58 @@ describe("when the server disagrees", () => {
     deliver();
     expect(server.accepted <= dollars(25n)).toBe(true);
     expect(phone.getState().pending).toBe(0n);
+  });
+});
+
+describe("when the host pauses or ends the party", () => {
+  it("keeps notes thrown just before a pause and lands them after it", () => {
+    const { line, phone, server, flick, deliver } = setup();
+    line.paused = true;
+    flick(5, 20);
+    deliver();
+    expect(phone.getState()).toEqual({ accepted: 0n, pending: dollars(25n), status: "held" });
+    line.paused = false;
+    phone.release();
+    deliver();
+    expect(server.accepted).toBe(dollars(25n));
+    expect(phone.getState()).toMatchObject({ pending: 0n, status: "landed" });
+  });
+
+  it("doesn't send notes thrown offline into a paused party", () => {
+    const { line, phone, server, flick, deliver } = setup();
+    line.up = false;
+    flick(5, 1);
+    line.up = true;
+    line.paused = true;
+    phone.resume(0n, false);
+    expect(server.heard).toEqual([]);
+    expect(phone.getState()).toMatchObject({ pending: dollars(6n), status: "held" });
+    line.paused = false;
+    phone.release();
+    deliver();
+    expect(server.heard).toEqual([usd(5), usd(6)]);
+  });
+
+  it("remembers what didn't reach a party that ended meanwhile", () => {
+    const { line, phone, server, flick, saved } = setup();
+    line.deaf = true;
+    flick(5);
+    line.up = false;
+    flick(20, 1);
+    // The $5 arrived and only its reply was lost. The party ended before the rest could go.
+    line.up = true;
+    phone.resume(server.accepted, false);
+    expect(server.heard).toEqual([usd(5)]);
+    expect(undelivered(saved().unsent, server.accepted)).toBe(dollars(21n));
+    expect(undelivered(saved().unsent, dollars(26n))).toBe(0n);
+  });
+
+  it("remembers a note that arrived a moment too late", () => {
+    const { line, phone, flick, deliver, saved } = setup();
+    line.refuse = "over";
+    flick(20);
+    deliver();
+    expect(phone.getState().accepted).toBe(0n);
+    expect(undelivered(saved().unsent, 0n)).toBe(dollars(20n));
   });
 });

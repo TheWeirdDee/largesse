@@ -8,6 +8,7 @@ import type { Slip } from "@/lib/party/slips";
 import type { Party } from "@/lib/party/types";
 import { useSoleTab } from "@/lib/use-sole-tab";
 import { Button } from "../button";
+import { ReloadButton } from "../reload-button";
 import { type Blocked, SprayPanel } from "../spray-panel";
 
 /** Sprays from one real budget. Two tabs would sign over each other, so only one may do it. */
@@ -29,7 +30,7 @@ export function BudgetPanel({
   footer?: ReactNode;
 }) {
   const { duplicate, takeOver } = useSoleTab(slip.channel);
-  const { accepted, pending, status, flick } = useSprayer(room, duplicate ? null : slip);
+  const { accepted, pending, status, flick, broken } = useSprayer(room, duplicate ? null : slip);
   const deposit = BigInt(slip.deposit);
 
   if (duplicate) {
@@ -39,6 +40,15 @@ export function BudgetPanel({
         <Button tone="cream" onClick={takeOver}>
           {copy.guest.useThisTab}
         </Button>
+      </div>
+    );
+  }
+
+  if (broken) {
+    return (
+      <div role="alert" className="ground-olive grid h-full place-content-center gap-6 p-6">
+        <h2 className="headline text-4xl">{copy.guest.spray.broken}</h2>
+        <ReloadButton tone="cream" />
       </div>
     );
   }

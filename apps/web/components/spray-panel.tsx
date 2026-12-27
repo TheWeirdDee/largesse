@@ -11,7 +11,16 @@ import { NoteStack } from "./note-stack";
 import { RollingTotal } from "./rolling-total";
 import styles from "./spray-panel.module.css";
 
-export type SprayStatus = "idle" | "sending" | "landed" | "waiting" | "refused" | "offline";
+export type SprayStatus =
+  | "idle"
+  | "sending"
+  | "landed"
+  /** Kept on the phone until there is a connection. */
+  | "waiting"
+  /** Kept on the phone until the host carries on. */
+  | "held"
+  | "refused"
+  | "offline";
 /** Why nothing can be sprayed for now. */
 export type Blocked = "paused" | "steadying" | "usedUp";
 
@@ -20,6 +29,7 @@ const lines = {
   sending: { text: copy.guest.spray.sending, icon: LoaderCircle },
   landed: { text: copy.guest.spray.landed, icon: Check },
   waiting: { text: copy.guest.spray.waiting, icon: CloudOff },
+  held: { text: copy.guest.spray.held, icon: Pause },
   refused: { text: copy.guest.spray.refused, icon: TriangleAlert },
   offline: { text: copy.guest.spray.offline, icon: CloudOff },
   paused: { text: copy.guest.spray.paused, icon: Pause },
@@ -68,7 +78,9 @@ export function SprayPanel({
   const gone = accepted + pending;
   const left = deposit > gone ? deposit - gone : 0n;
   const denomination = within(wanted, left);
-  const shown = blocked ?? status;
+  /** Notes still on the phone. What became of them matters more than why no more can go. */
+  const kept = pending > 0n && (status === "waiting" || status === "held");
+  const shown = kept ? status : (blocked ?? status);
   const { text, icon: Icon } = lines[shown];
 
   return (
@@ -85,8 +97,8 @@ export function SprayPanel({
             <dt>{copy.guest.spray.sprayed}</dt>
             <dd>{formatDollars(accepted)}</dd>
           </div>
-          <div data-empty={pending === 0n}>
-            <dt>{copy.guest.spray.pending}</dt>
+          <div data-empty={pending === 0n} data-kept={kept}>
+            <dt>{kept ? copy.guest.spray.unsent : copy.guest.spray.pending}</dt>
             <dd>{formatDollars(pending)}</dd>
           </div>
         </dl>

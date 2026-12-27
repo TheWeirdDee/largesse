@@ -29,6 +29,14 @@ export interface SprayerOptions {
 }
 
 const RESEND_AFTER = 400;
+/** More than this on the way at once only makes the server ask for patience. */
+const ON_THE_WAY = 20;
+
+/** What was thrown but never reached the party. Nobody was charged for it. */
+export const undelivered = (unsent: Unsent[], accepted: bigint): bigint =>
+  unsent
+    .filter((one) => BigInt(one.total) > accepted)
+    .reduce((sum, { note }) => sum + dollars(BigInt(note)), 0n);
 
 /**
  * Turns flicks into signed totals and gets each one accepted exactly once.
@@ -43,6 +51,8 @@ export class Sprayer {
   #status: SprayStatus = "idle";
   #state: SprayerState;
   #resend: ReturnType<typeof setTimeout> | null = null;
+  /** How many of the unsent notes are on the way, counted from the oldest. */
+  #sent = 0;
   readonly #watchers = new Set<() => void>();
 
   constructor(private readonly options: SprayerOptions) {
@@ -67,16 +77,35 @@ export class Sprayer {
     this.#unsent.push(one);
     this.#remember();
     // While a resend is due, this note goes out with the others, in order.
-    this.#show(this.#resend || this.#sendOne(one) ? "sending" : "waiting");
+    if (this.#status === "held") this.#show("held");
+    else this.#show(this.#resend || this.#send() ? "sending" : "waiting");
     return true;
   }
 
-  /** The connection came up and the server says what it has accepted from this budget. */
-  resume(accepted: bigint) {
+  /**
+   * The connection came up and the server says what it has accepted from this budget. Unless the
+   * party is open, what is still waiting goes on waiting.
+   */
+  resume(accepted: bigint, open = true) {
     this.stop();
-    this.#rebase(accepted);
-    if (this.#unsent.length > 0) this.#sendAll();
-    else this.#show(this.#status === "refused" ? "refused" : "idle");
+    const waited = this.#unsent.length > 0;
+    const dropped = this.#rebase(accepted);
+    if (this.#unsent.length === 0) {
+      if (dropped || this.#status === "refused") this.#show("refused");
+      else this.#show(waited ? "landed" : "idle");
+    } else if (open) this.#show(this.#send() ? "sending" : "waiting");
+    else this.#show("held");
+  }
+
+  /** The host has paused the party. Notes that were already thrown wait for it to go on. */
+  hold() {
+    this.stop();
+    if (this.#unsent.length > 0) this.#show("held");
+  }
+
+  /** The host carries on, and so do the notes that waited. */
+  release() {
+    if (this.#status === "held") this.resume(this.#accepted);
   }
 
   offline() {
@@ -88,9 +117,13 @@ export class Sprayer {
     if (message.t === "ack" && message.channel === this.options.channel) {
       const total = BigInt(message.total);
       if (total > this.#accepted) this.#accepted = total;
+      const before = this.#unsent.length;
       this.#unsent = this.#unsent.filter((one) => BigInt(one.total) > total);
+      this.#sent = Math.max(0, this.#sent - (before - this.#unsent.length));
       this.#remember();
-      this.#show(this.#unsent.length > 0 ? "sending" : "landed");
+      if (this.#status === "held") return this.#show("held");
+      if (this.#unsent.length === 0) return this.#show("landed");
+      this.#show(this.#resend || this.#send() ? "sending" : "waiting");
     } else if (message.t === "refused" && message.channel === this.options.channel) {
       this.#refused(message.reason, BigInt(message.accepted));
     }
@@ -99,6 +132,7 @@ export class Sprayer {
   stop() {
     if (this.#resend) clearTimeout(this.#resend);
     this.#resend = null;
+    this.#sent = 0;
   }
 
   #refused(reason: Refusal, accepted: bigint) {
@@ -107,9 +141,14 @@ export class Sprayer {
     if (reason === "base" || reason === "slow") {
       this.#resend = setTimeout(() => {
         this.#resend = null;
-        this.#rebase(accepted > this.#accepted ? accepted : this.#accepted);
-        this.#sendAll();
+        this.resume(accepted > this.#accepted ? accepted : this.#accepted);
       }, RESEND_AFTER);
+      return;
+    }
+    // Neither is the note's fault. After a pause it goes out again, and once the party is over the
+    // receipt says what didn't make it.
+    if (reason === "paused" || reason === "over") {
+      this.hold();
       return;
     }
     this.#unsent = [];
@@ -118,15 +157,22 @@ export class Sprayer {
     this.#show("refused");
   }
 
-  /** Forgets notes the server already has and signs the rest again on top of its total. */
-  #rebase(accepted: bigint) {
+  /**
+   * Forgets notes the server already has and signs the rest again on top of its total. Returns
+   * true when the budget no longer covers all of them.
+   */
+  #rebase(accepted: bigint): boolean {
     this.#accepted = accepted;
+    let dropped = false;
     let total = accepted;
     this.#unsent = this.#unsent
       .filter((one) => BigInt(one.total) > accepted)
       .flatMap(({ note, ...before }) => {
         const next = total + dollars(BigInt(note));
-        if (next > this.options.deposit) return [];
+        if (next > this.options.deposit) {
+          dropped = true;
+          return [];
+        }
         total = next;
         const same = before.total === String(next);
         return [
@@ -138,15 +184,16 @@ export class Sprayer {
         ];
       });
     this.#remember();
+    return dropped;
   }
 
-  #sendAll() {
-    if (this.#unsent.length === 0) this.#show("landed");
-    else this.#show(this.#unsent.every((one) => this.#sendOne(one)) ? "sending" : "waiting");
-  }
-
-  #sendOne(one: Unsent): boolean {
-    return this.options.send({ t: "spray", channel: this.options.channel, ...one });
+  /** Sends what fits on the way, oldest first. False when there is no connection. */
+  #send(): boolean {
+    for (const one of this.#unsent.slice(this.#sent, ON_THE_WAY)) {
+      if (!this.options.send({ t: "spray", channel: this.options.channel, ...one })) return false;
+      this.#sent++;
+    }
+    return true;
   }
 
   #promised(): bigint {

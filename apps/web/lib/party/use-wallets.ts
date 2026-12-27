@@ -7,20 +7,27 @@ import type { Wallet } from "../stellar/wallets";
 /** The wallets this browser can use, and a way to have one sign. */
 export function useWallets(wanted: boolean) {
   const [wallets, setWallets] = useState<Wallet[]>([]);
+  const [broken, setBroken] = useState(false);
   const [approve, setApprove] = useState<(() => void) | null>(null);
 
   useEffect(() => {
     if (!wanted) return;
     let gone = false;
     // The Stellar code is fetched now too, so a tap on a wallet never waits for a download.
-    Promise.all([import("../stellar/wallets"), import("../stellar/budgets")]).then(
-      async ([{ popupWallets, warmUp, findFreighter }]) => {
-        if (gone) return;
-        setWallets(popupWallets);
-        const [freighter] = await Promise.all([findFreighter(), warmUp()]);
-        if (!gone && freighter) setWallets([freighter, ...popupWallets]);
-      },
-    );
+    const load = async () => {
+      const [{ popupWallets, warmUp, findFreighter }] = await Promise.all([
+        import("../stellar/wallets"),
+        import("../stellar/budgets"),
+      ]);
+      if (gone) return;
+      setWallets(popupWallets);
+      const [freighter] = await Promise.all([findFreighter(), warmUp()]);
+      if (!gone && freighter) setWallets([freighter, ...popupWallets]);
+    };
+    load().catch((error: unknown) => {
+      console.error("The wallets didn't load", error);
+      if (!gone) setBroken(true);
+    });
     return () => {
       gone = true;
     };
@@ -38,5 +45,5 @@ export function useWallets(wanted: boolean) {
   }, []);
 
   const forgetApproval = useCallback(() => setApprove(null), []);
-  return { wallets, approve, sign, forgetApproval };
+  return { wallets, broken, approve, sign, forgetApproval };
 }

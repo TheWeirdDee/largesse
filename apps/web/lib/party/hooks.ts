@@ -66,8 +66,13 @@ const RESTING: SprayerState = { accepted: 0n, pending: 0n, status: "idle" };
 export function useSprayer(
   room: Room | null,
   slip: Slip | null,
-): SprayerState & { flick: ((note: Denomination) => boolean) | null } {
+): SprayerState & {
+  flick: ((note: Denomination) => boolean) | null;
+  /** True when the signing code couldn't be fetched, which a bad line can cause. */
+  broken: boolean;
+} {
   const [sprayer, setSprayer] = useState<Sprayer | null>(null);
+  const [broken, setBroken] = useState(false);
   const channel = slip?.guest ? slip.channel : null;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the saved slip changes with every note
@@ -78,7 +83,7 @@ export function useSprayer(
     let gone = false;
     let made: Sprayer | null = null;
     const stops: (() => void)[] = [];
-    import("../stellar/budgets").then(({ totalSigner }) => {
+    const start = ({ totalSigner }: typeof import("../stellar/budgets")) => {
       if (gone) return;
       const one = new Sprayer({
         channel: ready.channel,
@@ -95,10 +100,17 @@ export function useSprayer(
         if (isCutOff(state)) one.offline();
         if (state.kind !== "ready" || !state.connected) return;
         const guest = state.party.guests.find((each) => each.channel === ready.channel);
-        if (guest) one.resume(guest.sprayed);
+        if (!guest) return;
+        room.send({ t: "seat", channel: ready.channel });
+        one.resume(guest.sprayed, state.party.status === "open");
       };
       stops.push(
-        room.onMessage((message) => (message.t === "party" ? catchUp() : one.hear(message))),
+        room.onMessage((message) => {
+          if (message.t === "party") catchUp();
+          else if (message.t !== "state") one.hear(message);
+          else if (message.status === "open") one.release();
+          else one.hold();
+        }),
         room.subscribe(() => {
           if (isCutOff(room.getState())) one.offline();
         }),
@@ -106,6 +118,10 @@ export function useSprayer(
       catchUp();
       made = one;
       setSprayer(one);
+    };
+    import("../stellar/budgets").then(start).catch((error: unknown) => {
+      console.error("The signing code didn't load", error);
+      if (!gone) setBroken(true);
     });
     return () => {
       gone = true;
@@ -131,7 +147,7 @@ export function useSprayer(
     () => (sprayer ? (note: Denomination) => sprayer.flick(note) : null),
     [sprayer],
   );
-  return { ...state, flick };
+  return { ...state, flick, broken };
 }
 
 /** Turns the party's notes into falling ones. */

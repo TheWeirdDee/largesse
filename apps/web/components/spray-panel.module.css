@@ -73,6 +73,10 @@
   opacity: 0.8;
 }
 
+.sums [data-kept="true"] :is(dt, dd) {
+  color: var(--color-wait-on-olive);
+}
+
 .hand {
   container-type: size;
   flex: 1 1 0;
@@ -106,6 +110,7 @@
 
 .status[data-status="sending"],
 .status[data-status="waiting"],
+.status[data-status="held"],
 .status[data-status="paused"],
 .status[data-status="steadying"] {
   color: var(--color-wait-on-olive);
