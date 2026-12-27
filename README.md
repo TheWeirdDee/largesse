@@ -95,7 +95,7 @@ shows them all, each with a link to StellarExpert and one to Stellar's own Horiz
 | What | Measured | How |
 |---|---|---|
 | A note is accepted | 217 ms median, 451 ms for the slowest 5 in 100 | 172 notes from 20 guests at once, from one laptop to a server in Amsterdam |
-| A party settles | 1.6 to 13.2 s | All 14 recorded parties, of 2 to 20 guests. Too few to promise a time. Most of it is waiting for Stellar to close a ledger, every five seconds ([figures](docs/evidence/settle-times.json)) |
+| A party settles | 1.6 to 13.2 s | All 15 recorded parties, of 2 to 20 guests. Too few to promise a time. Most of it is waiting for Stellar to close a ledger, every five seconds ([figures](docs/evidence/settle-times.json)) |
 | The hall screen | 60 frames per second | 12 guests spraying together at 1920 by 1080 |
 | The guest page appears | 1.9 s | Processor at half speed, 1.6 Mbps, 150 ms delay |
 
@@ -107,9 +107,9 @@ pretend ledger.
 
 | Where | What | Tests |
 |---|---|---|
-| One computer, pretend ledger | Contracts 49, server 173, shared code 83, web app 121 | 426 |
-| One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, long names | 32 |
-| The deployed site, real browsers, Stellar testnet | Whole parties and recovery 5, funding 4, every page 16 | 25 |
+| One computer, pretend ledger | Contracts 49, server 177, shared code 86, web app 148 | 460 |
+| One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, wallets that aren't ready, long names | 41 |
+| The deployed site, real browsers, Stellar testnet | Whole parties and recovery 5, funding 4, setting up a wallet 15, every page 18 | 42 |
 | The deployed server, Stellar testnet | Attempts to cheat | 36 |
 | Real phones | [To be done by hand](docs/device-checklist.md) | 0 |
 

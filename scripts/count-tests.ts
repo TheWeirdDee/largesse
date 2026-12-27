@@ -110,10 +110,16 @@ const suites = [
     what: "A page closed while Stellar confirms, a server that's away, a budget that comes too late, and a browser that can't save anything. Nobody pays twice.",
   },
   {
+    name: "Setting up a wallet",
+    where: "deployed",
+    tests: browsers("onboarding"),
+    what: "Guests and celebrants with a new, an unfinished or a ready account, on a desktop and on the size of a phone, and the link a host sends to the celebrant. A stand-in for the wallet signs with real keys.",
+  },
+  {
     name: "Every page on every screen",
     where: "deployed",
     tests: browsers("pages"),
-    what: "Eight pages at nine sizes from a small phone to a projector, with nothing sticking out, and checked against the WCAG 2.2 AA rules a tool can test.",
+    what: "Nine pages at nine sizes from a small phone to a projector, with nothing sticking out, and checked against the WCAG 2.2 AA rules a tool can test.",
   },
   {
     name: "Attempts to cheat",

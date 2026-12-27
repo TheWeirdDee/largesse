@@ -7,7 +7,7 @@ next begins. A task is ticked only when the evidence next to it can be checked b
 |---|---|
 | 1. Financial correctness | Approved on 27 December 2026, with what is listed under "What stays true after this gate" |
 | 2. Security and reliability | Approved on 27 December 2026, after the reconciliation and with what is listed under "What stays true after this gate" |
-| 3. Independent verification and recovery | Ready for review, except the 12 hour recovery, which is still running. Archived contracts are simulated only |
+| 3. Independent verification and recovery | Ready for review. One task is open: the 12 hour recovery, which is still running. Archived contracts are simulated only |
 | 4. Stellar smart accounts and sponsored transactions | Not started |
 | 5. Frontend refinement and mobile UX | Not started |
 | 6. Real-world user validation | Not started |
@@ -323,16 +323,17 @@ and named when they never arrived (`96f8faa`), browser tests for funding that is
 
 ### Checks
 
-All on 27 December 2026.
+All on 27 December 2026, repeated on the version deployed from `a0e3d86`. That version also has the
+[wallet setup](wallet-onboarding.md), which was made at the same time and isn't part of this gate. Its
+tests are counted here too.
 
 | Check | Where | Result |
 |---|---|---|
 | Lint, types, build | One computer and GitHub Actions | Pass |
-| Contracts 49, server 173, shared code 83, web app 121 | One computer, pretend ledger | 426 pass, 45 more than after gate 2 |
-| Browser tests with things going wrong | One computer, pretend ledger | 32 pass, on `840bf84` |
-| Recovery without the party server, and every page on every screen | The deployed site, testnet | 17 pass |
-| The other 8 browser tests on the deployed site | The deployed site, testnet | **Not repeated yet for this gate.** They passed after gate 2 |
-| Attempts to cheat | The deployed server | 36 passed after gate 2. Not repeated: this gate changed no server code |
+| Contracts 49, server 177, shared code 86, web app 148 | One computer, pretend ledger | 460 pass. 381 after gate 2 |
+| Browser tests with things going wrong | One computer, pretend ledger | 41 pass |
+| Whole parties and recovery without the party server 5, funding 4, setting up a wallet 15, every page 18 | The deployed site, testnet | 42 pass |
+| Attempts to cheat | The deployed server | 36 pass |
 | SonarCloud | | Pass. It first refused four lines of the new script, which were changed |
 | Real phones | | None |
 

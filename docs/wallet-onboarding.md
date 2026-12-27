@@ -43,6 +43,8 @@ Celebrants never get dollars from us. The setup link holds an address and nothin
 ## Tested on the deployed version
 
 Real accounts on testnet. The balances come from Horizon and not from our pages.
+Any transaction here can be read there too, at
+`https://horizon-testnet.stellar.org/transactions/<hash>/operations`.
 
 With a stand-in for the Freighter extension that signs with real keys, in Chromium at desktop and phone
 size ([`onboarding.e2e.ts`](../apps/web/e2e/onboarding.e2e.ts)). Guests funded $20 from their $250.

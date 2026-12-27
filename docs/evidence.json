@@ -388,12 +388,12 @@
       ]
     }
   ],
-  "at": "2026-12-27T17:59:30.497Z",
+  "at": "2026-12-27T20:40:03.433Z",
   "suites": [
     {
       "name": "Party contract",
       "where": "code",
-      "tests": 21,
+      "tests": 23,
       "what": "Paying out in batches, skipping bad entries, and who may call what. One test runs the 18 example signatures below through the network's own check."
     },
     {
@@ -405,32 +405,32 @@
     {
       "name": "Party server",
       "where": "code",
-      "tests": 171,
+      "tests": 177,
       "what": "Joining, spraying, settling, restarting halfway, and refusing what isn't allowed."
     },
     {
       "name": "Money and signatures",
       "where": "code",
-      "tests": 48,
-      "what": "Amounts, signed totals and reading budgets from the ledger. 18 example signatures, one honest and 17 forged, get the same answer here and from the network's own check."
+      "tests": 86,
+      "what": "Amounts, signed totals, reading budgets from the ledger, and catching a party that was settled wrongly. 18 example signatures, one honest and 17 forged, get the same answer here and from the network's own check."
     },
     {
       "name": "Web app",
       "where": "code",
-      "tests": 115,
+      "tests": 148,
       "what": "Lost connections, notes sent twice, refused notes, browsers that can't save anything, and the register download."
     },
     {
       "name": "Nights that go wrong",
       "where": "simulated",
-      "tests": 32,
+      "tests": 41,
       "what": "Refunds that bounce, payouts that can't land, lost connections, funding that is interrupted, and long names on every size of screen."
     },
     {
       "name": "Whole parties in a browser",
       "where": "deployed",
       "tests": 5,
-      "what": "A host, a hall and two guests with wallets on separate screens, the demo on a phone, and taking a budget back without the party server."
+      "what": "A host, a hall and two guests with wallets on separate screens, the demo on a phone, and taking a budget back with nothing but the wallet, without the party server."
     },
     {
       "name": "Funding a budget",
@@ -439,10 +439,16 @@
       "what": "A page closed while Stellar confirms, a server that's away, a budget that comes too late, and a browser that can't save anything. Nobody pays twice."
     },
     {
+      "name": "Setting up a wallet",
+      "where": "deployed",
+      "tests": 15,
+      "what": "Guests and celebrants with a new, an unfinished or a ready account, on a desktop and on the size of a phone, and the link a host sends to the celebrant. A stand-in for the wallet signs with real keys."
+    },
+    {
       "name": "Every page on every screen",
       "where": "deployed",
-      "tests": 16,
-      "what": "Eight pages at nine sizes from a small phone to a projector, with nothing sticking out, and checked against the WCAG 2.2 AA rules a tool can test."
+      "tests": 18,
+      "what": "Nine pages at nine sizes from a small phone to a projector, with nothing sticking out, and checked against the WCAG 2.2 AA rules a tool can test."
     },
     {
       "name": "Attempts to cheat",
@@ -460,7 +466,7 @@
     {
       "what": "A party settles",
       "value": "1.6 to 13.2 s",
-      "conditions": "14 recorded parties of 2 to 20 guests on testnet, from the end of the party to the settled register. Too few to promise a time. In the 9 timed by the server, 71 to 92% of it was waiting for Stellar to close a ledger, which happens every five seconds."
+      "conditions": "15 recorded parties of 2 to 20 guests on testnet, from the end of the party to the settled register. Too few to promise a time. In the 9 timed by the server, 71 to 92% of it was waiting for Stellar to close a ledger, which happens every five seconds."
     },
     {
       "what": "The hall screen keeps up",
