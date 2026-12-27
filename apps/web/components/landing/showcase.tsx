@@ -40,9 +40,9 @@ export function Showcase() {
 
   return (
     <section className="ground-dark overflow-clip">
-      <div className="shell pt-16 pb-10 lg:pt-24 lg:pb-14">
+      <div className="shell pt-14 pb-8 lg:pt-16 lg:pb-10">
         <div className="grid items-end gap-x-10 gap-y-4 lg:grid-cols-[auto_minmax(0,20rem)] lg:justify-between">
-          <h2 className="poster max-w-[5.6em] text-[clamp(3.6rem,17vw,11.5rem)] uppercase">
+          <h2 className="poster max-w-[5.6em] text-[clamp(3.4rem,15vw,9rem)] uppercase">
             {show.title}
           </h2>
           <p className="max-w-xs pb-2 text-lg lg:text-xl">{show.text}</p>

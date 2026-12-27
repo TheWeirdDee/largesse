@@ -38,15 +38,22 @@
 }
 
 @media (min-width: 1024px) {
+  .stage {
+    --phone: clamp(19.5rem, 24vw, 25rem);
+    --beside: clamp(3rem, 5vw, 8rem);
+  }
+
+  /* The party's name stays clear of the phone. */
   .hall {
+    --covered: calc(var(--phone) + var(--beside) + 1.5rem);
     height: min(56vw, 88svh, 60rem);
   }
 
   .phone {
     position: absolute;
-    right: clamp(3rem, 5vw, 8rem);
+    right: var(--beside);
     bottom: -3.5rem;
-    width: clamp(19.5rem, 24vw, 25rem);
+    width: var(--phone);
     height: min(42rem, 100% - 1rem);
     margin: 0;
   }

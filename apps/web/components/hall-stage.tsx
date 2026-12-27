@@ -22,7 +22,7 @@ export interface HallSpray {
 
 /** How tall the paper band is in a hall of this size. Matches the stylesheet. */
 export const bandHeight = (width: number, height: number): number =>
-  width >= 340 && width > height
+  width >= 300 && width > height
     ? Math.max(width >= 620 ? 96 : 84, height * 0.27)
     : Math.max(150, height * 0.36);
 

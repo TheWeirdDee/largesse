@@ -29,7 +29,7 @@
   flex-direction: column;
   gap: clamp(0.35rem, 1.6cqh, 1.25rem);
   /* The strip at the bottom belongs to the notes that have landed. */
-  padding: var(--edge) var(--edge) calc(var(--edge) * 0.6 + 3cqh);
+  padding: var(--edge) var(--covered, var(--edge)) calc(var(--edge) * 0.6 + 3cqh) var(--edge);
 }
 
 .party {
@@ -165,7 +165,7 @@
   }
 }
 
-@container hall (width >= 340px) and (orientation: landscape) {
+@container hall (width >= 300px) and (orientation: landscape) {
   .stage > * {
     --band: max(84px, 27cqh);
   }

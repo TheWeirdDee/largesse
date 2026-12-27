@@ -122,7 +122,7 @@ export function Story() {
 
   return (
     <section ref={section} className="ground-light">
-      <div className="shell pt-16 lg:pt-28">
+      <div className="shell pt-16 lg:pt-20">
         <h2 className="headline max-w-[9em] text-[clamp(2.6rem,9vw,6rem)]">{how.title}</h2>
       </div>
       <div className={`shell ${styles.layout}`}>

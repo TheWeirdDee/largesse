@@ -233,7 +233,7 @@
     display: grid;
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     column-gap: clamp(3rem, 7vw, 8rem);
-    padding-block: 1rem 6rem;
+    padding-block: 1rem 4rem;
   }
 
   .pin {
@@ -248,14 +248,14 @@
 
   .steps {
     display: block;
-    padding-block: 8svh 14svh;
+    padding-block: 5svh 12svh;
   }
 
   .steps li {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    min-height: 62svh;
+    min-height: max(17rem, 44svh);
     opacity: 0.68;
     transition: opacity 0.35s;
   }
