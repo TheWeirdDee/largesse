@@ -92,6 +92,44 @@ export async function readBudget(
   }
 }
 
+interface Operations {
+  _links: { next: { href: string } };
+  _embedded: { records: { asset_balance_changes?: { from?: string; to?: string }[] }[] };
+}
+
+const PAGE = 200;
+const PAGES = 5;
+
+/**
+ * The budgets a wallet opened that still hold money. For a guest who lost the address: Horizon keeps
+ * what every account did, and the ledger says which of the contracts it paid are budgets of ours.
+ */
+export async function budgetsOf(wallet: string): Promise<Budget[]> {
+  const paid = new Set<string>();
+  let url = `${NETWORK.horizonUrl}/accounts/${wallet}/operations?order=desc&limit=${PAGE}`;
+  try {
+    for (let page = 0; page < PAGES; page++) {
+      const reply = await fetch(url);
+      if (reply.status === 404) return [];
+      if (!reply.ok) throw new Error(`Horizon answered ${reply.status}`);
+      const { _links, _embedded }: Operations = await reply.json();
+      for (const { asset_balance_changes: changes = [] } of _embedded.records) {
+        for (const { from, to } of changes)
+          if (from === wallet && to?.startsWith("C")) paid.add(to);
+      }
+      if (_embedded.records.length < PAGE) break;
+      url = _links.next.href;
+    }
+    const { budgets } = await readBudgets(server, NETWORK.token, [...paid]);
+    return [...budgets.values()].filter(
+      ({ wasm, funder, balance }) =>
+        wasm === NETWORK.channelWasm && funder === wallet && balance > 0n,
+    );
+  } catch (error) {
+    throw new StellarError("network", String(error));
+  }
+}
+
 /**
  * Whether an opening that was signed at `signedAt` can no longer happen. The network's own clock and
  * history decide. A server that is behind, or doesn't remember that far back, proves nothing.

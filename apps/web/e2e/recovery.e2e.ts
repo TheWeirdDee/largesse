@@ -72,14 +72,17 @@ test("a budget comes back without the party server", async ({ page, baseURL }) =
     calls.push(route.request().url());
     return route.abort();
   });
-  await mine.goto(`/recover?budget=${budget}`);
+  // Nothing but the wallet: no slip in this browser, no address and no party server.
+  await mine.goto("/recover");
   await mine.getByRole("button", { name: "Freighter" }).click();
+  await expect(mine.getByText("Budgets this wallet paid for")).toBeVisible();
+  await mine.getByRole("button", { name: "Open $20" }).click();
   await mine.getByRole("button", { name: "Ask for it back" }).click();
   await expect(mine.getByText("Your request is on Stellar.")).toBeVisible();
   await expect(mine.getByText(/You can take it back in about \d+ minute/)).toBeVisible();
 
   await expect(async () => {
-    await mine.reload();
+    await mine.goto(`/recover?budget=${budget}`);
     await expect(mine.getByText("Ready to take back.")).toBeVisible({ timeout: 8000 });
   }).toPass({ timeout: 120_000 });
   await mine.getByRole("button", { name: "Freighter" }).click();

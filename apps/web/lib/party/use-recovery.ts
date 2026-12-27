@@ -8,6 +8,7 @@ import { useWallets } from "./use-wallets";
 
 export type RecoveryProblem =
   | "notFound"
+  | "noneFound"
   | "networkDown"
   | "noWallet"
   | "wrongWallet"
@@ -58,6 +59,8 @@ export function useRecovery() {
   const { wallets, broken, approve, sign, forgetApproval } = useWallets(true);
   const [found, setFound] = useState<Found | null>(null);
   const [wallet, setWallet] = useState<{ wallet: Wallet; address: string } | null>(null);
+  /** What a wallet turned out to have paid for. Null until somebody asks. */
+  const [mine, setMine] = useState<Budget[] | null>(null);
   const [busy, setBusy] = useState<"looking" | "preparing" | "confirm" | null>(null);
   const [problem, setProblem] = useState<RecoveryProblem | null>(null);
   const [result, setResult] = useState<{ step: Step; hash: string; taken: bigint } | null>(null);
@@ -88,6 +91,8 @@ export function useRecovery() {
     if (!budget) throw new Halt("notFound");
     const able = budget.balance === 0n || (await canReceive(budget.funder));
     setFound({ budget, latestLedger, canReceive: able });
+    // A wallet that was only searched may not be the one that paid for this budget.
+    setWallet((known) => (known?.address === budget.funder ? known : null));
   }, []);
 
   const look = useCallback(
@@ -98,6 +103,18 @@ export function useRecovery() {
       }),
     [run, read],
   );
+
+  /** For a guest who has the wallet and nothing else. */
+  const search = (chosen: Wallet) =>
+    run("looking", async () => {
+      setMine(null);
+      const address = await chosen.connect();
+      const { budgetsOf } = await loadStellar();
+      const budgets = await budgetsOf(address);
+      if (budgets.length === 0) throw new Halt("noneFound");
+      setWallet({ wallet: chosen, address });
+      setMine(budgets);
+    });
 
   const connect = (chosen: Wallet) =>
     run("preparing", async () => {
@@ -133,6 +150,8 @@ export function useRecovery() {
     approve,
     result,
     look,
+    mine,
+    search,
     connect,
     ask: () => send("ask"),
     take: () => send("take"),
