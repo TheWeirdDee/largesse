@@ -114,6 +114,7 @@ export class Settler {
       this.#finish(code);
       return;
     }
+    const startedAt = Date.now();
     try {
       // With no guests left, this only asks the party to pay the celebrant what it still holds.
       const prepared = await this.chain.prepareClose(
@@ -126,17 +127,21 @@ export class Settler {
       );
       const batch = { ...prepared, code, guests: guests.map(({ id }) => id) };
       this.store.addBatch(batch);
-      await this.#follow(batch, true);
+      await this.#follow(batch, Date.now() - startedAt);
     } catch (error) {
       await this.#stumble(code, guests, messageOf(error));
     }
     this.#again = true;
   }
 
-  /** Waits until Stellar has a final answer about a batch, then records it. */
-  async #follow(batch: BatchRow, fresh = false) {
+  /**
+   * Waits until Stellar has a final answer about a batch, then records it. `prepared` is how long a
+   * new one took to put together, and null for one that was sent before a restart.
+   */
+  async #follow(batch: BatchRow, prepared: number | null = null) {
+    const sentAt = Date.now();
     const outcome = await follow(this.chain, batch, {
-      fresh,
+      fresh: prepared !== null,
       pause: this.pause,
       goOn: () => !this.#stopped,
       onTrouble: (error, failures) =>
@@ -144,7 +149,7 @@ export class Settler {
     });
     if (outcome === null) return;
     if (outcome.state === "confirmed") {
-      await this.#record(batch, outcome);
+      await this.#record(batch, outcome, { prepare: prepared, confirm: Date.now() - sentAt });
       return;
     }
     const reason = outcome.state === "failed" ? outcome.reason : "never included";
@@ -153,9 +158,14 @@ export class Settler {
     await this.#stumble(batch.code, guests, reason);
   }
 
-  async #record(batch: BatchRow, outcome: Extract<Outcome, { state: "confirmed" }>) {
+  async #record(
+    batch: BatchRow,
+    outcome: Extract<Outcome, { state: "confirmed" }>,
+    took: { prepare: number | null; confirm: number },
+  ) {
     const { code, hash } = batch;
     const guests = batch.guests.flatMap((id) => this.store.guest(id) ?? []);
+    const appliedAt = Date.now();
     const reading = await this.#readingAt(code, guests, outcome.ledger);
     if (!reading) return;
     this.store.transaction(() => {
@@ -163,7 +173,15 @@ export class Settler {
       this.store.finishBatch(hash, "confirmed", null);
     });
     this.#attempts.delete(code);
-    log("batch settled", { code, guests: guests.length, hash, skipped: outcome.skipped.length });
+    log("batch settled", {
+      code,
+      guests: guests.length,
+      hash,
+      skipped: outcome.skipped.length,
+      ledger: outcome.ledger,
+      // In milliseconds. Shows whether a slow settlement was Stellar's doing or ours.
+      ms: { ...took, read: Date.now() - appliedAt },
+    });
     if (this.store.closingGuests(code, 1).length === 0) this.#finish(code);
     else this.parties().tellParty(code);
     this.#again = true;
