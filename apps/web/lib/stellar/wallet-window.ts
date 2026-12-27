@@ -16,18 +16,18 @@ export function inWalletWindow<T>(ask: () => Promise<T>): Promise<T> {
     window.open = (...request) => {
       window.open = open;
       const opened = open.apply(window, request);
-      if (!opened) {
+      if (opened) {
+        looking = setInterval(() => {
+          if (!opened.closed) return;
+          clearInterval(looking);
+          setTimeout(
+            () => reject(new WalletError("rejected", "The window was closed")),
+            LAST_WORD_MS,
+          );
+        }, LOOK_MS);
+      } else {
         reject(new WalletError("closed", "The browser blocked the window"));
-        return opened;
       }
-      looking = setInterval(() => {
-        if (!opened.closed) return;
-        clearInterval(looking);
-        setTimeout(
-          () => reject(new WalletError("rejected", "The window was closed")),
-          LAST_WORD_MS,
-        );
-      }, LOOK_MS);
       return opened;
     };
     ask().then(resolve, reject);

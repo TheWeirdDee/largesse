@@ -18,7 +18,7 @@ export function useGsap(scope: RefObject<HTMLElement | null>, build: Build): voi
     if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let stop: (() => void) | undefined;
     let left = false;
-    const start = () =>
+    const start = () => {
       Promise.all([import("gsap"), import("gsap/ScrollTrigger")])
         .then(([{ gsap }, { ScrollTrigger }]) => {
           if (left) return;
@@ -33,6 +33,7 @@ export function useGsap(scope: RefObject<HTMLElement | null>, build: Build): voi
           };
         })
         .catch((error: unknown) => console.error("The page motion didn't load", error));
+    };
     const nearby = new IntersectionObserver(
       ([entry]) => {
         if (!entry?.isIntersecting) return;
