@@ -6,7 +6,7 @@ next begins. A task is ticked only when the evidence next to it can be checked b
 | Gate | Status |
 |---|---|
 | 1. Financial correctness | Approved on 27 December 2026, with what is listed under "What stays true after this gate" |
-| 2. Security and reliability | Done, waiting for review |
+| 2. Security and reliability | Approved on 27 December 2026, after the reconciliation and with what is listed under "What stays true after this gate" |
 | 3. Independent verification and recovery | Not started |
 | 4. Stellar smart accounts and sponsored transactions | Not started |
 | 5. Frontend refinement and mobile UX | Not started |
@@ -110,7 +110,7 @@ its tests, and what is still trusted.
 |---|---|---|---|
 | High | Anyone could stop the server: a refused live connection that was cut off raised an error nobody handled | `7240337` | "outlives a visitor who is turned away and hangs up rudely". Failed before, with 20 errors that would each have ended the server |
 | High | A settlement could wait forever after about 25 seconds without Stellar. The server sent its transaction again, took "too late" for a hiccup, and never asked what had become of it | `e4ab83d` | `settler.test.ts`, "settles after a long outage", twice. Failed before |
-| High | A guest with a specially made key could have notes accepted that Stellar would never pay. The Stellar SDK's signature check is laxer than the network's | `0f9cea7` | 17 crafted signatures in `signatures.txt`, checked by our code and by the network's own. "refuses a guest whose key makes signatures the network would turn down" failed before |
+| High | A guest with a specially made key could have notes accepted that Stellar would never pay. The Stellar SDK's signature check is laxer than the network's | `0f9cea7` | 18 signatures in `signatures.txt`, one honest and 17 forged, checked by our code and by the network's own. "refuses a guest whose key makes signatures the network would turn down" failed before |
 | High | A full disk, or any other error while handling a message, ended the server | `1a92a82` | "says nothing about a note it couldn't write down, and goes on". Failed before |
 | High | Forged notes used up the real guest's allowance, and anyone could make a guest look connected | `1a92a82` | "doesn't let forged notes use up a guest's allowance". Failed before |
 | Medium | One visitor could use up the day's demos, parties or test dollars, and requests waiting for Stellar had no end | `6fb61f3` | `server.test.ts`, "limits". Eight of its tests failed before |
@@ -240,8 +240,36 @@ again), [`BAN4QF`](https://web-production-d32b1011.up.railway.app/r/BAN4QF) (ser
 [`WSBTTN`](https://web-production-d32b1011.up.railway.app/r/WSBTTN) (attempts to cheat), and the nine in
 `settle-times.json`.
 
+### Reconciliation
+
+Asked for by the reviewer before approval. No contract and no server code was changed.
+
+| | Question | Finding |
+|---|---|---|
+| A | 21 or 25 browser tests on the deployed site? | 25. The counting script left out the four funding tests in `funding.e2e.ts`. It counts them now |
+| A | Are the 380 unit and contract tests counted twice anywhere? | No. All 333 names in the three TypeScript packages are different, and so are the 47 in the contracts. None is skipped. With the test added below it is 381 |
+| A | Is it clear where a test ran? | It wasn't. The evidence page and the README now list code, simulated browsers and the deployed site apart, and say that no real phone was used |
+| A | Settlement times | The published range of 1.6 to 8.0 s covered nine parties and left out five others, one of which took 13.2 s. It is now 1.6 to 13.2 s over all 14 |
+| B | The last total, the end of a party, restarts, early closing, old totals, a server that is gone | Answered with the code and test for each in [`security.md`](security.md#how-the-last-total-gets-settled). An old total sent by our own settler is **not** prevented |
+| B | Contracts that expire | A budget lasts about seven days before it is archived. Read from testnet, with how archived contracts behave, in [`security.md`](security.md#contracts-that-expire). Settling and recovering an archived budget of ours is still untried |
+| C | Backup of the live database | **There is none.** Railway keeps them for Pro workspaces. A way to copy, check and put back is written down and was tried on a laptop only. See [`security.md`](security.md#backups) |
+| C | Rust advisories | All 11 packages listed, each with whether it reaches a contract. Two do, and the affected parts aren't used |
+| C | Do the balances cover the daily limits? | Yes, for at least three days with every limit used up. The earlier "three weeks or more" was wrong for the settler |
+| C | Ten people open the demo at once | The page shows each step. After 8 seconds instead of 20 it now also says that a crowd makes it slower |
+| C | One server | Every limit is in [`security.md`](security.md#one-server) |
+| D | Real devices | [`device-checklist.md`](device-checklist.md), for a person to fill in. Nothing in it has been done |
+
+After it, on `d52f600`: 381 unit and contract tests, 32 simulated browser tests, 25 browser tests and 36
+attempts to cheat on the deployed product, lint, types and build all pass.
+[GitHub Actions](https://github.com/TheWeirdDee/largesse/actions/runs/52149375965) passes. SonarCloud
+first refused the new `check-backup.ts`, because it opened any path it was given. It now opens one fixed
+file, and the quality gate passes. The web app was deployed again (`32e5cc5f`, from `dee2f9d`; only the
+script and documents changed after that). The party server wasn't.
+
 ### What stays true after this gate
 
+- There is no backup of the live database until an SSH key is registered with Railway or the plan
+  changes. If the disk is lost during a party, only the host's file and the guests' phones have the totals.
 - The server is still trusted to settle with the last total it accepted. Using an older one would
   underpay the celebrant and give the guest more back.
 - Many addresses together can use up a day's demos or test dollars. Running parties go on.
@@ -253,7 +281,8 @@ again), [`BAN4QF`](https://web-production-d32b1011.up.railway.app/r/BAN4QF) (ser
 
 ### Left for the owner
 
-- Review this gate.
+- Register an SSH key with Railway, so that a copy of the database can be made.
+- Go through [`device-checklist.md`](device-checklist.md).
 - Delete the stopped `phone-test` service and its disk, if they aren't wanted any more. Nothing uses them.
 
 ## Gate 3. Independent verification and recovery
@@ -267,9 +296,15 @@ server (`80a66b0`), taking the dollar again before a refund (`3c41082`), notes k
 and named when they never arrived (`96f8faa`), browser tests for funding that is interrupted
 (`8b5d303`).
 
-- [ ] Verify a party from the signed totals and the ledger alone
-- [ ] Recovery on every path that can leave money behind
-- [ ] Take back a budget after Stellar has archived it. Only simulated so far
+- [ ] A script that anybody can run: from a party's signed totals and the ledger alone, it works out
+      what each guest signed, what was paid and what came back, and says where the register differs
+- [ ] The same script catches a party settled with an older total, one with a changed signature and one
+      with a guest left out. Tried on made-up parties and on recorded ones
+- [ ] Every way money can be left behind, listed, each with how its owner gets it out and a test
+- [ ] A guest who takes a budget back while the party goes on, on testnet. Only simulated so far
+- [ ] Settle and take back a budget that Stellar has archived. None of ours is old enough before
+      2 January 2027. Until then: simulated, and marked as such
+- [ ] The whole recovery with the party server unreachable, on testnet, with the real 12 hour wait
 
 ## Gate 4. Stellar smart accounts and sponsored transactions
 
