@@ -1,6 +1,7 @@
+import { DatabaseSync } from "node:sqlite";
 import { BATCH_SIZE, dollars } from "@largesse/core";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
-import { newGuest, newParty, open, type Phone, type Relay } from "./setup.js";
+import { newGuest, newParty, open, type Phone, type Relay, temporaryDatabase } from "./setup.js";
 
 const total = (phones: Phone[]) => phones.reduce((sum, phone) => sum + phone.total, 0n);
 
@@ -425,6 +426,26 @@ describe("restarting during a settlement", () => {
     expect(view.settlement?.hashes).toEqual([hash]);
     expect(received(restarted, contract)).toBe(total(phones));
     expectTrueBooks(restarted, code);
+  });
+});
+
+describe("a copy of the database put back", () => {
+  it("settles every total it holds, and knows nothing of the notes that came after", async () => {
+    const { relay, code, phones, contract } = await party(4);
+    const path = temporaryDatabase();
+    const copier = new DatabaseSync(relay.path);
+    copier.prepare("VACUUM INTO ?").run(path);
+    copier.close();
+    const inTheCopy = total(phones);
+    expect(phones[1]?.spray(relay, 20).ok).toBe(true);
+    relay.close();
+    const restored = open(path, relay.chain);
+    restored.parties.end(code);
+    await restored.settler.idle();
+    expect(restored.parties.view(code, false).status).toBe("settled");
+    expect(received(restored, contract)).toBe(inTheCopy);
+    expect(total(phones) - inTheCopy).toBe(dollars(20n));
+    expectTrueBooks(restored, code);
   });
 });
 
