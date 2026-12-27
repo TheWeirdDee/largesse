@@ -2,7 +2,7 @@
 
 import { formatDollars } from "@largesse/core/money";
 import { SECONDS_PER_LEDGER } from "@largesse/core/wire";
-import { ArrowUpRight, Check, LoaderCircle, TriangleAlert } from "lucide-react";
+import { ArrowUpRight, Check, Hourglass, LoaderCircle, TriangleAlert } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { copy } from "@/content/copy";
 import { isContractAddress } from "@/lib/address";
@@ -11,6 +11,8 @@ import { type Slip, slips } from "@/lib/party/slips";
 import { type Recovery, useRecovery } from "@/lib/party/use-recovery";
 import { Button } from "../button";
 import { Field } from "../field";
+import { ReloadButton } from "../reload-button";
+import { TestnetMark } from "../testnet-mark";
 import styles from "./recover.module.css";
 
 const words = copy.recover;
@@ -47,6 +49,7 @@ export function RecoverDesk() {
       <div className={`${styles.intro} ground-olive`}>
         <h1 className="display text-[clamp(3.2rem,12vw,7rem)]">{words.title}</h1>
         <p className="mt-6 max-w-lg text-xl">{words.intro}</p>
+        <TestnetMark className="mt-6" />
         <h2 className="mt-10 font-[700]">{words.how}</h2>
         <ol className="mt-2 max-w-lg border-b border-paper/35">
           {words.steps.map((step, i) => (
@@ -131,9 +134,9 @@ function waitFor(ledgers: number): string {
 }
 
 function Budget({ recovery }: { recovery: Recovery }) {
-  const { found, wallet, wallets, connect, ask, take, busy, approve, problem, result } = recovery;
+  const { found, wallet, wallets, broken, connect, busy, approve, problem, result } = recovery;
   if (!found) return null;
-  const { budget, latestLedger } = found;
+  const { budget, latestLedger, canReceive } = found;
   const { closesAt, balance, channel, funder } = budget;
   const empty = balance === 0n;
   const ready = !empty && closesAt !== null && closesAt <= latestLedger;
@@ -173,11 +176,23 @@ function Budget({ recovery }: { recovery: Recovery }) {
         </div>
       </dl>
 
+      {empty || canReceive ? null : (
+        <p role="status" className="mt-6 flex gap-3 text-lg font-[650]">
+          <Hourglass aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-wait" />
+          {words.cannotReceive}
+        </p>
+      )}
       {result ? (
-        <p className="mt-6 flex gap-3 text-lg font-[650] text-good">
+        <p role="status" className="mt-6 flex gap-3 text-lg font-[650] text-good">
           <Check aria-hidden="true" strokeWidth={3} className="mt-0.5 size-6 shrink-0" />
           <span>
-            {result.taken === null ? words.asked : words.done(formatDollars(result.taken))}{" "}
+            {
+              {
+                ask: words.asked,
+                take: words.done(formatDollars(result.taken)),
+                accept: words.accepted,
+              }[result.step]
+            }{" "}
             <a
               href={explorerTransaction(result.hash)}
               target="_blank"
@@ -199,19 +214,30 @@ function Budget({ recovery }: { recovery: Recovery }) {
           <p role="status" className="flex items-center gap-3 text-lg font-[650]">
             <Spinner /> {busy === "confirm" ? words.working : words.preparing}
           </p>
-        ) : empty || waiting ? null : wallet ? (
-          ready ? (
-            <Button className="w-full" onClick={take}>
+        ) : empty || (waiting && canReceive) ? null : wallet ? (
+          !canReceive ? (
+            <Button className="w-full" onClick={recovery.accept}>
+              {words.accept}
+            </Button>
+          ) : ready ? (
+            <Button className="w-full" onClick={recovery.take}>
               {words.take(formatDollars(balance))}
             </Button>
           ) : (
             <>
-              <Button className="w-full" onClick={ask}>
+              <Button className="w-full" onClick={recovery.ask}>
                 {words.ask}
               </Button>
               <p className="mt-3">{words.askHint}</p>
             </>
           )
+        ) : broken ? (
+          <>
+            <Trouble>{words.walletsBroken}</Trouble>
+            <div className="mt-4">
+              <ReloadButton />
+            </div>
+          </>
         ) : (
           <>
             <h2 className="headline text-2xl">{words.connect}</h2>

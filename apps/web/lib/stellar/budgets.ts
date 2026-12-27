@@ -5,6 +5,7 @@ import {
   contractAddress,
   openBudget,
   readBudgets,
+  readHolder,
   signCommitment,
   WAIT_LEDGERS,
 } from "@largesse/core";
@@ -108,6 +109,15 @@ export async function readBudget(
   }
 }
 
+/** Whether an account can take the test dollar right now. A refund to one that can't bounces. */
+export async function canReceive(address: string): Promise<boolean> {
+  try {
+    return (await readHolder(server, address, dollar)).dollars !== null;
+  } catch (error) {
+    throw new StellarError("network", String(error));
+  }
+}
+
 /** Sends a signed transaction once and waits until Stellar has a final answer. */
 export async function submit(signedXdr: string): Promise<string> {
   const tx = TransactionBuilder.fromXDR(signedXdr, NETWORK.passphrase);
@@ -149,7 +159,8 @@ async function build(source: string, operation: xdr.Operation): Promise<Transact
       .setTimeout(VALID_SECONDS)
       .build();
   } catch (error) {
-    throw new StellarError("network", String(error));
+    const text = String(error);
+    throw new StellarError(/account not found/i.test(text) ? "failed" : "network", text);
   }
 }
 
