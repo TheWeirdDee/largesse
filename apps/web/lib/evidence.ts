@@ -31,6 +31,7 @@ export interface Suite {
   name: string;
   tests: number;
   what: string;
+  where: "code" | "simulated" | "deployed";
 }
 
 export interface Measurement {
@@ -41,7 +42,9 @@ export interface Measurement {
 
 export const runs: Run[] = evidence.runs;
 export const live: LiveRun[] = evidence.live;
-export const suites: Suite[] = evidence.suites;
+/** The suites that ran in one place. What a pretend ledger shows is never mixed with testnet. */
+export const suitesIn = (where: Suite["where"]) =>
+  evidence.suites.filter((suite) => suite.where === where);
 export const speed: Measurement[] = evidence.speed;
 export const pending: string[] = evidence.pending;
 

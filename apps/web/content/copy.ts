@@ -705,9 +705,15 @@ export const copy = {
       testnetText: "Every row is a real run. Failed and refused runs stay in.",
       live: "The deployed site",
       liveText: "Parties run on the live product, start to finish.",
-      local: "Tests",
-      localText:
-        "The code's own tests run on every change. The browser parties and the attempts to cheat run against the live product.",
+      code: "Tests of the code",
+      codeText:
+        "Run on one computer with a pretend ledger, and again on every change. They show that the rules hold, not how fast Stellar is.",
+      simulated: "Browsers, pretend ledger",
+      simulatedText:
+        "The real site and the real server on one computer, for nights that go wrong. No money moves, not even test money.",
+      deployed: "Tests of the live site",
+      deployedText:
+        "Desktop browsers and scripts against the live site, the live server and Stellar testnet. The phones in them are emulated.",
       performance: "Speed",
       performanceText: "Measured, with the conditions written next to each number.",
       pending: "Not tested yet",

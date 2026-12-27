@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { PageShell } from "@/components/page-shell";
 import { copy } from "@/content/copy";
-import { live, pending, runs, seconds, speed, suites } from "@/lib/evidence";
+import { live, pending, runs, seconds, speed, suitesIn } from "@/lib/evidence";
 import { explorerTransaction, shorten } from "@/lib/network";
 
 const words = copy.evidence;
@@ -62,13 +62,15 @@ export default function EvidencePage() {
           />
         ))}
       </Group>
-      <Group title={groups.local} text={groups.localText}>
-        {suites.map((suite) => (
-          <Plain key={suite.name} title={suite.name} value={words.tests(suite.tests)}>
-            {suite.what}
-          </Plain>
-        ))}
-      </Group>
+      {(["deployed", "simulated", "code"] as const).map((where) => (
+        <Group key={where} title={groups[where]} text={groups[`${where}Text`]}>
+          {suitesIn(where).map((suite) => (
+            <Plain key={suite.name} title={suite.name} value={words.tests(suite.tests)}>
+              {suite.what}
+            </Plain>
+          ))}
+        </Group>
+      ))}
       <Group title={groups.performance} text={groups.performanceText}>
         {speed.map((one) => (
           <Plain key={one.what} title={one.what} value={one.value}>

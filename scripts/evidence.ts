@@ -196,7 +196,7 @@ const live = parties.map((party) => ({
 }));
 
 interface Recorded {
-  suites: { name: string; tests: number; what: string }[];
+  suites: { name: string; where: string; tests: number; what: string }[];
   speed: { what: string; value: string; conditions: string }[];
 }
 const recordedAt = new URL("evidence/tests.json", root);
@@ -206,6 +206,7 @@ const recorded: Recorded = existsSync(recordedAt)
 
 /** Things nobody has run yet. Delete a line only when there is a record of it above. */
 const pending = [
+  "Any of this on a real phone. The phones in our tests are emulated by a desktop browser",
   "Flick speed on real phones, on mobile data",
   "Funding a budget from a phone wallet, with Albedo and xBull",
   "A security audit of either contract",

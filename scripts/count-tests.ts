@@ -2,10 +2,12 @@
  * Runs every test suite and writes how many passed to docs/evidence/tests.json, next to the speed
  * figures from the recorded parties. It stops at the first failure, so a number here means a pass.
  *
+ * The simulated browser tests need a fresh `pnpm build`, made without NEXT_PUBLIC_RELAY_URL.
+ *
  *   E2E_URL=<site> E2E_RELAY_URL=<party server> tsx count-tests.ts
  */
 import { execSync } from "node:child_process";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -40,9 +42,11 @@ function cargo(name: string): number {
   return counted("passed;");
 }
 
-function browsers(files: string): number {
+function browsers(files: string, config = "playwright.config.ts"): number {
   const { stats } = json<{ stats: { expected: number; unexpected: number } }>(
-    run(`pnpm --silent --filter @largesse/web exec playwright test ${files} --reporter=json`),
+    run(
+      `pnpm --silent --filter @largesse/web exec playwright test ${files} --config ${config} --reporter=json`,
+    ),
   );
   if (stats.unexpected > 0) throw new Error("A browser test failed");
   return stats.expected;
@@ -52,57 +56,87 @@ if (!process.env.E2E_URL) throw new Error("Set E2E_URL to the site the browsers 
 const probes = load<{ results: { pass: boolean }[] }>("probes");
 if (!probes.results.every(({ pass }) => pass)) throw new Error("A probe failed");
 
+/**
+ * Where a suite ran. "code" and "simulated" stay on this computer with a pretend ledger, "deployed"
+ * is the live site and server on testnet. None of them is a real phone.
+ */
 const suites = [
   {
     name: "Party contract",
+    where: "code",
     tests: cargo("party"),
-    what: "Paying out in batches, skipping bad entries, and who may call what.",
+    what: "Paying out in batches, skipping bad entries, and who may call what. One test runs the 18 example signatures below through the network's own check.",
   },
   {
     name: "Budget contract",
+    where: "code",
     tests: cargo("channel"),
     what: "The payment channel's own tests, from the Stellar repository it comes from.",
   },
   {
     name: "Party server",
+    where: "code",
     tests: vitest("@largesse/relay"),
     what: "Joining, spraying, settling, restarting halfway, and refusing what isn't allowed.",
   },
   {
     name: "Money and signatures",
+    where: "code",
     tests: vitest("@largesse/core"),
-    what: "Amounts, signed totals and reading budgets from the ledger.",
+    what: "Amounts, signed totals and reading budgets from the ledger. 18 example signatures, one honest and 17 forged, get the same answer here and from the network's own check.",
   },
   {
     name: "Web app",
+    where: "code",
     tests: vitest("@largesse/web"),
     what: "Lost connections, notes sent twice, refused notes, browsers that can't save anything, and the register download.",
   },
   {
+    name: "Nights that go wrong",
+    where: "simulated",
+    tests: browsers("", "playwright.simulated.config.ts"),
+    what: "Refunds that bounce, payouts that can't land, lost connections, funding that is interrupted, and long names on every size of screen.",
+  },
+  {
     name: "Whole parties in a browser",
+    where: "deployed",
     tests: browsers("party recovery"),
-    what: "A host, a hall and two guests with wallets on separate screens, the demo on a phone, and taking a budget back without the party server. Run on the deployed site.",
+    what: "A host, a hall and two guests with wallets on separate screens, the demo on a phone, and taking a budget back without the party server.",
+  },
+  {
+    name: "Funding a budget",
+    where: "deployed",
+    tests: browsers("funding"),
+    what: "A page closed while Stellar confirms, a server that's away, a budget that comes too late, and a browser that can't save anything. Nobody pays twice.",
   },
   {
     name: "Every page on every screen",
+    where: "deployed",
     tests: browsers("pages"),
     what: "Eight pages at nine sizes from a small phone to a projector, with nothing sticking out, and checked against the WCAG 2.2 AA rules a tool can test.",
   },
   {
     name: "Attempts to cheat",
+    where: "deployed",
     tests: probes.results.length,
     what: "Forged signatures, borrowed budgets, old totals, fake hosts and made-up addresses, with honest notes in between, sent to the deployed party server.",
   },
 ];
 
 interface Live {
+  code: string;
   guests: number;
   notes: number;
   sprayedTogether: boolean;
-  milliseconds: { accepted: { median: number; p95: number } };
+  milliseconds: { accepted: { median: number; p95: number }; settle: number };
 }
 interface Settled {
-  parties: { guests: number; milliseconds: number; waitingForStellarPercent: number }[];
+  parties: {
+    code: string;
+    guests: number;
+    milliseconds: number;
+    waitingForStellarPercent: number;
+  }[];
 }
 interface Web {
   pages: {
@@ -117,10 +151,17 @@ interface Web {
 const crowd = load<Live>("live/wallets-20");
 const web = load<Web>("web-speed");
 const settled = load<Settled>("settle-times").parties;
+/** Every recorded party counts, or the slowest one would go missing. */
+const others = readdirSync(new URL("docs/evidence/live", root))
+  .map((name) => load<Live>(`live/${name.replace(".json", "")}`))
+  .filter(({ code }) => !settled.some((party) => party.code === code));
 const least = (values: number[]) => Math.min(...values);
 const most = (values: number[]) => Math.max(...values);
-const times = settled.map(({ milliseconds }) => milliseconds);
-const sizes = settled.map(({ guests }) => guests);
+const times = [
+  ...settled.map(({ milliseconds }) => milliseconds),
+  ...others.map(({ milliseconds }) => milliseconds.settle),
+];
+const sizes = [...settled, ...others].map(({ guests }) => guests);
 const waits = settled.map(({ waitingForStellarPercent }) => waitingForStellarPercent);
 const ms = (value: number) => `${Math.round(value)} ms`;
 const seconds = (value: number) => `${(value / 1000).toFixed(1)} s`;
@@ -141,7 +182,7 @@ const speed = [
   {
     what: "A party settles",
     value: `${(least(times) / 1000).toFixed(1)} to ${seconds(most(times))}`,
-    conditions: `${settled.length} parties of ${least(sizes)} to ${most(sizes)} guests on testnet, from the end of the party to the settled register. ${least(waits)} to ${most(waits)}% of it was waiting for Stellar to close a ledger, which happens every five seconds.`,
+    conditions: `${times.length} recorded parties of ${least(sizes)} to ${most(sizes)} guests on testnet, from the end of the party to the settled register. Too few to promise a time. In the ${settled.length} timed by the server, ${least(waits)} to ${most(waits)}% of it was waiting for Stellar to close a ledger, which happens every five seconds.`,
   },
   {
     what: "The hall screen keeps up",
