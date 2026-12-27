@@ -284,12 +284,32 @@ export const copy = {
       addressHint: "All the money sprayed goes to this account. It starts with G.",
       fixed: "This can't be changed after the party is created. Not by you, and not by us.",
       checking: "Checking the account on Stellar",
-      canReceive: "This account can receive dollars.",
-      cannotReceive:
-        "This account can't receive dollars yet. The celebrant has to add the dollar first.",
-      checkFailed: "We couldn't check that account. Look at your connection and try again.",
-      copySteps: "Copy the steps to send them",
-      stepsCopied: "Steps copied",
+      /** What the ledger says about the account. */
+      checks: {
+        ready: "This account can receive dollars.",
+        missing:
+          "This address is fine, but nobody has opened its testnet account yet. We can do that for free. Its owner then approves once in their wallet.",
+        poor: "This account has too few test lumens to add the test dollar. We can add some for free. Its owner then approves once in their wallet.",
+        noTrustline:
+          "This account is open, but it can't hold the test dollar yet. Its owner approves that once in their wallet.",
+        otherDollar:
+          "This account holds a dollar from someone else, not the one parties use. Its owner approves ours once in their wallet.",
+        unauthorized:
+          "This account isn't allowed to hold the test dollar, and only the dollar's issuer can change that. Use another account.",
+        issuer:
+          "This account issues the test dollar, so it can't be a celebrant. Enter the celebrant's own address.",
+        checkFailed: "We couldn't check that account. The address may be fine. Try again.",
+      },
+      noAddress: "Don't have the address, or no wallet yet?",
+      copyLink: "Copy a setup link for the celebrant",
+      copyBlankLink: "Copy a link to send the celebrant",
+      linkCopied: "Link copied. Send it to them",
+      watching:
+        "They open the link, pick their wallet and approve. This page checks every few seconds and tells you when it's ready.",
+      blankLinkHint: "They pick a wallet, we get it ready, and they send you the address.",
+      setUpHere: "The wallet is on this device",
+      changed:
+        "The celebrant's account can't receive dollars any more. Change it above to see what it needs.",
       useTest: "Use our test celebrant",
       testNote: "For trying things out. The account belongs to Largesse.",
       testName: "Bisi",
@@ -305,14 +325,6 @@ export const copy = {
     },
     required: "Fill this in.",
     addressInvalid: "That isn't a Stellar address. It starts with G and has 56 characters.",
-    steps: (code: string, issuer: string) =>
-      [
-        "To receive dollars from the party:",
-        "1. Open your Stellar wallet and switch it to testnet.",
-        "2. Choose to add an asset or a trustline.",
-        `3. Enter the asset code ${code} and this issuer: ${issuer}`,
-        "4. Approve it, then send your address (it starts with G) to the host.",
-      ].join("\n"),
   },
 
   console: {
@@ -458,15 +470,12 @@ export const copy = {
       connected: (address: string) => `Wallet ${address}`,
       change: "Change wallet",
       balance: (amount: string) => `${amount} available`,
-      noWallet:
-        "No wallet opened. Check that your wallet app or browser allows pop-ups, then try again.",
-      rejected: "Your wallet declined. Nothing left your account.",
-      noAccount: "This wallet has no testnet account yet.",
-      noTrustline: "This wallet hasn't added the test dollar yet.",
       insufficient: (amount: string) =>
         `This wallet has ${amount}. Pick a smaller budget or get test dollars.`,
+      tooMuch: (amount: string) =>
+        `This wallet has ${amount}, and that's as far as our free test dollars go. Pick a smaller budget.`,
       setUp: "Set it up with free test dollars",
-      settingUp: "Adding test dollars to your wallet",
+      paying: "Adding test dollars to your wallet",
       networkDown: "We couldn't reach Stellar. Nothing was sent. Try again.",
       unconfirmed:
         "Stellar hasn't confirmed this yet. Don't fund again. Check once more in a moment.",
@@ -474,10 +483,6 @@ export const copy = {
       tooLate: "The party ended before your budget was checked. You can take it back yourself.",
       demoBusy: (wait: number | null) =>
         `There are no demo budgets free right now. ${tryAgain(wait)}`,
-      crowded: (wait: number | null) =>
-        `Lots of people on this connection are setting up at once. Nothing was sent. ${tryAgain(wait)}`,
-      noGrant:
-        "We can't give this wallet any more test dollars. Use another wallet, or try again tomorrow.",
       forgetful:
         "This browser can't keep a budget safe. Private windows and full phones do that. Nothing was funded. Open the invitation in a normal window, or on another device, and join from there.",
       walletsBroken: "The wallets didn't load. Check your connection and load the page again.",
@@ -491,11 +496,9 @@ export const copy = {
           "If you lose your connection halfway, open the invitation again on this device. Your budget is picked up where it was, and you can always take it back from your own wallet.",
         ],
       },
-      serverDown: "We couldn't reach the party server. Nothing was sent. Try again.",
       checkAgain: "Check again",
       takeBack: "Take the budget back",
       failed: "The budget didn't open. Your dollars are still in your wallet.",
-      wrongNetwork: "Switch your wallet to testnet and try again.",
       steps: {
         sign: "Approve it in your wallet",
         confirm: "Waiting for Stellar to confirm",
@@ -641,6 +644,74 @@ export const copy = {
     empty: "Nobody joined this party.",
     noSettlement: "None yet",
     notFound: "No party has that code.",
+  },
+
+  /** Getting a wallet ready, for guests and for celebrants. */
+  account: {
+    states: {
+      missing:
+        "This wallet has no testnet account yet. We open one for free, and you approve once in your wallet.",
+      poor: "This wallet has too few test lumens for Stellar's small fees. We can add some for free.",
+      noTrustline:
+        "Your testnet account is open. One step is left: approve the test dollar in your wallet, so it can hold it.",
+    },
+    stages: {
+      checking: (_wallet: string) => "Checking the account on Stellar",
+      opening: (_wallet: string) => "Opening your testnet account",
+      approving: (wallet: string) => `Approve the test dollar in ${wallet}`,
+      adding: (_wallet: string) => "Waiting for Stellar to confirm",
+    },
+    approval: "One approval is needed, so your wallet can hold the test dollar. It moves no money.",
+    stay: (wallet: string) =>
+      `Stay in ${wallet} until its window closes by itself. It may ask you to accept twice and type your password.`,
+    problems: {
+      noWallet:
+        "No wallet opened. Check that your wallet app or browser allows pop-ups, then try again.",
+      rejected: "Your wallet declined. Nothing left your account.",
+      shut: "The wallet closed before it answered. Nothing left your account. Try again, and stay in the wallet until it closes by itself.",
+      walletFailed: "Your wallet stopped before it was done. Nothing left your account. Try again.",
+      wrongNetwork: "Switch your wallet to testnet and try again.",
+      issuer:
+        "This account issues the test dollar, so it can't be used at a party. Use another one.",
+      unauthorized:
+        "This account isn't allowed to hold the test dollar, and only the dollar's issuer can change that. Use another wallet.",
+      setupDown:
+        "Stellar didn't answer, so we don't know yet whether that step went through. Try again. It carries on from where it stopped.",
+      setupFailed:
+        "Stellar didn't accept that step. Your wallet hasn't paid for anything. Try again, or use another wallet.",
+      setupUnconfirmed:
+        "Stellar hasn't confirmed your approval yet. Try again in a moment. If it went through, you won't be asked twice.",
+      noGrant:
+        "We can't give this wallet any more free test money. Use another wallet, or try again tomorrow.",
+      crowded: (wait: number | null) =>
+        `Lots of people are setting up at once. Nothing was sent. ${tryAgain(wait)}`,
+      serverDown: "We couldn't reach the party server. Try again.",
+    },
+  },
+
+  receive: {
+    pageTitle: "Get ready to be sprayed",
+    title: "Get ready to be sprayed",
+    intro:
+      "Someone is throwing a party for you. This gets your Stellar wallet ready, so what the guests spray can reach you.",
+    points: [
+      "It's free. We open your testnet account if you don't have one.",
+      "You approve one thing: that your wallet may hold the test dollar. It can't move your money.",
+      "We never ask for a secret key or a recovery phrase. Don't type one on any page, this one included.",
+    ],
+    askedFor: "The host wants to pay this account",
+    choose: "Choose your wallet",
+    carryOn: "Carry on",
+    broken: "This link is damaged. Ask the host to copy it again.",
+    stranger: (chosen: string, expected: string) =>
+      `This wallet is ${chosen}, but the party is set to pay ${expected}. The money would go to ${expected}.`,
+    another: "Choose the right wallet",
+    prepareStranger: (address: string) => `Prepare ${address} instead`,
+    ready: "Your account can receive dollars.",
+    hostKnows: "We checked it on Stellar. The host's page shows it too, so you're done.",
+    tellHost: (address: string) =>
+      `We checked ${address} on Stellar. Now send the whole address to the host. They need it to start the party.`,
+    copyAddress: "Copy your address",
   },
 
   recover: {

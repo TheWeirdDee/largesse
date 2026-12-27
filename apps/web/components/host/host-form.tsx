@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, LoaderCircle, TriangleAlert } from "lucide-react";
+import { LoaderCircle, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { copy } from "@/content/copy";
@@ -9,11 +9,12 @@ import { longDate } from "@/lib/dates";
 import { NETWORK } from "@/lib/network";
 import { newToken, RelayError, relay } from "@/lib/party/relay";
 import { hostTokens } from "@/lib/party/slips";
+import { useAccountCheck } from "@/lib/party/use-account-check";
 import { Button } from "../button";
-import { CopyButton } from "../copy-button";
 import { Field } from "../field";
 import { HallStage } from "../hall-stage";
 import { TestnetMark } from "../testnet-mark";
+import { CelebrantAccount } from "./celebrant-account";
 import styles from "./host-form.module.css";
 
 const words = copy.createParty;
@@ -29,15 +30,34 @@ interface Draft {
 
 const EMPTY: Draft = { name: "", hostName: "", date: "", celebrantName: "", address: "" };
 
+const DRAFT_KEY = "largesse.draft";
+/** What was typed, for as long as the tab lives. Without storage the form just starts empty. */
+const drafts = {
+  save: (draft: Draft) => inStorage(() => sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft))),
+  forget: () => inStorage(() => sessionStorage.removeItem(DRAFT_KEY)),
+  load: (): Draft | null =>
+    inStorage(() => {
+      const text = sessionStorage.getItem(DRAFT_KEY);
+      return text ? { ...EMPTY, ...JSON.parse(text) } : null;
+    }),
+};
+
+function inStorage<T>(work: () => T): T | null {
+  try {
+    return work();
+  } catch (error) {
+    console.warn("This browser can't keep the form", error);
+    return null;
+  }
+}
+
 /** What stopped the party from being created, as one of this form's sentences. */
 function reasonFor(error: unknown): string {
   if (!(error instanceof RelayError)) return words.review.failed;
-  if (error.reason === "receive") return words.celebrant.cannotReceive;
+  if (error.reason === "receive") return words.celebrant.changed;
   const crowded = ["busy", "slow", "full"].includes(error.reason);
   return crowded ? words.review.busy(error.wait) : words.review.failed;
 }
-
-type AccountCheck = "checking" | "canReceive" | "cannotReceive" | "checkFailed" | null;
 
 /** Three short steps, with the hall screen being set in type beside them as the host writes. */
 export function HostForm() {
@@ -48,7 +68,17 @@ export function HostForm() {
   const [failed, setFailed] = useState<string | null>(null);
   /** Kept between attempts, so trying again can't make a second party. */
   const token = useRef<string | null>(null);
-  const change = (part: Partial<Draft>) => setDraft((before) => ({ ...before, ...part }));
+  const change = (part: Partial<Draft>) =>
+    setDraft((before) => {
+      const next = { ...before, ...part };
+      drafts.save(next);
+      return next;
+    });
+  // The celebrant's link has to be sent from another app, and phones forget pages meanwhile.
+  useEffect(() => {
+    const kept = drafts.load();
+    if (kept) setDraft(kept);
+  }, []);
 
   const create = async () => {
     setCreating(true);
@@ -63,6 +93,7 @@ export function HostForm() {
         celebrantAddress: draft.address.trim(),
         token: token.current,
       });
+      drafts.forget();
       const kept = hostTokens.save(code, token.current);
       router.push(kept ? `/host/${code}` : `/host/${code}#${token.current}`);
     } catch (error) {
@@ -175,9 +206,8 @@ function CelebrantStep({ draft, onChange, onBack, onNext }: StepProps & { onBack
   const [asked, setAsked] = useState(false);
   const address = draft.address.trim();
   const wellFormed = isAccountAddress(address);
-  const check = useAccountCheck(wellFormed ? address : null);
+  const { check, again } = useAccountCheck(wellFormed ? address : null);
   const nameMissing = draft.celebrantName.trim() === "";
-  const steps = words.steps(NETWORK.assetCode, NETWORK.assetIssuer);
 
   return (
     <form
@@ -185,7 +215,7 @@ function CelebrantStep({ draft, onChange, onBack, onNext }: StepProps & { onBack
       onSubmit={(event) => {
         event.preventDefault();
         setAsked(true);
-        if (!nameMissing && check === "canReceive") onNext();
+        if (!nameMissing && check === "ready") onNext();
       }}
     >
       <Title>{words.celebrant.title}</Title>
@@ -218,28 +248,15 @@ function CelebrantStep({ draft, onChange, onBack, onNext }: StepProps & { onBack
             className="typed !text-lg"
             onChange={(event) => onChange({ address: event.target.value.toUpperCase() })}
           />
-          <div aria-live="polite">
-            {check === "checking" ? (
-              <p className="mt-3 flex items-center gap-2 font-[620]">
-                <Spinner /> {words.celebrant.checking}
-              </p>
-            ) : check === "canReceive" ? (
-              <p className="mt-3 flex items-center gap-2 font-[620] text-good">
-                <Check aria-hidden="true" strokeWidth={3} className="size-5" />
-                {words.celebrant.canReceive}
-              </p>
-            ) : check ? (
-              <Trouble>{words.celebrant[check]}</Trouble>
-            ) : null}
-          </div>
-          {check === "cannotReceive" ? (
-            <CopyButton
-              className="mt-4"
-              label={words.celebrant.copySteps}
-              done={words.celebrant.stepsCopied}
-              text={() => steps}
-            />
-          ) : null}
+          <CelebrantAccount
+            address={wellFormed ? address : null}
+            check={check}
+            onCheckAgain={again}
+            onReady={(ready) => {
+              onChange({ address: ready });
+              if (ready === address) again();
+            }}
+          />
         </div>
         <div className="border-t border-ink/30 pt-3">
           <Button
@@ -313,27 +330,6 @@ function Review({
       {children}
     </>
   );
-}
-
-function useAccountCheck(address: string | null): AccountCheck {
-  const [result, setResult] = useState<{ address: string; check: AccountCheck } | null>(null);
-  useEffect(() => {
-    if (address === null) return;
-    let gone = false;
-    relay.account(address).then(
-      ({ dollars }) => {
-        if (!gone) setResult({ address, check: dollars === null ? "cannotReceive" : "canReceive" });
-      },
-      () => {
-        if (!gone) setResult({ address, check: "checkFailed" });
-      },
-    );
-    return () => {
-      gone = true;
-    };
-  }, [address]);
-  if (address === null) return null;
-  return result?.address === address ? result.check : "checking";
 }
 
 const Title = ({ children }: { children: ReactNode }) => (

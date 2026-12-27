@@ -20,10 +20,7 @@ export function inWalletWindow<T>(ask: () => Promise<T>): Promise<T> {
         looking = setInterval(() => {
           if (!opened.closed) return;
           clearInterval(looking);
-          setTimeout(
-            () => reject(new WalletError("rejected", "The window was closed")),
-            LAST_WORD_MS,
-          );
+          setTimeout(() => reject(new WalletError("shut", "The window was closed")), LAST_WORD_MS);
         }, LOOK_MS);
       } else {
         reject(new WalletError("closed", "The browser blocked the window"));

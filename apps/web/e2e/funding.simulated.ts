@@ -60,7 +60,7 @@ test("a guest who closes the wallet's window can try again", async ({ browser })
   await atTheWallets(phone);
   await phone.getByRole("button", { name: "Albedo" }).click();
   await expect(
-    phone.getByText("Your wallet declined. Nothing left your account."),
+    phone.getByText("The wallet closed before it answered. Nothing left your account."),
   ).toBeInViewport();
   await expect(phone.getByRole("button", { name: "Albedo" })).toBeEnabled();
 });

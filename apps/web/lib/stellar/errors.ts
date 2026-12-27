@@ -5,6 +5,10 @@ export type WalletProblem =
   | "rejected"
   /** The wallet didn't open. */
   | "closed"
+  /** Its window was gone before there was an answer. */
+  | "shut"
+  /** It broke off without saying why. */
+  | "walletFailed"
   /** It's set to another network. */
   | "network";
 

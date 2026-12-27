@@ -1,9 +1,11 @@
 "use client";
 
 import { dollars } from "@largesse/core/money";
+import type { AccountReply } from "@largesse/core/wire";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StellarError, WalletError } from "../stellar/errors";
 import type { Wallet } from "../stellar/wallets";
+import { prepareAccount, type SetupProblem, type SetupStage, setupProblemOf } from "./account";
 import { blankSlip, fundDemoSeat, type Person, registerSlip } from "./opening";
 import { RelayError, relay } from "./relay";
 import { type Slip, slips } from "./slips";
@@ -13,26 +15,20 @@ import { useWallets } from "./use-wallets";
 export type FundingStep = "preparing" | "sign" | "confirm" | "verify";
 
 export type FundingProblem =
-  | "noWallet"
-  | "rejected"
-  | "wrongNetwork"
+  | SetupProblem
   | "networkDown"
   | "failed"
   | "unconfirmed"
   | "unchecked"
   | "tooLate"
   | "demoBusy"
-  | "crowded"
-  | "noGrant"
-  | "forgetful"
-  | "serverDown";
+  | "forgetful";
 
 export interface ConnectedWallet {
   wallet: Wallet;
   address: string;
-  exists: boolean;
-  /** Null when the wallet hasn't added the test dollar. */
-  dollars: bigint | null;
+  /** As last read from the ledger. */
+  account: AccountReply;
 }
 
 export interface Funding {
@@ -43,7 +39,7 @@ export interface Funding {
   forgetful: boolean;
   connected: ConnectedWallet | null;
   /** What is happening right now, or null when it's the guest's turn. */
-  busy: "connecting" | "settingUp" | FundingStep | null;
+  busy: "connecting" | SetupStage | "paying" | FundingStep | null;
   problem: FundingProblem | null;
   /** Seconds until it's worth trying again, when the server said. */
   wait: number | null;
@@ -65,6 +61,9 @@ type Problem = { problem: FundingProblem };
 const isProblem = (error: unknown): error is Problem =>
   typeof error === "object" && error !== null && "problem" in error;
 
+/** What a wallet is filled up to. The server decides, and this only words the page. */
+export const FREE_DOLLARS = dollars(250n);
+
 const REFUSALS: Partial<Record<RelayError["reason"], FundingProblem>> = {
   closed: "tooLate",
   busy: "demoBusy",
@@ -78,28 +77,13 @@ function problemOf(error: unknown): FundingProblem {
   if (error instanceof RelayError) {
     return REFUSALS[error.reason] ?? "networkDown";
   }
+  if (error instanceof StellarError && error.problem === "network") return "networkDown";
   if (!isProblem(error)) {
     console.error(error);
     return "failed";
   }
-  const words: Record<string, FundingProblem> = {
-    closed: "noWallet",
-    network: "networkDown",
-    ...(error instanceof WalletError ? { network: "wrongNetwork" } : {}),
-  };
-  return words[error.problem] ?? error.problem;
-}
-
-/** Asks for the account or the dollars this wallet still needs. */
-async function dollarsFor(address: string) {
-  try {
-    return await relay.setUpWallet(address);
-  } catch (error) {
-    if (error instanceof RelayError && error.reason === "busy") {
-      throw { problem: "noGrant" } satisfies Problem;
-    }
-    throw error;
-  }
+  if (error instanceof WalletError) return setupProblemOf(error);
+  return error.problem;
 }
 
 const loadStellar = () => import("../stellar/budgets");
@@ -126,7 +110,7 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
 
   /** Runs one thing at a time and turns whatever it throws into a sentence. */
   const run = useCallback(
-    async (work: () => Promise<void>) => {
+    async (work: () => Promise<void>, explain: (error: unknown) => FundingProblem = problemOf) => {
       if (working.current) return;
       working.current = true;
       setProblem(null);
@@ -134,7 +118,7 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
         await work();
       } catch (error) {
         setWait(error instanceof RelayError ? error.wait : null);
-        setProblem(problemOf(error));
+        setProblem(explain(error));
       } finally {
         working.current = false;
         setBusy(null);
@@ -166,34 +150,24 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
     run(async () => {
       setBusy("connecting");
       const address = await wallet.connect();
-      const account = await relay.account(address).catch((error: unknown) => {
-        // Only looking an account up. What "busy" means for a demo budget would be wrong here.
-        const isBusy = error instanceof RelayError && error.reason === "busy";
-        throw isBusy ? ({ problem: "networkDown" } satisfies Problem) : error;
-      });
-      setConnected({
-        wallet,
-        address,
-        exists: account.exists,
-        dollars: account.dollars === null ? null : BigInt(account.dollars),
-      });
-    });
+      setConnected({ wallet, address, account: await relay.account(address) });
+    }, setupProblemOf);
 
+  /** Shows each step as soon as it is done, so what went well isn't forgotten when the next fails. */
   const setUp = () =>
     run(async () => {
       if (!connected) return;
       const { wallet, address } = connected;
-      setBusy("settingUp");
-      let account = await dollarsFor(address);
-      if (account.dollars === null) {
-        const stellar = await loadStellar();
-        const signed = await sign(wallet, address, await stellar.prepareTrustline(address));
-        await stellar.submit(signed);
-        account = await dollarsFor(address);
-      }
-      const amount = account.dollars === null ? null : BigInt(account.dollars);
-      setConnected({ wallet, address, exists: account.exists, dollars: amount });
-    });
+      const show = (account: AccountReply) => setConnected({ wallet, address, account });
+      const { account } = await prepareAccount(address, {
+        onStage: setBusy,
+        onAccount: show,
+        sign: (unsigned) => sign(wallet, address, unsigned),
+      });
+      if (BigInt(account.dollars ?? 0) >= FREE_DOLLARS) return;
+      setBusy("paying");
+      show(await relay.setUpWallet(address));
+    }, setupProblemOf);
 
   const fund = (amount: bigint) =>
     run(async () => {
@@ -231,6 +205,11 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
       } catch (error) {
         if (error instanceof StellarError && error.problem === "failed") slips.remove(slip);
         else setUnfinished(slip);
+        // Stellar may have refused because the wallet changed since it was looked at.
+        await relay.account(address).then(
+          (account) => setConnected({ wallet, address, account }),
+          (failure: unknown) => console.warn("Couldn't check the wallet", failure),
+        );
         throw error;
       }
       await register(slip);

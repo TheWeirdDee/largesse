@@ -61,6 +61,9 @@ export const relay = {
   signedTotals: (code: string, token: string) =>
     call<SignedTotals>(`/parties/${code}/totals`, undefined, token),
   account: (address: string) => call<AccountReply>(`/accounts/${address}`),
+  /** Opens the account on testnet, or gives it lumens for its fees. */
+  openAccount: (address: string) => call<AccountReply>(`/accounts/${address}/open`, {}),
+  /** Gives an account that can hold them test dollars. */
   setUpWallet: (address: string) => call<AccountReply>(`/accounts/${address}/dollars`, {}),
   liveUrl: (code: string) => `${RELAY_URL.replace(/^http/, "ws")}/parties/${code}/live`,
 };

@@ -15,8 +15,11 @@ export interface Wallet {
 function explain(error: unknown): WalletError {
   if (error instanceof WalletError) return error;
   const text = error instanceof Error ? error.message : JSON.stringify(error);
-  const blocked = /popup|pop-up|blocked|failed to open|not opened/i.test(text ?? "");
-  return new WalletError(blocked ? "closed" : "rejected", text);
+  if (/popup|pop-up|blocked|failed to open|not opened/i.test(text)) {
+    return new WalletError("closed", text);
+  }
+  const refused = /reject|declin|den(y|ied)|cancel|not allowed/i.test(text);
+  return new WalletError(refused ? "rejected" : "walletFailed", text);
 }
 
 const freighter: Wallet = {

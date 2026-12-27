@@ -1,13 +1,16 @@
 "use client";
 
 import { dollars, formatDollars } from "@largesse/core/money";
-import { Check, ChevronRight, LoaderCircle, TriangleAlert } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import type { AccountReply, AccountState } from "@largesse/core/wire";
+import { Check } from "lucide-react";
+import { useId, useState } from "react";
 import { copy } from "@/content/copy";
 import { shorten } from "@/lib/network";
 import type { Denomination } from "@/lib/notes";
+import { canPayFees, type SetupProblem } from "@/lib/party/account";
 import {
   type ConnectedWallet,
+  FREE_DOLLARS,
   type Funding,
   type FundingProblem,
   type FundingStep,
@@ -18,9 +21,10 @@ import type { Slip } from "@/lib/party/slips";
 import type { Party } from "@/lib/party/types";
 import { Button, ButtonLink } from "../button";
 import { CopyButton } from "../copy-button";
+import { Problem, SetupProgress, Spinner, setupSentence, Working } from "../feedback";
 import { Note } from "../note";
-import { ReloadButton } from "../reload-button";
 import { TestnetMark } from "../testnet-mark";
+import { WalletList } from "../wallet-list";
 import styles from "./guest.module.css";
 import { StepSheet } from "./step";
 
@@ -43,7 +47,20 @@ function handOf(amount: number): Denomination[] {
   return hand;
 }
 
+const isSetupProblem = (problem: FundingProblem): problem is SetupProblem =>
+  problem in copy.account.problems;
+
+/** What a wallet still lacks before this budget can be funded from it. */
+type Need = Exclude<AccountState, "ready"> | "dollars";
+
+function needOf(account: AccountReply, amount: bigint): Need | null {
+  if (account.state !== "ready") return account.state;
+  if (!canPayFees(account)) return "poor";
+  return BigInt(account.dollars ?? 0) < amount ? "dollars" : null;
+}
+
 function sentence(problem: FundingProblem, wait: number | null): string {
+  if (isSetupProblem(problem)) return setupSentence(problem, wait);
   const text = words[problem];
   return typeof text === "function" ? text(wait) : text;
 }
@@ -138,9 +155,7 @@ function OwnBudget({
   const valid = amount >= 1 && amount <= LARGEST;
   const id = useId();
   const { connected, busy } = funding;
-  const short =
-    connected !== null &&
-    (connected.dollars === null || connected.dollars < dollars(BigInt(amount || 0)));
+  const need = connected && needOf(connected.account, dollars(BigInt(amount || 0)));
 
   return (
     <>
@@ -191,9 +206,9 @@ function OwnBudget({
       <Hand amount={valid ? amount : 0} />
       {connected ? (
         <>
-          <Account connected={connected} onChange={funding.disconnect} />
-          {short ? (
-            <SetUp connected={connected} funding={funding} />
+          <Account connected={connected} onChange={busy ? null : funding.disconnect} />
+          {need ? (
+            <SetUp need={need} connected={connected} funding={funding} />
           ) : (
             <Button
               className="mt-5 w-full"
@@ -209,7 +224,13 @@ function OwnBudget({
           )}
         </>
       ) : (
-        <Wallets funding={funding} />
+        <WalletList
+          title={words.wallet}
+          wallets={funding.wallets}
+          broken={funding.broken}
+          connecting={busy === "connecting"}
+          onPick={funding.connect}
+        />
       )}
       <FirstTime />
     </>
@@ -228,79 +249,60 @@ const FirstTime = () => (
   </details>
 );
 
-function Wallets({ funding: { wallets, broken, busy, connect } }: { funding: Funding }) {
-  const [opening, setOpening] = useState("");
-  if (broken) {
-    return (
-      <>
-        <Problem text={words.walletsBroken} />
-        <div className="mt-4">
-          <ReloadButton />
-        </div>
-      </>
-    );
-  }
-  if (busy === "connecting") return <Working text={words.connecting(opening)} />;
-  return (
-    <div className="mt-4">
-      <h2 className="headline text-2xl">{words.wallet}</h2>
-      {wallets.length === 0 ? <Working text={copy.site.loading} /> : null}
-      <ul className="mt-2 border-b border-ink/30">
-        {wallets.map((wallet) => (
-          <li key={wallet.id}>
-            <button
-              type="button"
-              onClick={() => {
-                setOpening(wallet.name);
-                connect(wallet);
-              }}
-              className="group flex min-h-16 w-full items-center justify-between gap-4 border-t border-ink/30 py-2 text-left hover:border-ink"
-            >
-              <span>
-                <b className="block text-xl font-[720] tracking-[-0.02em]">{wallet.name}</b>
-                <span className="text-ink-soft">{words.wallets[wallet.id]}</span>
-              </span>
-              <ChevronRight
-                aria-hidden="true"
-                className="shrink-0 transition-transform group-hover:translate-x-1"
-              />
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function Account({ connected, onChange }: { connected: ConnectedWallet; onChange: () => void }) {
+function Account({
+  connected,
+  onChange,
+}: {
+  connected: ConnectedWallet;
+  /** Null while something is going on in this wallet. */
+  onChange: (() => void) | null;
+}) {
   return (
     <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 border-y border-ink/30 py-2">
       <p>
         <span className="block font-[650]">{words.connected(shorten(connected.address, 5))}</span>
-        {connected.dollars === null ? null : (
-          <span className="text-ink-soft">{words.balance(formatDollars(connected.dollars))}</span>
+        {connected.account.dollars === null ? null : (
+          <span className="text-ink-soft">
+            {words.balance(formatDollars(BigInt(connected.account.dollars)))}
+          </span>
         )}
       </p>
-      <Button tone="bare" className="-mr-4" onClick={onChange}>
-        {words.change}
-      </Button>
+      {onChange ? (
+        <Button tone="bare" className="-mr-4" onClick={onChange}>
+          {words.change}
+        </Button>
+      ) : null}
     </div>
   );
 }
 
 /** For wallets that are new to testnet, or don't hold enough of the test dollar. */
-function SetUp({ connected, funding }: { connected: ConnectedWallet; funding: Funding }) {
-  const reason = !connected.exists
-    ? words.noAccount
-    : connected.dollars === null
-      ? words.noTrustline
-      : words.insufficient(formatDollars(connected.dollars));
-  if (funding.approve) return <Approve wallet={connected.wallet.name} onOpen={funding.approve} />;
-  if (funding.busy === "settingUp") return <Working text={words.settingUp} />;
+function SetUp({
+  need,
+  connected: { account, wallet },
+  funding: { busy, approve, problem, setUp },
+}: {
+  need: Need;
+  connected: ConnectedWallet;
+  funding: Funding;
+}) {
+  if (busy === "paying") return <Working text={words.paying} />;
+  if (busy === "opening" || busy === "approving" || busy === "adding" || busy === "checking") {
+    return <SetupProgress stage={busy} wallet={wallet.name} approve={approve} />;
+  }
+  if (need === "issuer" || need === "unauthorized") {
+    return problem === need ? null : <Problem text={copy.account.problems[need]} />;
+  }
+  const held = BigInt(account.dollars ?? 0);
+  if (need === "dollars" && held >= FREE_DOLLARS) {
+    return <p className="mt-5">{words.tooMuch(formatDollars(held))}</p>;
+  }
   return (
     <div className="mt-5">
-      <p>{reason}</p>
-      <Button className="mt-4 w-full" onClick={funding.setUp}>
+      <p>
+        {need === "dollars" ? words.insufficient(formatDollars(held)) : copy.account.states[need]}
+      </p>
+      <Button className="mt-4 w-full" onClick={setUp}>
         {words.setUp}
       </Button>
     </div>
@@ -383,33 +385,11 @@ function Hand({ amount }: { amount: number }) {
 
 function Approve({ wallet, onOpen }: { wallet: string; onOpen: () => void }) {
   return (
-    <Button className="mt-6 w-full" onClick={onOpen}>
-      {words.open(wallet)}
-    </Button>
-  );
-}
-
-const Spinner = () => <LoaderCircle aria-hidden="true" className="size-6 animate-spin" />;
-
-function Working({ text }: { text: string }) {
-  return (
-    <p role="status" className="mt-6 flex min-h-13 items-center gap-3 text-lg font-[650]">
-      <Spinner />
-      {text}
-    </p>
-  );
-}
-
-/** What went wrong. A sudden one is brought into view, because it can land below a small screen. */
-function Problem({ text, sudden = false }: { text: string; sudden?: boolean }) {
-  const line = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    if (sudden) line.current?.scrollIntoView({ block: "center" });
-  }, [sudden]);
-  return (
-    <p ref={line} role="alert" className="mt-6 flex gap-3 text-lg font-[620] text-bad">
-      <TriangleAlert aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
-      {text}
-    </p>
+    <>
+      <Button className="mt-6 w-full" onClick={onOpen}>
+        {words.open(wallet)}
+      </Button>
+      <p className="mt-3 text-ink-soft">{copy.account.stay(wallet)}</p>
+    </>
   );
 }

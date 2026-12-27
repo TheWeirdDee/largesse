@@ -16,7 +16,7 @@ test("a host, a hall and two guests who pay for themselves", async ({ browser })
   await host.getByRole("button", { name: "Continue" }).click();
   await expect(host.getByText("That isn't a Stellar address.")).toBeVisible();
   await host.getByLabel("Celebrant's Stellar address").fill(new TestWallet().address);
-  await expect(host.getByText("This account can't receive dollars yet.")).toBeVisible();
+  await expect(host.getByText("nobody has opened its testnet account yet")).toBeVisible();
   await look(host, "host-2-celebrant");
   await host.getByRole("button", { name: "Use our test celebrant" }).click();
   await host.getByLabel("Celebrant's name").fill("Ngozi and Emeka");

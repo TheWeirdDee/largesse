@@ -2,7 +2,17 @@ import { expect, test } from "@playwright/test";
 import { look } from "./look";
 
 /** Every page that needs no party, on every kind of screen: nothing sticks out, nothing is unreadable. */
-const PAGES = ["/", "/demo", "/host", "/how", "/evidence", "/recover", "/credits", "/p/222222"];
+const PAGES = [
+  "/",
+  "/demo",
+  "/host",
+  "/how",
+  "/evidence",
+  "/recover",
+  "/receive",
+  "/credits",
+  "/p/222222",
+];
 const SCREENS = [
   [320, 640],
   [375, 667],
