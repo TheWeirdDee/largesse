@@ -55,9 +55,9 @@ const fund = (phone: Page) => phone.getByRole("button", { name: "Fund $20" }).cl
 
 test("a page closed while Stellar confirms finds its budget again", async ({
   browser,
-  baseURL = "",
+  baseURL,
 }) => {
-  const { wallet, phone } = await readyToFund(browser, baseURL);
+  const { wallet, phone } = await readyToFund(browser, baseURL ?? "");
   await fund(phone);
   await expect(phone.getByText("Waiting for Stellar to confirm")).toBeVisible();
   await phone.reload();
@@ -76,9 +76,9 @@ test("a page closed while Stellar confirms finds its budget again", async ({
 
 test("a server that's away after the funding is asked again, without paying twice", async ({
   browser,
-  baseURL = "",
+  baseURL,
 }) => {
-  const { wallet, phone } = await readyToFund(browser, baseURL);
+  const { wallet, phone } = await readyToFund(browser, baseURL ?? "");
   const joining = /\/parties\/\w+\/guests$/;
   await phone.route(joining, (route) => route.abort());
   await fund(phone);
@@ -96,14 +96,14 @@ test("a server that's away after the funding is asked again, without paying twic
 
 test("a budget that comes too late leads to where it can be taken back", async ({
   browser,
-  baseURL = "",
+  baseURL,
 }) => {
-  const { code, token, phone } = await readyToFund(browser, baseURL);
+  const { code, token, phone } = await readyToFund(browser, baseURL ?? "");
   const joining = /\/parties\/\w+\/guests$/;
   await phone.route(joining, (route) => route.abort());
   await fund(phone);
   await expect(phone.getByRole("button", { name: "Check again" })).toBeVisible();
-  await post(`/parties/${code}`, { do: "end" }, baseURL, token);
+  await post(`/parties/${code}`, { do: "end" }, baseURL ?? "", token);
   await phone.unroute(joining);
   await phone.reload();
   await phone.getByRole("button", { name: "Carry on spraying" }).click();
