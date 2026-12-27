@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T21:50:03.964Z",
+  "at": "2026-12-27T13:26:05.585Z",
   "suites": [
     {
       "name": "Party contract",
@@ -13,17 +13,17 @@
     },
     {
       "name": "Party server",
-      "tests": 59,
+      "tests": 104,
       "what": "Joining, spraying, settling, restarting halfway, and refusing what isn't allowed."
     },
     {
       "name": "Money and signatures",
-      "tests": 29,
+      "tests": 30,
       "what": "Amounts, signed totals and reading budgets from the ledger."
     },
     {
       "name": "Web app",
-      "tests": 29,
+      "tests": 105,
       "what": "Lost connections, notes sent twice, refused notes, and the register download."
     },
     {
@@ -45,12 +45,12 @@
   "speed": [
     {
       "what": "A note is accepted",
-      "value": "176 ms",
-      "conditions": "Median of 172 notes from 20 guests spraying together. 95 in 100 took under 305 ms. Sent from one laptop over the internet to the server in Amsterdam."
+      "value": "217 ms",
+      "conditions": "Median of 172 notes from 20 guests spraying together. 95 in 100 took under 451 ms. Sent from one laptop over the internet to the server in Amsterdam."
     },
     {
       "what": "A party settles",
-      "value": "7.7 s",
+      "value": "13.2 s",
       "conditions": "From ending the party to the last confirmed payment, for 20 guests in two transactions."
     },
     {

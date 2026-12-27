@@ -1,10 +1,10 @@
 {
   "id": "demo-2",
-  "at": "2026-12-26T21:41:31.412Z",
-  "what": "The two-guest demo, on the deployed server, from the first budget to the payout.",
+  "at": "2026-12-27T12:54:59.917Z",
+  "what": "A demo party on the live server: two guests, one after another.",
   "relay": "https://relay-production-e4fe647a.up.railway.app",
   "pass": true,
-  "code": "7KXBCR",
+  "code": "GK2UF2",
   "status": "settled",
   "ownWallets": false,
   "sprayedTogether": false,
@@ -12,29 +12,41 @@
   "guests": 2,
   "notes": 19,
   "sprayed": "1270000000",
-  "paid": "1270000000",
-  "contract": "CAKKB2XSIMW6CQZWJVG6JR3JIDUJIQOT222CWXVYEH4A6QRZEPFPYOBQ",
+  "received": "1270000000",
+  "books": {
+    "deposited": "$400",
+    "paid": "$127",
+    "returned": "$273",
+    "remaining": "$0",
+    "held": "$0",
+    "serverAgrees": true
+  },
+  "whileRefundWaited": null,
+  "paidWithoutUs": null,
+  "payoutBounced": false,
+  "refundTakenByGuest": null,
+  "contract": "CAAVBC5O4GQ45R3XDG4N7372AH6CP2SI53XBEOU6OLC5ZTVB4A6DK6MP",
   "transactions": [
-    "075ed8daf967cf9248f8b336898a3e55ffe074a4929d88ba2e0cf3df63668718"
+    "33b7937c84f5cf0f17dd743f162348d092d6294a06aac758921cfa1fb8ad1ca9"
   ],
   "budgetTransactions": [
-    "7e3e6969c2b3dc227872d1e5332e8333da15b7136900150b2d28d76b6c6b696c",
-    "038d9feb2ba1b3c871396fcd7f0bae29b5da8295b1d76b268d923f98b7fe64cc"
+    "de3bb6688a3de73e92daa7ce3a638967b4afa819f201f28be5b1a961f79eba9c",
+    "f8571f3b89177436d09cb1a6536fcd6b97e19cbec98da20da4c604188c609d78"
   ],
   "milliseconds": {
-    "start": 483,
+    "start": 590,
     "join": [
-      2914,
-      7473
+      4335,
+      4697
     ],
     "accepted": {
-      "median": 159.9912000000004,
-      "p95": 178.0658999999996
+      "median": 200.4426999999996,
+      "p95": 224.41940000000068
     },
     "hall": {
-      "median": 155.72249999999985,
-      "p95": 167.7554999999993
+      "median": 200.95479999999952,
+      "p95": 225.86609999999928
     },
-    "settle": 5886
+    "settle": 4573
   }
 }

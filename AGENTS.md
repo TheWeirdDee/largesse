@@ -18,7 +18,8 @@ code, person or agent.
 | `contracts/party` | The contract that pays the celebrant |
 | `contracts/channel` | One-way channel, vendored without edits. Don't change it |
 | `scripts` | Headless parties, attempts to cheat, evidence |
-| `docs` | Recorded evidence. Scripts write it, nobody types numbers into it |
+| `docs/evidence*` | Recorded evidence. Scripts write it, nobody types numbers into it |
+| `docs/completion-checklist.md` | The gates this project is finished in, with the evidence for each task |
 
 ## Setup
 
@@ -63,6 +64,10 @@ pnpm demo                             # a whole party without a browser
   into another batch until the network says it was applied or its time ran out.
 - Batches hold 12 budgets. 13 fit and 14 don't.
 - Read budgets from the ledger. A contract running the right code doesn't prove its stored state.
+- Money counts as refunded or paid when a ledger reading shows it, never because a transaction
+  succeeded. Both contracts let a transfer bounce without failing.
+- A reading older than the one already stored is dropped. A balance that can't be seen is unknown,
+  not zero.
 - Never log or display a signing key or a host token. The server keeps only the token's hash.
 - `/recover` must work without the party server.
 

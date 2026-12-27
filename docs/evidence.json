@@ -262,47 +262,88 @@
   ],
   "live": [
     {
-      "id": "wallets-20",
-      "date": "2026-12-26T12:29:37.175Z",
-      "what": "Twenty guests with wallets of their own spray at the same time. Two settlement transactions pay the celebrant.",
-      "guests": 20,
-      "notes": 172,
-      "total": "11740000000",
-      "settleMs": 7679,
+      "id": "without-us-3",
+      "date": "2026-12-27T12:01:54.863Z",
+      "what": "A hosted party with three new wallets. Before it ended, a guest's wallet paid the celebrant from the signed totals the host had downloaded, without the party server.",
+      "guests": 3,
+      "notes": 19,
+      "total": "1270000000",
+      "settleMs": 4573,
       "result": "pass",
       "transactions": [
-        "cf4e9aa692214319f1f6b292d7d7b670fd20444a4a0eb7b1554fa3b9ab68c2ab",
-        "74bc43003c0600f6b948e193ad614a300663e8fd3efa46128f4b555c3d915a78"
+        "1dada5c24e6ec64147d685bcc28b4cf3634d61f02bf1705d258cf6f1baa42772"
+      ]
+    },
+    {
+      "id": "bounced-2",
+      "date": "2026-12-27T12:03:05.474Z",
+      "what": "A hosted party with two new wallets. One wallet dropped the dollar, so its refund bounced. The party waited, the wallet took the dollar again and the refund arrived.",
+      "guests": 2,
+      "notes": 19,
+      "total": "1270000000",
+      "settleMs": 5820,
+      "result": "pass",
+      "transactions": [
+        "daa9fac9d105374807a77576a5ae670d8c4ccd526650e6e1f06de8aed6cf8eed",
+        "e6a7b2cb116cd56029ceb325bc513ae263941460195257505e764356cebccc38"
       ]
     },
     {
       "id": "restart-5",
-      "date": "2026-12-26T12:30:21.793Z",
-      "what": "The server is restarted in the middle of a five-guest party. No total is lost and the party settles.",
+      "date": "2026-12-27T12:09:40.686Z",
+      "what": "A hosted party with five new wallets. The server was restarted halfway through the spraying.",
       "guests": 5,
       "notes": 37,
       "total": "2490000000",
-      "settleMs": 2835,
+      "settleMs": 5962,
       "result": "pass",
       "transactions": [
-        "f70e2fb2bae7b705ae26e6b497768ce739e1be5b06a68d0f7c8dae27d1dbae15"
+        "d9e4e3e31d4c369861df36bb4cd4c70796fb5ee77e3110d3a949a07318af5c6d"
+      ]
+    },
+    {
+      "id": "mixed-4",
+      "date": "2026-12-27T12:46:49.483Z",
+      "what": "A hosted party with four new wallets. One guest's refund and the celebrant's payout both bounced. The server was replaced by a new version while they waited. Then the celebrant was paid, and the guest took the refund out of the contract alone.",
+      "guests": 4,
+      "notes": 27,
+      "total": "1850000000",
+      "settleMs": 6046,
+      "result": "pass",
+      "transactions": [
+        "28f3e075fdb6b05b49ed501956eda65fef4cf04c3b63878ee38e76299e6b802e",
+        "2b809ca82624dc9925389bd7017fb311caea9943b81676624118ae422d71f064"
       ]
     },
     {
       "id": "demo-2",
-      "date": "2026-12-26T21:41:31.412Z",
-      "what": "The two-guest demo, on the deployed server, from the first budget to the payout.",
+      "date": "2026-12-27T12:54:59.917Z",
+      "what": "A demo party on the live server: two guests, one after another.",
       "guests": 2,
       "notes": 19,
       "total": "1270000000",
-      "settleMs": 5886,
+      "settleMs": 4573,
       "result": "pass",
       "transactions": [
-        "075ed8daf967cf9248f8b336898a3e55ffe074a4929d88ba2e0cf3df63668718"
+        "33b7937c84f5cf0f17dd743f162348d092d6294a06aac758921cfa1fb8ad1ca9"
+      ]
+    },
+    {
+      "id": "wallets-20",
+      "date": "2026-12-27T13:01:46.523Z",
+      "what": "A hosted party with twenty new wallets, all spraying at the same time.",
+      "guests": 20,
+      "notes": 172,
+      "total": "11740000000",
+      "settleMs": 13227,
+      "result": "pass",
+      "transactions": [
+        "28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b",
+        "de451e58d0e7fcbb7d6ef89f966046c810d3511a3562b2f1e4f33a4ebcbae1e9"
       ]
     }
   ],
-  "at": "2026-12-26T21:50:03.964Z",
+  "at": "2026-12-27T13:26:05.585Z",
   "suites": [
     {
       "name": "Party contract",
@@ -316,17 +357,17 @@
     },
     {
       "name": "Party server",
-      "tests": 59,
+      "tests": 104,
       "what": "Joining, spraying, settling, restarting halfway, and refusing what isn't allowed."
     },
     {
       "name": "Money and signatures",
-      "tests": 29,
+      "tests": 30,
       "what": "Amounts, signed totals and reading budgets from the ledger."
     },
     {
       "name": "Web app",
-      "tests": 29,
+      "tests": 105,
       "what": "Lost connections, notes sent twice, refused notes, and the register download."
     },
     {
@@ -348,12 +389,12 @@
   "speed": [
     {
       "what": "A note is accepted",
-      "value": "176 ms",
-      "conditions": "Median of 172 notes from 20 guests spraying together. 95 in 100 took under 305 ms. Sent from one laptop over the internet to the server in Amsterdam."
+      "value": "217 ms",
+      "conditions": "Median of 172 notes from 20 guests spraying together. 95 in 100 took under 451 ms. Sent from one laptop over the internet to the server in Amsterdam."
     },
     {
       "what": "A party settles",
-      "value": "7.7 s",
+      "value": "13.2 s",
       "conditions": "From ending the party to the last confirmed payment, for 20 guests in two transactions."
     },
     {

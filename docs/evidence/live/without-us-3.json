@@ -1,0 +1,57 @@
+{
+  "id": "without-us-3",
+  "at": "2026-12-27T12:01:54.863Z",
+  "what": "A hosted party with three new wallets. Before it ended, a guest's wallet paid the celebrant from the signed totals the host had downloaded, without the party server.",
+  "relay": "https://relay-production-e4fe647a.up.railway.app",
+  "pass": true,
+  "code": "9UR6MK",
+  "status": "settled",
+  "ownWallets": true,
+  "sprayedTogether": false,
+  "keptThroughRestart": null,
+  "guests": 3,
+  "notes": 19,
+  "sprayed": "1270000000",
+  "received": "1270000000",
+  "books": {
+    "deposited": "$300",
+    "paid": "$127",
+    "returned": "$173",
+    "remaining": "$0",
+    "held": "$0",
+    "serverAgrees": true
+  },
+  "whileRefundWaited": null,
+  "paidWithoutUs": {
+    "paid": "$127",
+    "transactions": [
+      "28df736d49e7f4bbfba96e3ea3a33e37b781388a32ca56f50707d2003534857c"
+    ]
+  },
+  "contract": "CD4SIIEVGYH6YK2MGPAAP7B32LEHA5THQX75URHXSJAE5OIMBAXE5TIX",
+  "transactions": [
+    "1dada5c24e6ec64147d685bcc28b4cf3634d61f02bf1705d258cf6f1baa42772"
+  ],
+  "budgetTransactions": [
+    "9e9558e4894371132a6675ead7c9235c060a01f48dbd7506024d6262e09d6f59",
+    "7b7292646b04ed042ea681f58ed29bcccc2890f2d74707b919116737761e2a20",
+    "89548bfee2d1bc19fa845561871378253810541e01ba1db0fd95b3eea6de1ec6"
+  ],
+  "milliseconds": {
+    "start": 6168,
+    "join": [
+      24261,
+      30087,
+      34066
+    ],
+    "accepted": {
+      "median": 194.4519999999975,
+      "p95": 307.99840000000404
+    },
+    "hall": {
+      "median": 194.6178,
+      "p95": 308.3058000000019
+    },
+    "settle": 4573
+  }
+}

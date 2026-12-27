@@ -62,7 +62,7 @@ clear end.
 | Test dollar | [`CA2OJKDE…VURIURUQ`](https://stellar.expert/explorer/testnet/contract/CA2OJKDEXUDJJYH7NM6I2VLMSDVWROYTBBEG5RDE66CAAKVXVURIURUQ), 7 decimals |
 | Party contract code | `f35cdc004b7bab8b87b361617170799985d97c1da361153665765dee67a09d68` |
 | Channel contract code | `34c91b5730d88aba93ec8acf7a61447c1c42a717f44111a3bd06a4b71b0eeee7` |
-| A party contract | [`CAQJLBY4…LFLI3A4BDN`](https://stellar.expert/explorer/testnet/contract/CAQJLBY4HAFSKGGFPKJLESXO5RPDZHGWL6KSXBWK7BCELPBFLI3A4BDN), from the 20-guest run below |
+| A party contract | [`CCLSIYVZ…4GOHSSTB`](https://stellar.expert/explorer/testnet/contract/CCLSIYVZ6J2AV2G5AXFCG4JJO3DCQU7K2XWYGCJDEVV5UM3Y4GOHSSTB), from the 20-guest run below |
 
 Every party and every budget is a contract of its own, so there is no single address holding
 everyone's money. Both wasm files are in [`contracts/artifacts`](contracts/artifacts).
@@ -73,9 +73,11 @@ Scripts write these to [`docs/evidence`](docs/evidence), and [/evidence](https:/
 
 | Run | Result | Transactions |
 |---|---|---|
-| Demo party on the live server, 2 guests, 19 notes | $127 paid, settled in 5.9 s | [075ed8da](https://stellar.expert/explorer/testnet/tx/075ed8daf967cf9248f8b336898a3e55ffe074a4929d88ba2e0cf3df63668718) |
-| 20 guests with wallets of their own, spraying together, 172 notes | $1,174 paid in two transactions, 7.7 s | [cf4e9aa6](https://stellar.expert/explorer/testnet/tx/cf4e9aa692214319f1f6b292d7d7b670fd20444a4a0eb7b1554fa3b9ab68c2ab), [74bc4300](https://stellar.expert/explorer/testnet/tx/74bc43003c0600f6b948e193ad614a300663e8fd3efa46128f4b555c3d915a78) |
-| The server is restarted in the middle of a party | No total lost, $249 paid | [f70e2fb2](https://stellar.expert/explorer/testnet/tx/f70e2fb2bae7b705ae26e6b497768ce739e1be5b06a68d0f7c8dae27d1dbae15) |
+| Demo party on the live server, 2 guests, 19 notes | $127 paid, settled in 4.6 s | [33b7937c](https://stellar.expert/explorer/testnet/tx/33b7937c84f5cf0f17dd743f162348d092d6294a06aac758921cfa1fb8ad1ca9) |
+| 20 guests with wallets of their own, spraying together, 172 notes | $1,174 paid in two transactions, 13.2 s | [28b55e24](https://stellar.expert/explorer/testnet/tx/28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b), [de451e58](https://stellar.expert/explorer/testnet/tx/de451e58d0e7fcbb7d6ef89f966046c810d3511a3562b2f1e4f33a4ebcbae1e9) |
+| The server is restarted in the middle of a party | No total lost, $249 paid | [d9e4e3e3](https://stellar.expert/explorer/testnet/tx/d9e4e3e31d4c369861df36bb4cd4c70796fb5ee77e3110d3a949a07318af5c6d) |
+| One guest's refund and the celebrant's payout both bounce | The party stays open with $36 and $185 waiting. Both arrive once the accounts can take them | [28f3e075](https://stellar.expert/explorer/testnet/tx/28f3e075fdb6b05b49ed501956eda65fef4cf04c3b63878ee38e76299e6b802e), [2b809ca8](https://stellar.expert/explorer/testnet/tx/2b809ca82624dc9925389bd7017fb311caea9943b81676624118ae422d71f064), [12b08d9d](https://stellar.expert/explorer/testnet/tx/12b08d9d4080e0be5fde23fe31be2e11bd951b4c09093d75b5c7728199518af5) |
+| A guest pays the celebrant from the signed totals, without the server | $127 paid, and the server's books follow | [28df736d](https://stellar.expert/explorer/testnet/tx/28df736d49e7f4bbfba96e3ea3a33e37b781388a32ca56f50707d2003534857c), [1dada5c2](https://stellar.expert/explorer/testnet/tx/1dada5c24e6ec64147d685bcc28b4cf3634d61f02bf1705d258cf6f1baa42772) |
 | 13 channels in one settlement | Closed, every refund right | [9111ee3f](https://stellar.expert/explorer/testnet/tx/9111ee3fd58aeacaddda515c97a95af2f6c07e61c6d39c3a22e94532aeadfcba) |
 | 14 channels in one settlement | Over the network's limit. Rejected whole, nothing moved | [2ee5d0ff](https://stellar.expert/explorer/testnet/tx/2ee5d0ff934644713c01ace73a2c7c7d6d94171a23167a0cdb04cbd8ceb75587) |
 | An old $3 total after $7 was paid | Paid nothing more | [160e7e0f](https://stellar.expert/explorer/testnet/tx/160e7e0f486ec06659c18ca2767546e2c6a9e7434d521def8cded106b1304172) |
@@ -86,8 +88,8 @@ Scripts write these to [`docs/evidence`](docs/evidence), and [/evidence](https:/
 
 | What | Measured | How |
 |---|---|---|
-| A note is accepted | 176 ms median, 305 ms for the slowest 5 in 100 | 172 notes from 20 guests at once, from one laptop to a server in Amsterdam |
-| A party settles | 7.7 s | 20 guests, two transactions, from ending the party to the last confirmed payment |
+| A note is accepted | 217 ms median, 451 ms for the slowest 5 in 100 | 172 notes from 20 guests at once, from one laptop to a server in Amsterdam |
+| A party settles | 13.2 s | 20 guests, two transactions, from ending the party to the last confirmed payment |
 | The hall screen | 60 frames per second | 12 guests spraying together at 1920 by 1080 |
 | The guest page appears | 1.9 s | Processor at half speed, 1.6 Mbps, 150 ms delay |
 

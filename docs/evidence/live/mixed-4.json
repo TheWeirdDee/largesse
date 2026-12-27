@@ -1,0 +1,64 @@
+{
+  "id": "mixed-4",
+  "at": "2026-12-27T12:46:49.483Z",
+  "what": "A hosted party with four new wallets. One guest's refund and the celebrant's payout both bounced. The server was replaced by a new version while they waited. Then the celebrant was paid, and the guest took the refund out of the contract alone.",
+  "relay": "https://relay-production-e4fe647a.up.railway.app",
+  "pass": true,
+  "code": "M96EHR",
+  "status": "settled",
+  "ownWallets": true,
+  "sprayedTogether": false,
+  "keptThroughRestart": true,
+  "guests": 4,
+  "notes": 27,
+  "sprayed": "1850000000",
+  "received": "1850000000",
+  "books": {
+    "deposited": "$400",
+    "paid": "$185",
+    "returned": "$215",
+    "remaining": "$0",
+    "held": "$0",
+    "serverAgrees": true
+  },
+  "whileRefundWaited": {
+    "deposited": "$400",
+    "paid": "$185",
+    "returned": "$179",
+    "remaining": "$36",
+    "held": "$185",
+    "serverAgrees": true
+  },
+  "paidWithoutUs": null,
+  "payoutBounced": true,
+  "refundTakenByGuest": "12b08d9d4080e0be5fde23fe31be2e11bd951b4c09093d75b5c7728199518af5",
+  "contract": "CC5ZJF2RUVYC747WHQIV7AMZVUSVBMXRKAMVI5MOFHVNEWWMVGKEHK4J",
+  "transactions": [
+    "28f3e075fdb6b05b49ed501956eda65fef4cf04c3b63878ee38e76299e6b802e",
+    "2b809ca82624dc9925389bd7017fb311caea9943b81676624118ae422d71f064"
+  ],
+  "budgetTransactions": [
+    "1f878c540e591a69b24abed85392cb0b21e642d3ecde07ddba945af44cfc6f87",
+    "0848db74b5c632253c6a5de88947bdb5fdbcd5051c90b2be38cd8bb73aa8fd4a",
+    "066e4a5fed5d797ab79dcfb04ebc108e7af5536bc3910083f7b852c1fd81bee1",
+    "49133fb5d5bb03919fe8d0ce5d6264f701f3c5c35da0134af33fcdf3085b3b83"
+  ],
+  "milliseconds": {
+    "start": 5189,
+    "join": [
+      30047,
+      34294,
+      39564,
+      43955
+    ],
+    "accepted": {
+      "median": 204.18550000000687,
+      "p95": 288.841499999995
+    },
+    "hall": {
+      "median": 202.62290000000212,
+      "p95": 288.56879999999364
+    },
+    "settle": 6046
+  }
+}

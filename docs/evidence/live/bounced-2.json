@@ -1,0 +1,58 @@
+{
+  "id": "bounced-2",
+  "at": "2026-12-27T12:03:05.474Z",
+  "what": "A hosted party with two new wallets. One wallet dropped the dollar, so its refund bounced. The party waited, the wallet took the dollar again and the refund arrived.",
+  "relay": "https://relay-production-e4fe647a.up.railway.app",
+  "pass": true,
+  "code": "TCUT9F",
+  "status": "settled",
+  "ownWallets": true,
+  "sprayedTogether": false,
+  "keptThroughRestart": null,
+  "guests": 2,
+  "notes": 19,
+  "sprayed": "1270000000",
+  "received": "1270000000",
+  "books": {
+    "deposited": "$200",
+    "paid": "$127",
+    "returned": "$73",
+    "remaining": "$0",
+    "held": "$0",
+    "serverAgrees": true
+  },
+  "whileRefundWaited": {
+    "deposited": "$200",
+    "paid": "$127",
+    "returned": "$37",
+    "remaining": "$36",
+    "held": "$0",
+    "serverAgrees": true
+  },
+  "paidWithoutUs": null,
+  "contract": "CBMV4LV75PNBSYHVKADDP74PBZOJOIT3X2NSG63CG6WOIXLCRT7TIKPQ",
+  "transactions": [
+    "daa9fac9d105374807a77576a5ae670d8c4ccd526650e6e1f06de8aed6cf8eed",
+    "e6a7b2cb116cd56029ceb325bc513ae263941460195257505e764356cebccc38"
+  ],
+  "budgetTransactions": [
+    "2a3cfa6d9dab52665940035c1c665cb2bbf5bb1ae9f61db73e739bcd34589888",
+    "6fa1c128dd0b934d228b31d29887933080052c9aa919cb16686d329840361bc0"
+  ],
+  "milliseconds": {
+    "start": 4435,
+    "join": [
+      20130,
+      24309
+    ],
+    "accepted": {
+      "median": 195.06269999999495,
+      "p95": 215.833000000006
+    },
+    "hall": {
+      "median": 199.63820000000123,
+      "p95": 216.1079000000027
+    },
+    "settle": 5820
+  }
+}
