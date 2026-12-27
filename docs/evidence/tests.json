@@ -1,9 +1,9 @@
 {
-  "at": "2026-12-27T13:26:05.585Z",
+  "at": "2026-12-27T17:13:08.474Z",
   "suites": [
     {
       "name": "Party contract",
-      "tests": 20,
+      "tests": 21,
       "what": "Paying out in batches, skipping bad entries, and who may call what."
     },
     {
@@ -13,18 +13,18 @@
     },
     {
       "name": "Party server",
-      "tests": 104,
+      "tests": 170,
       "what": "Joining, spraying, settling, restarting halfway, and refusing what isn't allowed."
     },
     {
       "name": "Money and signatures",
-      "tests": 30,
+      "tests": 48,
       "what": "Amounts, signed totals and reading budgets from the ledger."
     },
     {
       "name": "Web app",
-      "tests": 105,
-      "what": "Lost connections, notes sent twice, refused notes, and the register download."
+      "tests": 115,
+      "what": "Lost connections, notes sent twice, refused notes, browsers that can't save anything, and the register download."
     },
     {
       "name": "Whole parties in a browser",
@@ -38,8 +38,8 @@
     },
     {
       "name": "Attempts to cheat",
-      "tests": 25,
-      "what": "Forged signatures, borrowed budgets, old totals and fake hosts, with honest notes in between, sent to the deployed party server."
+      "tests": 36,
+      "what": "Forged signatures, borrowed budgets, old totals, fake hosts and made-up addresses, with honest notes in between, sent to the deployed party server."
     }
   ],
   "speed": [
@@ -50,8 +50,8 @@
     },
     {
       "what": "A party settles",
-      "value": "13.2 s",
-      "conditions": "From ending the party to the last confirmed payment, for 20 guests in two transactions."
+      "value": "1.6 to 8.0 s",
+      "conditions": "9 parties of 4 to 20 guests on testnet, from the end of the party to the settled register. 71 to 92% of it was waiting for Stellar to close a ledger, which happens every five seconds."
     },
     {
       "what": "The hall screen keeps up",

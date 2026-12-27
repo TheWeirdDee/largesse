@@ -289,19 +289,6 @@
       ]
     },
     {
-      "id": "restart-5",
-      "date": "2026-12-27T12:09:40.686Z",
-      "what": "A hosted party with five new wallets. The server was restarted halfway through the spraying.",
-      "guests": 5,
-      "notes": 37,
-      "total": "2490000000",
-      "settleMs": 5962,
-      "result": "pass",
-      "transactions": [
-        "d9e4e3e31d4c369861df36bb4cd4c70796fb5ee77e3110d3a949a07318af5c6d"
-      ]
-    },
-    {
       "id": "mixed-4",
       "date": "2026-12-27T12:46:49.483Z",
       "what": "A hosted party with four new wallets. One guest's refund and the celebrant's payout both bounced. The server was replaced by a new version while they waited. Then the celebrant was paid, and the guest took the refund out of the contract alone.",
@@ -341,13 +328,40 @@
         "28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b",
         "de451e58d0e7fcbb7d6ef89f966046c810d3511a3562b2f1e4f33a4ebcbae1e9"
       ]
+    },
+    {
+      "id": "again-20",
+      "date": "2026-12-27T16:31:00.301Z",
+      "what": "Twenty guests with wallets of their own. Once the party is settled, the host, a guest and the network are asked for the settlement again",
+      "guests": 20,
+      "notes": 172,
+      "total": "11740000000",
+      "settleMs": 8002,
+      "result": "pass",
+      "transactions": [
+        "4c63a758459b7e67f1c4db8d993bafb022330eca8f54327d512b21771945b8bc",
+        "5589232f6d53c54aa6dda6c099fafd74c9f75282e739a732d4ca181391e49a8a"
+      ]
+    },
+    {
+      "id": "restart-5",
+      "date": "2026-12-27T16:36:24.905Z",
+      "what": "The server is restarted halfway through a demo party",
+      "guests": 5,
+      "notes": 37,
+      "total": "2490000000",
+      "settleMs": 3979,
+      "result": "pass",
+      "transactions": [
+        "ec427e09fa04c1d3e4368cc3f830129921d5133d0836cc61c8265309278ab7c9"
+      ]
     }
   ],
-  "at": "2026-12-27T13:26:05.585Z",
+  "at": "2026-12-27T17:13:08.474Z",
   "suites": [
     {
       "name": "Party contract",
-      "tests": 20,
+      "tests": 21,
       "what": "Paying out in batches, skipping bad entries, and who may call what."
     },
     {
@@ -357,18 +371,18 @@
     },
     {
       "name": "Party server",
-      "tests": 104,
+      "tests": 170,
       "what": "Joining, spraying, settling, restarting halfway, and refusing what isn't allowed."
     },
     {
       "name": "Money and signatures",
-      "tests": 30,
+      "tests": 48,
       "what": "Amounts, signed totals and reading budgets from the ledger."
     },
     {
       "name": "Web app",
-      "tests": 105,
-      "what": "Lost connections, notes sent twice, refused notes, and the register download."
+      "tests": 115,
+      "what": "Lost connections, notes sent twice, refused notes, browsers that can't save anything, and the register download."
     },
     {
       "name": "Whole parties in a browser",
@@ -382,8 +396,8 @@
     },
     {
       "name": "Attempts to cheat",
-      "tests": 25,
-      "what": "Forged signatures, borrowed budgets, old totals and fake hosts, with honest notes in between, sent to the deployed party server."
+      "tests": 36,
+      "what": "Forged signatures, borrowed budgets, old totals, fake hosts and made-up addresses, with honest notes in between, sent to the deployed party server."
     }
   ],
   "speed": [
@@ -394,8 +408,8 @@
     },
     {
       "what": "A party settles",
-      "value": "13.2 s",
-      "conditions": "From ending the party to the last confirmed payment, for 20 guests in two transactions."
+      "value": "1.6 to 8.0 s",
+      "conditions": "9 parties of 4 to 20 guests on testnet, from the end of the party to the settled register. 71 to 92% of it was waiting for Stellar to close a ledger, which happens every five seconds."
     },
     {
       "what": "The hall screen keeps up",

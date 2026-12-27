@@ -76,7 +76,7 @@ const suites = [
   {
     name: "Web app",
     tests: vitest("@largesse/web"),
-    what: "Lost connections, notes sent twice, refused notes, and the register download.",
+    what: "Lost connections, notes sent twice, refused notes, browsers that can't save anything, and the register download.",
   },
   {
     name: "Whole parties in a browser",
@@ -91,7 +91,7 @@ const suites = [
   {
     name: "Attempts to cheat",
     tests: probes.results.length,
-    what: "Forged signatures, borrowed budgets, old totals and fake hosts, with honest notes in between, sent to the deployed party server.",
+    what: "Forged signatures, borrowed budgets, old totals, fake hosts and made-up addresses, with honest notes in between, sent to the deployed party server.",
   },
 ];
 
@@ -99,7 +99,10 @@ interface Live {
   guests: number;
   notes: number;
   sprayedTogether: boolean;
-  milliseconds: { accepted: { median: number; p95: number }; settle: number };
+  milliseconds: { accepted: { median: number; p95: number } };
+}
+interface Settled {
+  parties: { guests: number; milliseconds: number; waitingForStellarPercent: number }[];
 }
 interface Web {
   pages: {
@@ -113,6 +116,12 @@ interface Web {
 }
 const crowd = load<Live>("live/wallets-20");
 const web = load<Web>("web-speed");
+const settled = load<Settled>("settle-times").parties;
+const least = (values: number[]) => Math.min(...values);
+const most = (values: number[]) => Math.max(...values);
+const times = settled.map(({ milliseconds }) => milliseconds);
+const sizes = settled.map(({ guests }) => guests);
+const waits = settled.map(({ waitingForStellarPercent }) => waitingForStellarPercent);
 const ms = (value: number) => `${Math.round(value)} ms`;
 const seconds = (value: number) => `${(value / 1000).toFixed(1)} s`;
 const slowPhone =
@@ -131,8 +140,8 @@ const speed = [
   },
   {
     what: "A party settles",
-    value: seconds(crowd.milliseconds.settle),
-    conditions: `From ending the party to the last confirmed payment, for ${crowd.guests} guests in two transactions.`,
+    value: `${(least(times) / 1000).toFixed(1)} to ${seconds(most(times))}`,
+    conditions: `${settled.length} parties of ${least(sizes)} to ${most(sizes)} guests on testnet, from the end of the party to the settled register. ${least(waits)} to ${most(waits)}% of it was waiting for Stellar to close a ledger, which happens every five seconds.`,
   },
   {
     what: "The hall screen keeps up",
