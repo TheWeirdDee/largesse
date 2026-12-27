@@ -1,0 +1,100 @@
+{
+  "at": "2026-12-27T21:30:30.357Z",
+  "passkeys": "software, not a phone",
+  "party": "CCZUBKJ7SMPNMSPYPETJO4G7OZIZZHXI53AVVHNPCW4LIBEL22BS7VOU",
+  "guest": "CCKI3GVZUPIL6CGZ5WQTPUH7YVJX5WE6FW44YSGK3PEYFLMOUF4KN7AR",
+  "celebrant": "CANLUCXBF56JHQ6H4AF26MSJR34F2JRG2HBGRMHZOFNVM5YKSLSJ5JQX",
+  "budget": "CBA6IIH5AS6GY7YX2TG5FYL6OZTETH3R4UTZVDG6JJ3APQAS6ICAMDRK",
+  "amounts": {
+    "given": "250",
+    "deposits": "50 and 10",
+    "sprayed": "17",
+    "guestAfter": "233"
+  },
+  "transactions": {
+    "openGuestAccount": {
+      "hash": "858b570966e0e375d32d947c510b0b6abe39b67715f13993310413a2645b84a4",
+      "ledger": 6476650,
+      "feeStroops": "108573",
+      "confirmMs": 3675,
+      "transactionBytes": 1284,
+      "instructions": 2149064
+    },
+    "giveDollars": {
+      "hash": "8b8a16c1060e006241d68959ca2873f043a71b317324bcfbdd8796cc62f34d80",
+      "ledger": 6476652,
+      "feeStroops": "99613",
+      "confirmMs": 4400,
+      "transactionBytes": 732,
+      "instructions": 261636
+    },
+    "createParty": {
+      "hash": "a71a7b110e5c0e0d051faf139e3ea5c34094f0a28fca234942f1653fe44b0f88",
+      "ledger": 6476653,
+      "feeStroops": "42969",
+      "confirmMs": 3614,
+      "transactionBytes": 864,
+      "instructions": 907516
+    },
+    "openBudget": {
+      "hash": "14454fb7859bdff39988b9e1dbd3705a7be62ebdbc895fed882cb80bc30ab509",
+      "ledger": 6476654,
+      "feeStroops": "348273",
+      "confirmMs": 3663,
+      "transactionBytes": 2688,
+      "instructions": 7320614
+    },
+    "openSecondBudget": {
+      "hash": "65364fd5b930485d179d18910746b081d8942199c924c2986b309d2760a14ae2",
+      "ledger": 6476656,
+      "feeStroops": "155339",
+      "confirmMs": 2866,
+      "transactionBytes": 2688,
+      "instructions": 7318768
+    },
+    "settle": {
+      "hash": "e9ce3fdc2c4a9627f902e43ea806cee67130a7a1ac69ab6ba1a1b9fecc5ad560",
+      "ledger": 6476657,
+      "feeStroops": "228486",
+      "confirmMs": 3670,
+      "transactionBytes": 2004,
+      "instructions": 7640784
+    },
+    "askWithoutUs": {
+      "hash": "66fac3cbbb25e2af116999c2fa8712e6ddbeaa09da3d6d6f85852797b18c8cd2",
+      "ledger": 6476660,
+      "feeStroops": "14971",
+      "confirmMs": 3630,
+      "transactionBytes": 1456,
+      "instructions": 5747375
+    },
+    "takeBackWithoutUs": {
+      "hash": "f9cb35bf4c0c8c1a3e495be0e4004a62fc8678179b7dde6e5abc8183be98b962",
+      "ledger": 6476673,
+      "feeStroops": "12525",
+      "confirmMs": 3646,
+      "transactionBytes": 1720,
+      "instructions": 6066382
+    },
+    "moveToWallet": {
+      "hash": "ed9d80253a74cf21375d09a100acc3a85f7f5e35e2c507cd2abb2ffb5e162c29",
+      "ledger": 6476674,
+      "feeStroops": "205845",
+      "confirmMs": 2887,
+      "transactionBytes": 1816,
+      "instructions": 5425494
+    }
+  },
+  "refused": {
+    "biggerDeposit": "simulate: HostError: Error(Auth, InvalidAction)",
+    "otherParty": "simulate: HostError: Error(Auth, InvalidAction)",
+    "otherSprayKey": "simulate: HostError: Error(Auth, InvalidAction)",
+    "shorterWait": "simulate: HostError: Error(Auth, InvalidAction)",
+    "otherPasskey": "simulate: HostError: Error(Auth, InvalidAction)",
+    "forgedSignature": "simulate: HostError: Error(Auth, InvalidAction)",
+    "noApproval": "simulate: HostError: Error(Auth, InvalidAction)",
+    "sameApprovalTwice": "simulate: HostError: Error(Auth, ExistingValue)",
+    "earlyRefund": "simulate: HostError: Error(Contract, #3)",
+    "strangerAsking": "apply: {\"tx_failed\":[{\"op_inner\":{\"invoke_host_function\":\"trapped\"}}]}"
+  }
+}

@@ -1,5 +1,6 @@
 import { Address, type Asset, Keypair, type rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { bytesToHex } from "./hex.js";
+import { PASSKEY_NETWORK } from "./passkey.js";
 import { type AccountState, FEES } from "./wire.js";
 
 /** A budget contract as Stellar has it now, read from the ledger and not from the contract's word. */
@@ -84,6 +85,9 @@ export async function readBudgets(
   return { budgets, balances, latestLedger };
 }
 
+const codeOf = ({ executable }: xdr.ScContractInstance): string | null =>
+  executable.type === "contractExecutableWasm" ? bytesToHex(executable.wasmHash.toXDR()) : null;
+
 function budgetFrom(channel: string, instance: xdr.ScContractInstance): Budget | null {
   const stored = new Map<string, unknown>();
   for (const { key, val } of instance.storage ?? []) {
@@ -106,11 +110,9 @@ function budgetFrom(channel: string, instance: xdr.ScContractInstance): Budget |
   ) {
     return null;
   }
-  const { executable } = instance;
   return {
     channel,
-    wasm:
-      executable.type === "contractExecutableWasm" ? bytesToHex(executable.wasmHash.toXDR()) : null,
+    wasm: codeOf(instance),
     token,
     funder,
     commitmentKey: bytesToHex(key),
@@ -162,6 +164,31 @@ export async function readHolder(server: Reader, address: string, asset: Asset):
   else if (refused) holder.state = "unauthorized";
   else holder.state = holder.lumens < BASE_RESERVE + FEES ? "poor" : "noTrustline";
   return holder;
+}
+
+/**
+ * The same for an account that belongs to a passkey. It needs no trustline and pays no fees. Any
+ * other contract counts as missing: money sent to one might never come out again.
+ */
+export async function readPasskeyHolder(
+  server: Reader,
+  address: string,
+  token: string,
+): Promise<Holder> {
+  const { entries } = await server.getLedgerEntries(
+    instanceKey(address),
+    balanceKey(token, address),
+  );
+  let isOurs = false;
+  let dollars = 0n;
+  for (const { val } of entries) {
+    if (val.type !== "contractData") continue;
+    const { val: value } = val.contractData;
+    if (value.type !== "scvContractInstance") dollars = BigInt(scValToNative(value).amount);
+    else isOurs = codeOf(value.instance) === PASSKEY_NETWORK.accountWasm;
+  }
+  if (!isOurs) return { state: "missing", exists: false, dollars: null, lumens: 0n };
+  return { state: "ready", exists: true, dollars, lumens: 0n };
 }
 
 function spendable({ balance, numSubEntries, ext }: xdr.AccountEntry): bigint {

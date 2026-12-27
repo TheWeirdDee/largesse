@@ -1,0 +1,206 @@
+import { createPublicKey, generateKeyPairSync, sign, verify } from "node:crypto";
+import { Address, StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { describe, expect, it } from "vitest";
+import {
+  approvalChallenge,
+  approve,
+  approverOf,
+  budgetApproval,
+  bytesToHex,
+  callApproval,
+  contractAddress,
+  hexToBytes,
+  openBudget,
+  PASSKEY_NETWORK,
+  rawSignature,
+  readPasskeyHolder,
+  WAIT_LEDGERS,
+  withApproval,
+} from "../src/index.js";
+
+const PASSPHRASE = "Test SDF Network ; September 2015";
+const contract = (n: number) => StrKey.encodeContract(new Uint8Array(32).fill(n));
+const [TOKEN, ACCOUNT, PARTY] = [contract(1), contract(2), contract(3)];
+const SALT = new Uint8Array(32).fill(4);
+const TERMS = {
+  token: TOKEN,
+  funder: ACCOUNT,
+  commitmentKey: "ab".repeat(32),
+  to: PARTY,
+  deposit: 500_000_000n,
+  waitLedgers: WAIT_LEDGERS,
+};
+const CHANNEL = contractAddress(PASSPHRASE, ACCOUNT, SALT);
+const open = (more: Partial<typeof TERMS> = {}) =>
+  openBudget({ ...TERMS, ...more }, "cd".repeat(32), SALT);
+const PASSKEY = { credentialId: "0102", publicKey: `04${"11".repeat(64)}` };
+
+interface Call {
+  contract: string;
+  name: string;
+  args: unknown[];
+}
+/** Every call an approval covers, the outermost first. The deployment itself has no name. */
+function calls(invocation: xdr.SorobanAuthorizedInvocation): (Call | "deploy")[] {
+  const { function: called, subInvocations } = invocation;
+  const inner = subInvocations.flatMap(calls);
+  if (called.type !== "sorobanAuthorizedFunctionTypeContractFn") return ["deploy", ...inner];
+  const { contractAddress: at, functionName, args } = called.contractFn;
+  const contract = Address.fromScAddress(at).toString();
+  return [{ contract, name: String(functionName), args: args.map(scValToNative) }, ...inner];
+}
+
+describe("what a passkey approves", () => {
+  it("covers opening the budget and paying exactly the deposit into it", () => {
+    const entry = budgetApproval(TERMS, open(), CHANNEL);
+    expect(approverOf(entry)).toBe(ACCOUNT);
+    expect(calls(entry.rootInvocation)).toEqual([
+      "deploy",
+      {
+        contract: CHANNEL,
+        name: "__constructor",
+        args: [TOKEN, ACCOUNT, hexToBytes(TERMS.commitmentKey), PARTY, 500_000_000n, WAIT_LEDGERS],
+      },
+      { contract: TOKEN, name: "transfer", args: [ACCOUNT, CHANNEL, 500_000_000n] },
+    ]);
+  });
+
+  it("is something else as soon as anything about it changes", () => {
+    const entry = budgetApproval(TERMS, open(), CHANNEL);
+    const again = xdr.SorobanAuthorizationEntry.fromXDR(entry.toXDR());
+    const challenge = bytesToHex(approvalChallenge(PASSPHRASE, entry, 100));
+    expect(bytesToHex(approvalChallenge(PASSPHRASE, again, 100))).toBe(challenge);
+
+    const others = [
+      approvalChallenge(PASSPHRASE, entry, 101),
+      approvalChallenge("Public Global Stellar Network ; September 2015", entry, 100),
+      // The same terms once more still count as another approval, so none can be used twice.
+      approvalChallenge(PASSPHRASE, budgetApproval(TERMS, open(), CHANNEL), 100),
+      ...[
+        { deposit: 500_000_001n },
+        { to: TOKEN },
+        { waitLedgers: 1 },
+        { commitmentKey: "ac".repeat(32) },
+        { funder: PARTY },
+      ].map((change) =>
+        approvalChallenge(
+          PASSPHRASE,
+          budgetApproval({ ...TERMS, ...change }, open(change), CHANNEL),
+          100,
+        ),
+      ),
+    ].map(bytesToHex);
+    expect(new Set([challenge, ...others]).size).toBe(others.length + 1);
+  });
+
+  it("goes along with the call it was given for, with a rule for each call in it", () => {
+    const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+    const wanted = budgetApproval(TERMS, open(), CHANNEL);
+    const signature = sign("sha256", new Uint8Array(32), privateKey);
+    const proof = { authenticatorData: hexToBytes("aa"), clientData: hexToBytes("bb"), signature };
+    const entry = approve(wanted, 100, PASSKEY, proof);
+    expect(entry.rootInvocation.toXDR()).toEqual(wanted.rootInvocation.toXDR());
+    if (entry.credentials.type !== "sorobanCredentialsAddressV2") throw new Error("Not an account");
+    const { signatureExpirationLedger, signature: given } = entry.credentials.addressV2;
+    expect(signatureExpirationLedger).toBe(100);
+    expect(scValToNative(given).context_rule_ids).toEqual([0, 0, 0]);
+
+    const { body } = withApproval(open(), entry);
+    if (body.type !== "invokeHostFunction") throw new Error("Not a contract call");
+    expect(body.invokeHostFunctionOp.auth.map((one) => one.toXDR("hex"))).toEqual([
+      entry.toXDR("hex"),
+    ]);
+  });
+
+  it("refuses to approve an opening as a plain call", () => {
+    expect(() => callApproval(ACCOUNT, open())).toThrow(TypeError);
+  });
+});
+
+describe("a passkey's signature", () => {
+  it("becomes 64 bytes in the lower half that still verify", () => {
+    const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+    const half = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n / 2n;
+    for (let i = 0; i < 200; i++) {
+      const message = new Uint8Array(32).fill(i);
+      const raw = rawSignature(sign("sha256", message, privateKey));
+      expect(raw.length).toBe(64);
+      expect(BigInt(`0x${bytesToHex(raw.subarray(32))}`) <= half).toBe(true);
+      const key = {
+        key: createPublicKey(publicKey.export({ type: "spki", format: "pem" })),
+        dsaEncoding: "ieee-p1363" as const,
+      };
+      expect(verify("sha256", message, key, raw)).toBe(true);
+    }
+  });
+
+  it.each([
+    ["nothing", ""],
+    ["no sequence", "3106020101020101"],
+    ["a wrong length", "3007020101020101"],
+    ["a missing second number", "3003020101"],
+    ["a zero", "3006020100020101"],
+    ["a negative number", "3006020181020101"],
+    ["something after it", "300802010102010100ff"],
+    ["a number that isn't one", "3006020101030101"],
+    ["a number that runs over the end", "3006020101020501"],
+    ["a number past the curve's order", `3026020101022100${"ff".repeat(32)}`],
+  ])("is refused when there is %s", (_, der) => {
+    expect(() => rawSignature(hexToBytes(der))).toThrow(RangeError);
+  });
+});
+
+describe("a passkey's account on the ledger", () => {
+  const instance = (wasm: string) =>
+    entry(
+      xdr.ScVal.scvLedgerKeyContractInstance(),
+      xdr.ScVal.scvContractInstance(
+        new xdr.ScContractInstance({
+          executable: xdr.ContractExecutable.contractExecutableWasm(hexToBytes(wasm)),
+          storage: null,
+        }),
+      ),
+    );
+  const balance = entry(
+    xdr.ScVal.scvVec([]),
+    xdr.ScVal.scvMap([
+      new xdr.ScMapEntry({
+        key: xdr.ScVal.scvSymbol("amount"),
+        val: xdr.ScVal.scvI128(new xdr.Int128Parts({ hi: 0n, lo: 2_500_000_000n })),
+      }),
+    ]),
+  );
+  function entry(key: xdr.ScVal, val: xdr.ScVal) {
+    return {
+      key: xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: new Uint8Array(32) })),
+      val: xdr.LedgerEntryData.contractData(
+        new xdr.ContractDataEntry({
+          ext: xdr.ExtensionPoint.v0(),
+          contract: Address.fromString(ACCOUNT).toScAddress(),
+          key,
+          durability: xdr.ContractDataDurability.persistent,
+          val,
+        }),
+      ),
+    };
+  }
+  const read = (entries: ReturnType<typeof entry>[]) =>
+    readPasskeyHolder(
+      { getLedgerEntries: async () => ({ entries, latestLedger: 1 }) },
+      ACCOUNT,
+      TOKEN,
+    );
+
+  it("can take dollars as soon as it's there", async () => {
+    const ours = instance(PASSKEY_NETWORK.accountWasm);
+    expect(await read([ours])).toMatchObject({ state: "ready", exists: true, dollars: 0n });
+    expect(await read([ours, balance])).toMatchObject({ dollars: 2_500_000_000n });
+  });
+
+  it("counts as missing when it's any other contract, or isn't there", async () => {
+    const missing = { state: "missing", exists: false, dollars: null };
+    expect(await read([instance("ee".repeat(32)), balance])).toMatchObject(missing);
+    expect(await read([balance])).toMatchObject(missing);
+    expect(await read([])).toMatchObject(missing);
+  });
+});

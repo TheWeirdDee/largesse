@@ -1,0 +1,25 @@
+{
+  "at": "2026-12-27T21:25:42.791Z",
+  "passkeys": "software, not a phone",
+  "party": "CC2DFVSVFG7AQ74AYHPTGDTEJDUXF5I5GRJPXTIT26RWMB56WOE55Z47",
+  "guests": 12,
+  "paid": "$78",
+  "settle": {
+    "hash": "2f21e35b82924b28d4a75d302609c1598c3f9377b2b532d5c7ef00df5c628a9a",
+    "ledger": 6476615,
+    "feeStroops": "438477",
+    "confirmMs": 4591,
+    "transactionBytes": 8756,
+    "instructions": 45292422,
+    "resources": {
+      "instructions": 45292422,
+      "readBytes": 144,
+      "writeBytes": 12256,
+      "readOnlyEntries": 5,
+      "readWriteEntries": 38,
+      "transactionBytes": 8756,
+      "resourceFee": "497105"
+    },
+    "eventBytes": 14892
+  }
+}
