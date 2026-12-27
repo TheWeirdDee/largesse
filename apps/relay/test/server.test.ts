@@ -798,3 +798,36 @@ describe("limits", () => {
     expect(await spendFrom("x-real-ip")).toBe(0);
   });
 });
+
+describe("a party its host never ends", () => {
+  it("ends by itself after three quiet days, and everybody's money moves on", async () => {
+    const { chain, post, base, sweep, settler } = await relay();
+    const { body } = await post("/parties", PARTY, TOKEN_A);
+    const look = async (): Promise<WireParty> =>
+      JSON.parse(await (await fetch(`${base}/parties/${body.code}`)).text());
+    const party = await look();
+    const phone = new Phone();
+    phone.channel = chain.addBudget(party.contract, phone.commitmentKey, dollars(100n)).channel;
+    await post(`/parties/${body.code}/guests`, {
+      channel: phone.channel,
+      name: "Ada",
+      place: null,
+      openHash: null,
+      signature: phone.sign(0n),
+    });
+    const statusAfter = async (hours: number) => {
+      const later = Date.now() + hours * 3_600_000;
+      const clock = vi.spyOn(Date, "now").mockReturnValue(later);
+      try {
+        await sweep();
+        await settler.idle();
+      } finally {
+        clock.mockRestore();
+      }
+      return (await look()).status;
+    };
+    expect(await statusAfter(71)).toBe("open");
+    expect(await statusAfter(73)).toBe("settled");
+    expect(chain.ledger.get(phone.channel)?.balance).toBe(0n);
+  });
+});
