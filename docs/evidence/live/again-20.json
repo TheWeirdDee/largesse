@@ -1,0 +1,476 @@
+{
+  "id": "again-20",
+  "at": "2026-12-27T16:31:00.301Z",
+  "what": "Twenty guests with wallets of their own. Once the party is settled, the host, a guest and the network are asked for the settlement again",
+  "relay": "https://relay-production-e4fe647a.up.railway.app",
+  "pass": true,
+  "code": "U67JZK",
+  "status": "settled",
+  "ownWallets": true,
+  "sprayedTogether": true,
+  "keptThroughRestart": null,
+  "guests": 20,
+  "notes": 172,
+  "sprayed": "11740000000",
+  "received": "11740000000",
+  "books": {
+    "deposited": "$2,000",
+    "paid": "$1,174",
+    "returned": "$826",
+    "remaining": "$0",
+    "held": "$0",
+    "serverAgrees": true
+  },
+  "whileRefundWaited": null,
+  "paidWithoutUs": null,
+  "payoutBounced": false,
+  "askedAgain": {
+    "hostRequests": {
+      "sent": [
+        "end",
+        "end",
+        "end",
+        "retry"
+      ],
+      "answers": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "askedByAGuest": {
+      "settle_all": [
+        "9d2d3c063c9770076ccc6e2f754122edfe835a39c7819b41aec91cb156e4871d",
+        "9902bb3cac64230245448982df4e66050fa47017865d4fc26df317d3d035bbe1"
+      ],
+      "pay_out": "17608a7a2988f0a1d37df0b6a83ab882498cb976e879dc91305396c35b3f3918"
+    },
+    "settlementSentAgain": [
+      {
+        "hash": "4c63a758459b7e67f1c4db8d993bafb022330eca8f54327d512b21771945b8bc",
+        "answers": [
+          "TRY_AGAIN_LATER",
+          "ERROR txBadSeq"
+        ]
+      },
+      {
+        "hash": "5589232f6d53c54aa6dda6c099fafd74c9f75282e739a732d4ca181391e49a8a",
+        "answers": [
+          "TRY_AGAIN_LATER",
+          "TRY_AGAIN_LATER",
+          "ERROR txTooLate"
+        ]
+      }
+    ],
+    "before": {
+      "ledger": 6473063,
+      "money": {
+        "celebrant": {
+          "address": "GDEHAMQGFDGVZ4MFG2KYFOBPRYM3OQ2DMC6CSOCR5FAJ4DURDBUUGEAC",
+          "dollars": "1174.0000000",
+          "credits": 2
+        },
+        "heldByParty": "$0",
+        "guests": [
+          {
+            "budget": "CCBZ4KBGRYMPGUHAM3XSCMXPBYTCN2H6V2NMTGBTFPJNAE3WLJR6CYRH",
+            "collected": "$64",
+            "leftInBudget": "$0",
+            "wallet": "GDIQKVG3PWI4P7KHXY5TJ6Z3Z4DCQE5Y6DVRR2UZQ4VPJVUTUPVI5E5R",
+            "dollars": "186.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CDKHKXCTFEGZ5NUSOI3V3SWN5AUOCJHUII4BUVB75624C5BAJ52CHWA6",
+            "collected": "$63",
+            "leftInBudget": "$0",
+            "wallet": "GCDHPQA6PMJFWLUC3LWTYI4CP46EUVZOIEFB2TE6P4DKZFB325WRT2CW",
+            "dollars": "187.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CA4H2JN365Y54YKDTDYR2XORTVUWF7AZQ27BSCLJKDL67FURNMGW6CV6",
+            "collected": "$58",
+            "leftInBudget": "$0",
+            "wallet": "GCD3IW44TRMNLELJVVQOSKZB2A437RSURGKGCVU3U3UZVIU6B5BU5QIG",
+            "dollars": "192.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CDF6VDHAGJPVIKIT3JMBN2TZKEBIJWVOOGK77HFP5GZSVT24SSR5TVMQ",
+            "collected": "$64",
+            "leftInBudget": "$0",
+            "wallet": "GBQ2YUIXPYFPNCXPIG3POXPSV2OWBAIY6YKIEGUPENDWMXJ56CXVUL3J",
+            "dollars": "186.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CAP4435N36O4Z3R46B54JIZFK4O5CBBI2XDTUYGPJ7PT2TAV6TYHLJC4",
+            "collected": "$63",
+            "leftInBudget": "$0",
+            "wallet": "GAUIE7MLJCQV3OH4LFDTNGCEXYTZAAP5JYEILQGFOWQN3JDJYZP4KVCQ",
+            "dollars": "187.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CD2E7QGTTGEX2GI6776UCMLRVSGMQMBWHMYPUXRDWZUYESOKSHS74SLI",
+            "collected": "$58",
+            "leftInBudget": "$0",
+            "wallet": "GCV6O7GMXXSRHHPQ2NIDFEESZNA6MM5GUYAMDYLIJICAXKK5ZCOEHH5A",
+            "dollars": "192.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CDM5GDP4TQFKV5D3MN4V6ZCRA4PPK7EXCTONZEJX3D2DA3TYFHU5ADDR",
+            "collected": "$64",
+            "leftInBudget": "$0",
+            "wallet": "GC4HB43K746GEJ5DH77F3FMX77BILFY3WLC63SPTNKFV2P533KE7QRJX",
+            "dollars": "186.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CDOMSCH6NFF2HCQD4W4K2E5B26YKOKKUGJZWUEATFCTNFSB7JQW7OJCN",
+            "collected": "$63",
+            "leftInBudget": "$0",
+            "wallet": "GC7OHEUXCCUSXHVKF7MN57FY5HVXJFWEI3YDRDTTLIWYHYKFDZKYVZUJ",
+            "dollars": "187.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CBN4WNB4MKPMJ5AJCHUCB3FNYWQI3H75BH375RDTU75A3QN5C24Q43DF",
+            "collected": "$58",
+            "leftInBudget": "$0",
+            "wallet": "GCCALCKPZVJ3QXLF5QIODQXNVKGGBPC4GXVQWFB4Y54KUPZQFPAAOT46",
+            "dollars": "192.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CB5L3A6TUAIU6AWBW6J3EMY3UIHQJOQ3XSW6CRTPAEHLM7MQTF5V2I7T",
+            "collected": "$64",
+            "leftInBudget": "$0",
+            "wallet": "GB6JIJALWSXABMFHEL7UQ4GZHWH47ZWIRBKWKMD3N2DWPXWHQYOROVPZ",
+            "dollars": "186.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CA4YOGEPOJR26FD34XWYMHAOS4PT2DUESLH5LZ6J2DNJQZQMNGQR5UYL",
+            "collected": "$63",
+            "leftInBudget": "$0",
+            "wallet": "GARPLUKB3PE2XZWXZA6UOASNI2HH5UO4V6VUVISKAKV7RJBA3S4O6K2Q",
+            "dollars": "187.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CDAD2V36MOACBXUAYBVIQOCWJZXCA6JLE6JEHJEXD6VAYAX622223FD2",
+            "collected": "$58",
+            "leftInBudget": "$0",
+            "wallet": "GA7BFBD2R5UNCKROC5TLBVOIVOODKC3FDEUZHDGM5LD2W4YCD7PJSP4X",
+            "dollars": "192.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CCLFDPIYZZSBPXABMJBFUN5V6NYU6C3DEPGME3RWNSRE3H4YTSPMCMLT",
+            "collected": "$64",
+            "leftInBudget": "$0",
+            "wallet": "GAIT7NJKC2IG4CXKJRTNMYTEBM6YPWQY232WC4KPYHHHN7BNXMLLJPKX",
+            "dollars": "186.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CDUFGXJQRB3O5U32U4PH3FAUTHQYJOSRAXNTKQBFS3GU6HHSO5QQFO6Z",
+            "collected": "$63",
+            "leftInBudget": "$0",
+            "wallet": "GDYCSH44LUBPF2M5D4HBFAF5PNOCC46ZA7HIRDGZFFRXDI2L7ZZGAFHQ",
+            "dollars": "187.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CBW64OJBT24FPLVNAZ7F6HDEQADSIOUSE4QMU7F7N2UAI34ZXULDFCXL",
+            "collected": "$58",
+            "leftInBudget": "$0",
+            "wallet": "GD5FK4AWQN7CEZHHGXXKH67JXZTNGNRFP5OT4TBAU3ENEBY7ATQC2XPX",
+            "dollars": "192.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CCP4QV7WJWIUKDIHRQCHDBGNWUDM23XI7GIJY2S22C3MTXQPI5QXL7HG",
+            "collected": "$64",
+            "leftInBudget": "$0",
+            "wallet": "GAETLVWIYPMVEK33VIMFN32ZO55I24YWVF3C54DM7BSNUXOJSXJVAPGU",
+            "dollars": "186.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CB2L3EJIX3RJ7Q4P6Z3TYEVC6ULB2ZT3TQQUVA4HS2XPDTSJLLAEHH7V",
+            "collected": "$63",
+            "leftInBudget": "$0",
+            "wallet": "GDRVBEJUJNZVYUKQRE45TWJDEABMHTORDZBNT4W547FIY3XISJIJFNRA",
+            "dollars": "187.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CBEZJQFU7B3JLWNJPJOK3JTKJPBKVJG7FZACXQ33FMVQW457X57D2L7E",
+            "collected": "$58",
+            "leftInBudget": "$0",
+            "wallet": "GD5E4RPKSWVJTQFG3QUDQXOTJLL4XHNOE7DDW7DEZOM4MXI4NE35M6MD",
+            "dollars": "192.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CD5UF4R2U2M4V6R5ZDQ7QFNZHY7TNACD42FSGL4LGGMZFVMWHWPUXYNY",
+            "collected": "$64",
+            "leftInBudget": "$0",
+            "wallet": "GDUFNBBYFAQRNPYDQKNF4WQNGCMMVJ7AXVSO32NHEF57XRXNCRWNPFUV",
+            "dollars": "186.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CAVN2F7QSR7QQQUZNYH5N4WVKYG5Z2VSXV7ZO4EJX65YHG4BL5NH2H4O",
+            "collected": "$0",
+            "leftInBudget": "$0",
+            "wallet": "GCGAVNXOT7NW4LXTM2EPWOV5UVV7BW2TYD3O4UDYXKQ7PW5NMWL5H5IN",
+            "dollars": "250.0000000",
+            "credits": 2
+          }
+        ]
+      }
+    },
+    "after": {
+      "ledger": 6473077,
+      "money": {
+        "celebrant": {
+          "address": "GDEHAMQGFDGVZ4MFG2KYFOBPRYM3OQ2DMC6CSOCR5FAJ4DURDBUUGEAC",
+          "dollars": "1174.0000000",
+          "credits": 2
+        },
+        "heldByParty": "$0",
+        "guests": [
+          {
+            "budget": "CCBZ4KBGRYMPGUHAM3XSCMXPBYTCN2H6V2NMTGBTFPJNAE3WLJR6CYRH",
+            "collected": "$64",
+            "leftInBudget": "$0",
+            "wallet": "GDIQKVG3PWI4P7KHXY5TJ6Z3Z4DCQE5Y6DVRR2UZQ4VPJVUTUPVI5E5R",
+            "dollars": "186.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CDKHKXCTFEGZ5NUSOI3V3SWN5AUOCJHUII4BUVB75624C5BAJ52CHWA6",
+            "collected": "$63",
+            "leftInBudget": "$0",
+            "wallet": "GCDHPQA6PMJFWLUC3LWTYI4CP46EUVZOIEFB2TE6P4DKZFB325WRT2CW",
+            "dollars": "187.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CA4H2JN365Y54YKDTDYR2XORTVUWF7AZQ27BSCLJKDL67FURNMGW6CV6",
+            "collected": "$58",
+            "leftInBudget": "$0",
+            "wallet": "GCD3IW44TRMNLELJVVQOSKZB2A437RSURGKGCVU3U3UZVIU6B5BU5QIG",
+            "dollars": "192.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CDF6VDHAGJPVIKIT3JMBN2TZKEBIJWVOOGK77HFP5GZSVT24SSR5TVMQ",
+            "collected": "$64",
+            "leftInBudget": "$0",
+            "wallet": "GBQ2YUIXPYFPNCXPIG3POXPSV2OWBAIY6YKIEGUPENDWMXJ56CXVUL3J",
+            "dollars": "186.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CAP4435N36O4Z3R46B54JIZFK4O5CBBI2XDTUYGPJ7PT2TAV6TYHLJC4",
+            "collected": "$63",
+            "leftInBudget": "$0",
+            "wallet": "GAUIE7MLJCQV3OH4LFDTNGCEXYTZAAP5JYEILQGFOWQN3JDJYZP4KVCQ",
+            "dollars": "187.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CD2E7QGTTGEX2GI6776UCMLRVSGMQMBWHMYPUXRDWZUYESOKSHS74SLI",
+            "collected": "$58",
+            "leftInBudget": "$0",
+            "wallet": "GCV6O7GMXXSRHHPQ2NIDFEESZNA6MM5GUYAMDYLIJICAXKK5ZCOEHH5A",
+            "dollars": "192.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CDM5GDP4TQFKV5D3MN4V6ZCRA4PPK7EXCTONZEJX3D2DA3TYFHU5ADDR",
+            "collected": "$64",
+            "leftInBudget": "$0",
+            "wallet": "GC4HB43K746GEJ5DH77F3FMX77BILFY3WLC63SPTNKFV2P533KE7QRJX",
+            "dollars": "186.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CDOMSCH6NFF2HCQD4W4K2E5B26YKOKKUGJZWUEATFCTNFSB7JQW7OJCN",
+            "collected": "$63",
+            "leftInBudget": "$0",
+            "wallet": "GC7OHEUXCCUSXHVKF7MN57FY5HVXJFWEI3YDRDTTLIWYHYKFDZKYVZUJ",
+            "dollars": "187.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CBN4WNB4MKPMJ5AJCHUCB3FNYWQI3H75BH375RDTU75A3QN5C24Q43DF",
+            "collected": "$58",
+            "leftInBudget": "$0",
+            "wallet": "GCCALCKPZVJ3QXLF5QIODQXNVKGGBPC4GXVQWFB4Y54KUPZQFPAAOT46",
+            "dollars": "192.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CB5L3A6TUAIU6AWBW6J3EMY3UIHQJOQ3XSW6CRTPAEHLM7MQTF5V2I7T",
+            "collected": "$64",
+            "leftInBudget": "$0",
+            "wallet": "GB6JIJALWSXABMFHEL7UQ4GZHWH47ZWIRBKWKMD3N2DWPXWHQYOROVPZ",
+            "dollars": "186.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CA4YOGEPOJR26FD34XWYMHAOS4PT2DUESLH5LZ6J2DNJQZQMNGQR5UYL",
+            "collected": "$63",
+            "leftInBudget": "$0",
+            "wallet": "GARPLUKB3PE2XZWXZA6UOASNI2HH5UO4V6VUVISKAKV7RJBA3S4O6K2Q",
+            "dollars": "187.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CDAD2V36MOACBXUAYBVIQOCWJZXCA6JLE6JEHJEXD6VAYAX622223FD2",
+            "collected": "$58",
+            "leftInBudget": "$0",
+            "wallet": "GA7BFBD2R5UNCKROC5TLBVOIVOODKC3FDEUZHDGM5LD2W4YCD7PJSP4X",
+            "dollars": "192.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CCLFDPIYZZSBPXABMJBFUN5V6NYU6C3DEPGME3RWNSRE3H4YTSPMCMLT",
+            "collected": "$64",
+            "leftInBudget": "$0",
+            "wallet": "GAIT7NJKC2IG4CXKJRTNMYTEBM6YPWQY232WC4KPYHHHN7BNXMLLJPKX",
+            "dollars": "186.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CDUFGXJQRB3O5U32U4PH3FAUTHQYJOSRAXNTKQBFS3GU6HHSO5QQFO6Z",
+            "collected": "$63",
+            "leftInBudget": "$0",
+            "wallet": "GDYCSH44LUBPF2M5D4HBFAF5PNOCC46ZA7HIRDGZFFRXDI2L7ZZGAFHQ",
+            "dollars": "187.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CBW64OJBT24FPLVNAZ7F6HDEQADSIOUSE4QMU7F7N2UAI34ZXULDFCXL",
+            "collected": "$58",
+            "leftInBudget": "$0",
+            "wallet": "GD5FK4AWQN7CEZHHGXXKH67JXZTNGNRFP5OT4TBAU3ENEBY7ATQC2XPX",
+            "dollars": "192.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CCP4QV7WJWIUKDIHRQCHDBGNWUDM23XI7GIJY2S22C3MTXQPI5QXL7HG",
+            "collected": "$64",
+            "leftInBudget": "$0",
+            "wallet": "GAETLVWIYPMVEK33VIMFN32ZO55I24YWVF3C54DM7BSNUXOJSXJVAPGU",
+            "dollars": "186.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CB2L3EJIX3RJ7Q4P6Z3TYEVC6ULB2ZT3TQQUVA4HS2XPDTSJLLAEHH7V",
+            "collected": "$63",
+            "leftInBudget": "$0",
+            "wallet": "GDRVBEJUJNZVYUKQRE45TWJDEABMHTORDZBNT4W547FIY3XISJIJFNRA",
+            "dollars": "187.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CBEZJQFU7B3JLWNJPJOK3JTKJPBKVJG7FZACXQ33FMVQW457X57D2L7E",
+            "collected": "$58",
+            "leftInBudget": "$0",
+            "wallet": "GD5E4RPKSWVJTQFG3QUDQXOTJLL4XHNOE7DDW7DEZOM4MXI4NE35M6MD",
+            "dollars": "192.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CD5UF4R2U2M4V6R5ZDQ7QFNZHY7TNACD42FSGL4LGGMZFVMWHWPUXYNY",
+            "collected": "$64",
+            "leftInBudget": "$0",
+            "wallet": "GDUFNBBYFAQRNPYDQKNF4WQNGCMMVJ7AXVSO32NHEF57XRXNCRWNPFUV",
+            "dollars": "186.0000000",
+            "credits": 2
+          },
+          {
+            "budget": "CAVN2F7QSR7QQQUZNYH5N4WVKYG5Z2VSXV7ZO4EJX65YHG4BL5NH2H4O",
+            "collected": "$0",
+            "leftInBudget": "$0",
+            "wallet": "GCGAVNXOT7NW4LXTM2EPWOV5UVV7BW2TYD3O4UDYXKQ7PW5NMWL5H5IN",
+            "dollars": "250.0000000",
+            "credits": 2
+          }
+        ]
+      }
+    },
+    "nothingMoved": true
+  },
+  "refundTakenByGuest": null,
+  "contract": "CDJX7JLIPML6FXEV7YYEI5N257P72KA4JJYAGMFRCUB7RWCBAPPXJCK4",
+  "transactions": [
+    "4c63a758459b7e67f1c4db8d993bafb022330eca8f54327d512b21771945b8bc",
+    "5589232f6d53c54aa6dda6c099fafd74c9f75282e739a732d4ca181391e49a8a"
+  ],
+  "budgetTransactions": [
+    "bc803b45b0a2c7830b3bec452ea8233ab051bdc7d6d13ec29708e88f021a413f",
+    "7b4921ff26fa65611449b2b9fa34564d668f5718408e653166da0a0ca6f97166",
+    "fb48cc837812570d56f80c52ed16d25ff1c729d3d376f53ca481cef686334dd3",
+    "cec0fa38c3b02c3afe0152099078df7a5e5c2a94ff6f0dbbef825c90bba59bef",
+    "aa637359772aff575d448840518cb00b64a638732ca87ce83d3a765d7d079e7d",
+    "bf594bd6068f4f402b20187de90f8ab36da67e415b726bb930145f0ea67f8e6b",
+    "e35337abab365c1fb133c126e686d8ae394c1a980ae8f82a0cc7e8c4855aa8fc",
+    "0925461a93d6dba1a32bb641b6e276455f860ab121155de0239f0170ace4efb7",
+    "409e193b80d9077bc727934829e370e426b6b25b4e9c30007d94fdcf830118d3",
+    "103a633a6e24707678ab413cb6c93a3705bac492e4b9314e469d5a62d627cb20",
+    "e864e8f254b92abed98d8bc17409dfba50a9217682ceb89bab487f848d44ff51",
+    "4454c4f6c4566b2c3e992931c75c855ba71e847c7ff35e8bb299009463f8f0fb",
+    "6ae3b76e480ab4e2b18ad3da0fa8859587c56e218f7d8314f1578e2cf67637f6",
+    "dd703faa9394976022c5bc521f5e6d87e33c2f9b9f537ba028ded682832d399a",
+    "d8e3c501551f3e013e4a7d42ae6ac24edfd5cf77d3a04787b1bf6f7811cacdda",
+    "0efb0bdd30843cfd369bd451329be5ccd21fa4850affd475a6e621c9984d2788",
+    "1908e77acd169254ac9adf349be2b96a7ded27cd8a569fa3328b95bcd46aa739",
+    "3a98f8fc3b217daaef91c94aabd16ae59ada52293fb1f6425afdb780000b7246",
+    "32e083e96fab30c4d080f853654810369b67ee1c7a83dc3c0bd2424046647e71",
+    "4e1656978b03c8613e2878aac0e2b5dcf19e9f8c770b666ee47732c24fa039c4"
+  ],
+  "milliseconds": {
+    "start": 4628,
+    "join": [
+      29478,
+      34426,
+      39939,
+      45349,
+      28675,
+      33885,
+      39019,
+      44024,
+      29115,
+      34181,
+      38589,
+      43910,
+      29289,
+      35304,
+      39217,
+      45038,
+      28363,
+      33505,
+      38702,
+      43722
+    ],
+    "accepted": {
+      "median": 182.01009999998496,
+      "p95": 237.39670000001206
+    },
+    "hall": {
+      "median": 204.6380000000063,
+      "p95": 268.0587999999989
+    },
+    "settle": 8002
+  }
+}

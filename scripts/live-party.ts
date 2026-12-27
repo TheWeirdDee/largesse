@@ -16,6 +16,9 @@
  *                   bounce in the same settlement. The celebrant's account is mended first, then
  *                   the guest takes the refund out of the contract alone. With --restart the server
  *                   restarts while both are waiting
+ *   --again         with --own: once the party is settled, everybody asks for it again. The host
+ *                   repeats the request, the same transactions are sent again, and a guest collects
+ *                   the signed totals once more. No account may have changed
  *   --record <id>   keep the result in docs/evidence/live, with --what "<sentence>"
  */
 import { randomBytes, randomInt } from "node:crypto";
@@ -35,6 +38,7 @@ import {
   type WireParty,
 } from "@largesse/core";
 import { Keypair, rpc } from "@stellar/stellar-sdk";
+import { askAgain } from "./lib/again.js";
 import {
   DEPOSIT,
   dropDollar,
@@ -59,14 +63,15 @@ const { positionals, values: options } = parseArgs({
     bounce: { type: "boolean", default: false },
     "without-us": { type: "boolean", default: false },
     mixed: { type: "boolean", default: false },
+    again: { type: "boolean", default: false },
     record: { type: "string" },
     what: { type: "string" },
   },
 });
 const [url, origin] = positionals;
 if (!url || !origin) throw new Error("Usage: live-party.ts <relay url> <origin> [options]");
-if ((options.bounce || options["without-us"] || options.mixed) && !options.own) {
-  throw new Error("--bounce, --without-us and --mixed need --own");
+if ((options.bounce || options["without-us"] || options.mixed || options.again) && !options.own) {
+  throw new Error("--bounce, --without-us, --mixed and --again need --own");
 }
 const count = Number(options.guests);
 if (options.mixed && (count < 3 || options.bounce)) {
@@ -103,8 +108,10 @@ interface Guest {
 }
 
 const network = await relay.call<NetworkReply>("/network");
-/** Only when the script has to act for the celebrant. Otherwise the server's test account. */
-const celebrant = options.mixed ? await newWallet(relay, network) : null;
+/** Only when the celebrant's account has to be the script's own. Otherwise the server's. */
+const celebrant = options.mixed || options.again ? await newWallet(relay, network) : null;
+/** The celebrant when the payout is made to bounce. */
+const payee = options.mixed ? celebrant : null;
 const [{ code }, startMs] = await timed(() =>
   options.own
     ? relay.call<{ code: string }>("/parties", {
@@ -323,7 +330,7 @@ if (options["without-us"]) {
 
 const bounced = options.bounce || options.mixed ? guests[0] : undefined;
 if (bounced?.wallet) await dropDollar(network, bounced.wallet);
-if (celebrant) await dropDollar(network, celebrant);
+if (payee) await dropDollar(network, payee);
 const [ended, settleMs] = await timed(() => settle("end"));
 let party = ended;
 let whileWaiting: Books | null = null;
@@ -335,10 +342,10 @@ if (bounced?.wallet) {
     shown?.state === "refund_pending" &&
     whileWaiting.agree &&
     whileWaiting.remaining === DEPOSIT - bounced.total &&
-    whileWaiting.held === (celebrant ? sprayed : 0n);
+    whileWaiting.held === (payee ? sprayed : 0n);
   console.log("while the refund waits", party.status, inDollars(whileWaiting));
-  if (celebrant) {
-    party = await mend(celebrant, bounced.wallet, bounced.channel);
+  if (payee) {
+    party = await mend(payee, bounced.wallet, bounced.channel);
   } else {
     await holdDollar(network, bounced.wallet);
     party = await settle("retry");
@@ -349,6 +356,26 @@ console.log("in the end", party.status, inDollars(books));
 for (const { phone } of guests) phone.socket.close();
 hall.socket.close();
 
+const repeated =
+  options.again && celebrant
+    ? await askAgain(relay, network, {
+        code,
+        contract,
+        hostToken,
+        transactions: party.settlement?.hashes ?? [],
+        celebrant: celebrant.publicKey(),
+        guests: guests.flatMap(({ channel, wallet }) => (wallet ? [{ channel, wallet }] : [])),
+      })
+    : null;
+if (repeated) {
+  console.log("asked again", repeated.hostRequests.answers, repeated.settlementSentAgain);
+  console.log("nothing moved:", repeated.nothingMoved);
+  const later = await relay.call<WireParty>(`/parties/${code}`);
+  repeated.nothingMoved &&=
+    later.status === "settled" &&
+    JSON.stringify(later.settlement) === JSON.stringify(party.settlement);
+}
+
 const pass =
   party.status === "settled" &&
   books.agree &&
@@ -356,7 +383,8 @@ const pass =
   books.held === 0n &&
   party.settlement?.received === String(sprayed) &&
   waited &&
-  kept !== false;
+  kept !== false &&
+  repeated?.nothingMoved !== false;
 
 const result = {
   id: options.record ?? "unrecorded",
@@ -377,6 +405,7 @@ const result = {
   whileRefundWaited: whileWaiting && inDollars(whileWaiting),
   paidWithoutUs: withoutUs,
   payoutBounced: options.mixed,
+  askedAgain: repeated,
   refundTakenByGuest: refundTaken,
   contract: party.contract,
   transactions: party.settlement?.hashes,
