@@ -108,8 +108,12 @@ export type ClientMessage =
       total: string;
       signature: string;
     }
-  /** This browser sprays from the budget. The host's screen shows the phone as connected. */
-  | { t: "seat"; channel: string }
+  /**
+   * This browser sprays from the budget. The host's screen shows the phone as connected. Everybody
+   * at the party can see the channel, so the signature, for a total of zero, says it's the guest.
+   * A page opened before there were signatures sends none, and then it isn't counted.
+   */
+  | { t: "seat"; channel: string; signature?: string }
   | { t: "host"; token: string };
 
 export type ServerMessage =

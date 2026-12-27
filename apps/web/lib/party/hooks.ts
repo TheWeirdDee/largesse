@@ -1,6 +1,6 @@
 "use client";
 
-import type { WireParty } from "@largesse/core/wire";
+import type { ClientMessage, WireParty } from "@largesse/core/wire";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { ShowerSource } from "@/components/rain";
 import type { Denomination } from "@/lib/notes";
@@ -85,12 +85,14 @@ export function useSprayer(
     const stops: (() => void)[] = [];
     const start = ({ totalSigner }: typeof import("../stellar/budgets")) => {
       if (gone) return;
+      const sign = totalSigner(ready.key, ready.channel);
+      const seat: ClientMessage = { t: "seat", channel: ready.channel, signature: sign(0n) };
       const one = new Sprayer({
         channel: ready.channel,
         deposit: BigInt(ready.deposit),
         accepted: BigInt(ready.accepted),
         unsent: ready.unsent,
-        sign: totalSigner(ready.key, ready.channel),
+        sign,
         send: (message) => room.send(message),
         save: (accepted, unsent) =>
           slips.save({ ...ready, accepted: String(accepted), unsent: [...unsent] }),
@@ -101,7 +103,7 @@ export function useSprayer(
         if (state.kind !== "ready" || !state.connected) return;
         const guest = state.party.guests.find((each) => each.channel === ready.channel);
         if (!guest) return;
-        room.send({ t: "seat", channel: ready.channel });
+        room.send(seat);
         one.resume(guest.sprayed, state.party.status === "open");
       };
       stops.push(

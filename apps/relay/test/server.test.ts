@@ -311,11 +311,16 @@ describe("the live connection", () => {
     host.say({ t: "host", token: TOKEN_A });
     expect(await host.hear("here")).toEqual({ t: "here", guests: [] });
     const page = await tab(server.base, code);
-    page.say({ t: "seat", channel: new Phone().channel });
-    page.say({ t: "seat", channel: phone.channel });
+    const stranger = await tab(server.base, code);
+    stranger.say({ t: "seat", channel: phone.channel });
+    const pretender = Object.assign(new Phone(), { channel: phone.channel });
+    stranger.say({ t: "seat", channel: phone.channel, signature: pretender.sign(0n) });
+    stranger.say({ t: "seat", channel: phone.channel, signature: phone.sign(dollars(5n)) });
+    page.say({ t: "seat", channel: phone.channel, signature: phone.sign(0n) });
     const seen = await host.hear("here", (m) => m.t === "here" && m.guests.length > 0);
     expect(seen.guests).toEqual([phone.id]);
     host.messages.length = 0;
+    // Only the real one was counted, so nobody is left when it goes.
     page.leave();
     expect(await host.hear("here")).toEqual({ t: "here", guests: [] });
     expect(hall.messages.some(({ t }) => t === "here")).toBe(false);
@@ -327,6 +332,43 @@ describe("the live connection", () => {
     const page = await tab(server.base, code);
     page.freeze();
     await expect(server.stop()).resolves.toBeUndefined();
+  });
+
+  it("doesn't let forged notes use up a guest's allowance", async () => {
+    stopTheClock();
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const ada = await joined(server, code);
+    const [stranger, page] = [await tab(server.base, code), await tab(server.base, code)];
+    // Anybody with the party's code can see her budget. Only she has its key.
+    const forged = { ...flickOf(ada, 1), signature: "ab".repeat(64) };
+    for (let i = 0; i < 40; i++) stranger.say(forged);
+    await stranger.closed();
+    page.say(flickOf(ada, 1));
+    const answer = await Promise.race([page.hear("ack"), page.hear("refused")]);
+    expect(answer).toMatchObject({ t: "ack", total: String(dollars(1n)) });
+  });
+
+  it("says nothing about a note it couldn't write down, and goes on", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const ada = await joined(server, code);
+    const [hall, page] = [await tab(server.base, code), await tab(server.base, code)];
+    const disk = vi.spyOn(server.store, "addSpray").mockImplementationOnce(() => {
+      throw new Error("database or disk is full");
+    });
+    const closed = page.closed();
+    page.say(flickOf(ada, 5));
+    expect(await closed).toBe(1011);
+    expect(disk).toHaveBeenCalledOnce();
+    expect(page.messages.map(({ t }) => t)).toEqual(["party"]);
+
+    // The phone still has the note, connects again and hands it in.
+    const again = await tab(server.base, code);
+    again.say(flickOf(ada, 5));
+    await again.hear("ack");
+    expect((await hall.hear("spray")).spray).toMatchObject({ note: 5, total: String(dollars(5n)) });
+    expect(hall.messages.filter(({ t }) => t === "spray")).toHaveLength(1);
   });
 
   it("slows a script down without losing its place", async () => {

@@ -1,5 +1,11 @@
 import type { IncomingMessage } from "node:http";
-import { BEAT_SECONDS, type ClientMessage, NOTES, type ServerMessage } from "@largesse/core/wire";
+import {
+  BEAT_SECONDS,
+  type ClientMessage,
+  NOTES,
+  type Refusal,
+  type ServerMessage,
+} from "@largesse/core/wire";
 import type { WebSocket } from "ws";
 import { messageOf, Refused } from "./errors.js";
 import type { Hub, Listener } from "./hub.js";
@@ -11,6 +17,7 @@ import type { Store } from "./store.js";
 /** A screen this far behind is cut off. It gets everything again when it reconnects. */
 const MAX_UNSENT = 1_000_000;
 const POLICY = 1008;
+const BROKEN = 1011;
 const TRY_LATER = 1013;
 const NOT_FOUND = 4404;
 /** A whole hall can sit behind one address. More than that from one place isn't a party. */
@@ -22,11 +29,11 @@ const GOODBYE_MS = 1000;
 /** No phone comes near this, even when it hands in a pile of notes after being offline. */
 export const MESSAGES_AT_ONCE = 200;
 const MESSAGES_PER_SECOND = 60;
+/** Checking a signature is the slowest thing a message can ask for. Our own app never fails one. */
+const FORGERIES = 10;
 
 /** Keeps one browser connected to one party: notes in, news out. */
 export class Live {
-  /** Faster than any thumb, so only a script ever meets it. */
-  readonly #notes = new Limiter(30, 15);
   readonly #sockets = new Map<WebSocket, boolean>();
   readonly #perAddress = new Map<string, number>();
   readonly #beat: NodeJS.Timeout;
@@ -60,6 +67,10 @@ export class Live {
     const send = (message: ServerMessage) => write(JSON.stringify(message));
     const listener: Listener = { code, host: false, seats: new Set(), send: write };
     const messages = new Limiter(MESSAGES_AT_ONCE, MESSAGES_PER_SECOND);
+    let forgeries = 0;
+    const forged = () => {
+      if (++forgeries >= FORGERIES) socket.close(POLICY, "Bad signatures");
+    };
     this.#sockets.set(socket, true);
     this.#perAddress.set(address, others + 1);
     this.hub.join(listener);
@@ -73,7 +84,28 @@ export class Live {
       else this.#perAddress.delete(address);
       this.hub.leave(listener);
     });
+    const take = (message: ClientMessage) => {
+      if (message.t === "host") {
+        // Once is enough. The answer is the whole party, which is a lot to ask for again and again.
+        if (listener.host || !this.store.isHost(code, sha256(message.token))) return;
+        listener.host = true;
+        send({ t: "party", party: this.parties.view(code, true) });
+        this.hub.tellWhoIsHere(code);
+      } else if (message.t === "seat") {
+        const { seats } = listener;
+        if (seats.size >= SEATS || message.signature === undefined) return;
+        const guest = this.parties.guestSigning(code, message.channel, message.signature);
+        if (guest === null) return forged();
+        if (seats.has(guest)) return;
+        seats.add(guest);
+        this.hub.tellWhoIsHere(code);
+      } else if (this.#spray(code, message, send) === "signature") {
+        forged();
+      }
+    };
     socket.on("message", (raw) => {
+      // Whatever else a visitor sent before the goodbye reached them is ignored.
+      if (socket.readyState !== socket.OPEN) return;
       if (!messages.take("")) {
         socket.close(POLICY, "Too many messages");
         return;
@@ -81,19 +113,14 @@ export class Live {
       const message = parse(String(raw));
       if (!message) {
         socket.close(POLICY, "Bad message");
-      } else if (message.t === "host") {
-        if (!this.store.isHost(code, sha256(message.token))) return;
-        listener.host = true;
-        send({ t: "party", party: this.parties.view(code, true) });
-        this.hub.tellWhoIsHere(code);
-      } else if (message.t === "seat") {
-        const guest = this.store.guestByChannel(message.channel);
-        const { seats } = listener;
-        if (guest?.code !== code || seats.has(guest.id) || seats.size >= SEATS) return;
-        seats.add(guest.id);
-        this.hub.tellWhoIsHere(code);
-      } else {
-        this.#spray(code, message, send);
+        return;
+      }
+      try {
+        take(message);
+      } catch (error) {
+        // A full disk, for example. The phone gets no answer, so it keeps the note and tries again.
+        log("couldn't take a message", { code, error: messageOf(error) });
+        socket.close(BROKEN, "Try again");
       }
     });
   }
@@ -111,23 +138,20 @@ export class Live {
     code: string,
     { channel, note, total, signature }: Extract<ClientMessage, { t: "spray" }>,
     send: (message: ServerMessage) => void,
-  ) {
+  ): Refusal | null {
     const guest = this.store.guestByChannel(channel);
     if (guest?.code !== code) {
       send({ t: "refused", channel, total, reason: "unknown", accepted: "0" });
-      return;
-    }
-    if (!this.#notes.take(channel)) {
-      const accepted = String(guest.accepted);
-      send({ t: "refused", channel, total, reason: "slow", accepted });
-      return;
+      return "unknown";
     }
     const result = this.parties.spray({ channel, note, total: BigInt(total), signature });
-    if (result.ok) send({ t: "ack", channel, total });
-    else {
-      const accepted = String(result.accepted);
-      send({ t: "refused", channel, total, reason: result.reason, accepted });
+    if (result.ok) {
+      send({ t: "ack", channel, total });
+      return null;
     }
+    const accepted = String(result.accepted);
+    send({ t: "refused", channel, total, reason: result.reason, accepted });
+    return result.reason;
   }
 
   #check() {
@@ -161,19 +185,12 @@ function parse(raw: string): ClientMessage | null {
   if (fields.get("t") === "host" && token && token.length === 64 && HEX.test(token)) {
     return { t: "host", token };
   }
-  if (fields.get("t") === "seat" && channel?.length === 56) return { t: "seat", channel };
+  if (channel?.length !== 56) return null;
+  if (fields.get("t") === "seat" && !fields.has("signature")) return { t: "seat", channel };
+  if (signature?.length !== 128 || !HEX.test(signature)) return null;
+  if (fields.get("t") === "seat") return { t: "seat", channel, signature };
   const note = NOTES.find((value) => value === fields.get("note"));
-  if (
-    fields.get("t") !== "spray" ||
-    note === undefined ||
-    !channel ||
-    channel.length !== 56 ||
-    !total ||
-    !UNITS.test(total) ||
-    !signature ||
-    signature.length !== 128 ||
-    !HEX.test(signature)
-  ) {
+  if (fields.get("t") !== "spray" || note === undefined || !total || !UNITS.test(total)) {
     return null;
   }
   return { t: "spray", channel, note, total, signature };

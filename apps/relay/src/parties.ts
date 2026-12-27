@@ -17,6 +17,7 @@ import {
 import type { Chain, Deployed } from "./chain.js";
 import { messageOf, Refused } from "./errors.js";
 import type { Hub } from "./hub.js";
+import { Limiter } from "./limits.js";
 import { log } from "./log.js";
 import type { GuestRow, PartyRow, Store } from "./store.js";
 
@@ -49,6 +50,8 @@ export type FlickResult = { ok: true } | { ok: false; reason: Refusal; accepted:
 
 /** The rules of a party: who may do what, and when. */
 export class Parties {
+  /** Notes a second from one budget. Faster than any thumb, so only a script ever meets it. */
+  readonly #pace = new Limiter(30, 15);
   /** Contracts being deployed right now, which the day's count can't see yet. */
   #creating = 0;
 
@@ -165,9 +168,17 @@ export class Parties {
     if (total !== guest.accepted + dollars(BigInt(note))) return refuse("base");
     if (total > guest.deposit) return refuse("budget");
     if (!this.#signed(guest, total, signature)) return refuse("signature");
+    // Counted only now, because everybody at the party can see the channel and try notes for it.
+    if (!this.#pace.take(guest.id)) return refuse("slow");
     const spray = this.store.addSpray(guest, note, total, signature);
     this.hub.tell(guest.code, () => ({ t: "spray", spray }));
     return { ok: true };
+  }
+
+  /** The guest whose budget this is, when the signature shows that it's them. */
+  guestSigning(code: string, channel: string, signature: string): string | null {
+    const guest = this.store.guestByChannel(channel);
+    return guest?.code === code && this.#signed(guest, 0n, signature) ? guest.id : null;
   }
 
   setPaused(code: string, paused: boolean) {
