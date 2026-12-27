@@ -8,6 +8,12 @@ export interface Person {
 
 const loadStellar = () => import("../stellar/budgets");
 
+/**
+ * Keys a demo budget was asked for with. When the answer got lost, asking again with the same key
+ * finds the same budget, and a new key would open another one.
+ */
+const asked = new Map<string, ReturnType<typeof import("../stellar/budgets").newSprayKey>>();
+
 /** The parts of a slip that don't depend on who pays for the budget. */
 export const blankSlip = (
   party: { code: string; name: string },
@@ -33,7 +39,9 @@ export async function fundDemoSeat(
   person: Person,
 ): Promise<Slip> {
   const { newSprayKey } = await loadStellar();
-  const key = newSprayKey();
+  const place = `${party.code}.${seat}`;
+  const key = asked.get(place) ?? newSprayKey();
+  asked.set(place, key);
   const { channel, deposit, hash } = await relay.fundDemoGuest(party.code, key.publicKey);
   const slip: Slip = {
     ...blankSlip(party, seat, person, key.secret),
@@ -44,6 +52,7 @@ export async function fundDemoSeat(
     openHash: hash,
   };
   slips.save(slip);
+  asked.delete(place);
   return slip;
 }
 
