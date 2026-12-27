@@ -7,7 +7,7 @@ import { Demo } from "./demo.js";
 import { messageOf } from "./errors.js";
 import { createHttp } from "./http.js";
 import { Hub } from "./hub.js";
-import { Allowances, clientOf } from "./limits.js";
+import { Allowances, clientOf, Shared } from "./limits.js";
 import { checkOrigin, Live } from "./live.js";
 import { log } from "./log.js";
 import { Parties } from "./parties.js";
@@ -81,7 +81,7 @@ export async function startRelay(options: RelayOptions) {
     sockets.handleUpgrade(request, socket, head, (opened) => live.connect(opened, code, address));
   });
 
-  const sweep = async () => {
+  const tidyUp = async () => {
     const now = Date.now();
     for (const code of store.idleParties(true, now - DEMO_IDLE)) parties.end(code);
     for (const code of store.idleParties(false, now - PARTY_IDLE)) parties.end(code);
@@ -99,7 +99,12 @@ export async function startRelay(options: RelayOptions) {
     }
     await demo.stock();
   };
-  const sweeping = setInterval(() => void sweep(), SWEEP);
+  // With the network down one round can take longer than the time between two.
+  const rounds = new Shared<void>();
+  const sweep = () => rounds.run("sweep", tidyUp);
+  const sweeping = setInterval(() => {
+    sweep().catch((error: unknown) => log("couldn't tidy up", { error: messageOf(error) }));
+  }, SWEEP);
 
   // Whatever was unfinished when the last process stopped carries on here.
   settler.kick();
