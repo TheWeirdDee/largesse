@@ -5,8 +5,8 @@ import {
   hexToBytes,
   readBudgets,
   type SignedTotals,
-  verifyCommitment,
 } from "@largesse/core";
+import { verifyCommitment } from "@largesse/core/verify";
 import type { Keypair } from "@stellar/stellar-sdk";
 import { itemsArg, type Settling } from "./channel.js";
 import { type Confirmed, invoke, PASSPHRASE, server, submitContract } from "./stellar.js";

@@ -1,11 +1,8 @@
-import { Address, hash, Keypair, nativeToScVal, StrKey, xdr } from "@stellar/stellar-sdk";
-import { hexToBytes } from "./hex.js";
+import { Address, hash, type Keypair, nativeToScVal, StrKey, xdr } from "@stellar/stellar-sdk";
 import { assertUnits } from "./money.js";
 
 /** Domain separator fixed by the channel contract. */
 const DOMAIN = "chancmmt";
-const SIGNATURE_BYTES = 64;
-const KEY_HEX = /^[0-9a-f]{64}$/;
 
 export class CommitmentError extends Error {
   override readonly name = "CommitmentError";
@@ -42,17 +39,4 @@ export function signCommitment(
   cumulative: bigint,
 ): Uint8Array {
   return key.sign(commitmentBytes(networkPassphrase, channelId, cumulative));
-}
-
-/** `commitmentKey` is the raw 32 byte ed25519 public key as lowercase hex. */
-export function verifyCommitment(
-  commitmentKey: string,
-  networkPassphrase: string,
-  channelId: string,
-  cumulative: bigint,
-  signature: Uint8Array,
-): boolean {
-  if (!KEY_HEX.test(commitmentKey) || signature.length !== SIGNATURE_BYTES) return false;
-  const key = Keypair.fromPublicKey(StrKey.encodeEd25519PublicKey(hexToBytes(commitmentKey)));
-  return key.verify(commitmentBytes(networkPassphrase, channelId, cumulative), signature);
 }

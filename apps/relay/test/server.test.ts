@@ -1,6 +1,7 @@
 import { once } from "node:events";
 import { connect } from "node:net";
-import { dollars, hexToBytes, verifyCommitment } from "@largesse/core";
+import { dollars, hexToBytes } from "@largesse/core";
+import { verifyCommitment } from "@largesse/core/verify";
 import type { ClientMessage, ServerMessage, SignedTotals } from "@largesse/core/wire";
 import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it, onTestFinished, vi } from "vitest";

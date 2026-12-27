@@ -331,6 +331,32 @@ fn bad_items_are_skipped_and_the_rest_still_settles() {
     assert_eq!(night.balance(&good.funder), 13 * DOLLAR);
 }
 
+/// The party server checks notes with Node's crypto, and packages/core puts the same file to that
+/// check. Whatever the network refuses, the server has to refuse too, or it would tell a guest that
+/// a note was accepted that nobody can ever collect.
+#[test]
+fn the_network_refuses_signatures_that_other_code_may_accept() {
+    let env = Env::default();
+    let bytes = |hex: &str| -> std::vec::Vec<u8> {
+        (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect()
+    };
+    let mut accepted = 0;
+    let lines = include_str!("../../../packages/core/test/signatures.txt").lines();
+    for line in lines {
+        let parts: std::vec::Vec<&str> = line.split(' ').collect();
+        let key = BytesN::from_array(&env, &bytes(parts[2]).try_into().unwrap());
+        let message = Bytes::from_slice(&env, &bytes(parts[3]));
+        let signature = BytesN::from_array(&env, &bytes(parts[4]).try_into().unwrap());
+        let verify = std::panic::AssertUnwindSafe(|| {
+            env.crypto().ed25519_verify(&key, &message, &signature);
+        });
+        let passed = std::panic::catch_unwind(verify).is_ok();
+        assert_eq!(passed, parts[0] == "accepted", "{}", parts[1]);
+        accepted += u32::from(passed);
+    }
+    assert_eq!(accepted, 1);
+}
+
 #[test]
 fn a_channel_for_someone_else_or_another_token_is_skipped() {
     let mut night = Night::new();

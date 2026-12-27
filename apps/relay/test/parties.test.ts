@@ -204,6 +204,23 @@ describe("spraying", () => {
     expect(relay.parties.spray(flick)).toMatchObject({ ok: false, reason: "signature" });
   });
 
+  it("refuses a guest whose key makes signatures the network would turn down", async () => {
+    const relay = open();
+    const code = await newParty(relay);
+    const { contract } = relay.parties.view(code, false);
+    // The Stellar SDK accepts this signature. The contract never would, so nothing sprayed with
+    // such a key could be collected.
+    const key = "1101734cdc310af12b9e2171c056dfe577dd60acc3b60c3ad6ce063bbe84f674";
+    const channel = "CC2XWISJD3UJLFCBARXKMZP6PTDMMAUNI2HV27GR2OU7OVDXG2K7UGQO";
+    relay.chain.ledger.set(channel, { ...relay.chain.addBudget(contract, key), channel });
+    const guest = { channel, name: "Eve", place: null, openHash: null };
+    const signature =
+      "35b98d2e079bc234faaa2859b0a35b97a1fedc40faad5ab04d722fab70bce39e" +
+      "db84fa2ef8ff5ebfa34fd0ad023adf331b755165f0991ce9682eced26ab54209";
+    await expect(relay.parties.join(code, { ...guest, signature })).rejects.toThrow("signature");
+    expect(relay.parties.view(code, false).guests).toEqual([]);
+  });
+
   it("holds notes back while the party is paused", async () => {
     const { relay, code, phone } = await start();
     relay.parties.setPaused(code, true);

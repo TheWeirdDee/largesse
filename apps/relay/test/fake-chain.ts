@@ -1,12 +1,6 @@
 import { randomBytes } from "node:crypto";
-import {
-  type Budget,
-  type BudgetReading,
-  dollars,
-  hexToBytes,
-  verifyCommitment,
-  WAIT_LEDGERS,
-} from "@largesse/core";
+import { type Budget, type BudgetReading, dollars, hexToBytes, WAIT_LEDGERS } from "@largesse/core";
+import { verifyCommitment } from "@largesse/core/verify";
 import { Networks, StrKey } from "@stellar/stellar-sdk";
 import { type Chain, ChainError, type Item, type Outcome, type Prepared } from "../src/chain.js";
 

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -7,8 +8,8 @@ import {
   hexToBytes,
   MAX_UNITS,
   signCommitment,
-  verifyCommitment,
 } from "../src/index.js";
+import { verifyCommitment, verifyStrictly } from "../src/verify.js";
 
 const channel = StrKey.encodeContract(new Uint8Array(32).fill(7));
 const otherChannel = StrKey.encodeContract(new Uint8Array(32).fill(8));
@@ -49,6 +50,17 @@ describe("commitments", () => {
     expect(verifyCommitment(publicKey, Networks.TESTNET, channel, 5n, new Uint8Array(63))).toBe(
       false,
     );
+  });
+
+  // contracts/party/src/test.rs puts the same file to the network's own code.
+  const vectors = readFileSync(new URL("signatures.txt", import.meta.url), "utf8")
+    .trim()
+    .split("\n")
+    .map((line) => line.split(" "));
+  it.each(vectors)("is as strict as the network: %s %s", (verdict, _, ...parts) => {
+    const [by = new Uint8Array(), message = new Uint8Array(), signature = new Uint8Array()] =
+      parts.map(hexToBytes);
+    expect(verifyStrictly(by, message, signature)).toBe(verdict === "accepted");
   });
 
   it("refuses to build bytes for bad input", () => {

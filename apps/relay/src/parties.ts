@@ -1,5 +1,6 @@
 import { createHash, randomInt, randomUUID } from "node:crypto";
-import { dollars, hexToBytes, verifyCommitment } from "@largesse/core";
+import { dollars, hexToBytes } from "@largesse/core";
+import { verifyCommitment } from "@largesse/core/verify";
 import {
   CODE_ALPHABET,
   CODE_LENGTH,
