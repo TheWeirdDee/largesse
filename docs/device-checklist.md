@@ -39,6 +39,18 @@ Host on a laptop or on the second phone. Open the hall on a third screen if you 
 | Flick a few notes | Show them in the hall with your name, at once | | |
 | Decline in the wallet once, with another budget | Say that nothing left your account | | |
 
+### Setting up a wallet
+
+Nobody has done these on a real phone since they were corrected on 27 December 2026. Use a new xBull
+wallet, and write down its address.
+
+| Do | It should | iPhone | Android |
+|---|---|---|---|
+| As a guest, connect xBull, "Set it up with free test dollars", open xBull and press Reject | Say the wallet declined and that the account is open with one step left. Not "no testnet account" | | |
+| Do it again and approve: Continue, Accept, password, Confirm | Close xBull by itself and show "$250 available" | | |
+| `/host`: type the address of another new wallet and "Copy a setup link for the celebrant" | Say nobody has opened the account yet | | |
+| Open the link on the phone that has that wallet, connect and approve | Say the account can receive dollars. The host's page says the same within a few seconds | | |
+
 ## 3. Host controls
 
 | Do | It should | iPhone | Android |
