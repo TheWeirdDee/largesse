@@ -158,7 +158,7 @@ expect("End the party as the host", await host({ do: "end" }, hostToken), "accep
 expect("Spray after the end", await flick(5, more, ada.sign(more)), "over");
 await settled;
 const { settlement } = await relay.call<WireParty>(`/parties/${code}`);
-expect("The celebrant gets exactly what was sprayed", settlement?.paid ?? "", String(hundred));
+expect("The celebrant gets exactly what was sprayed", settlement?.received ?? "", String(hundred));
 tab.socket.close();
 await relay.call(`/parties/${otherCode}`);
 

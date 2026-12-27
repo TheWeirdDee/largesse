@@ -165,7 +165,7 @@ interface LiveParty {
   pass: boolean;
   guests: number;
   notes: number;
-  paid: string;
+  received: string;
   transactions: string[];
   milliseconds: {
     join: number[];
@@ -189,7 +189,7 @@ const live = parties.map((party) => ({
   what: party.what ?? "A whole party on the deployed server, from the first budget to the payout.",
   guests: party.guests,
   notes: party.notes,
-  total: party.paid,
+  total: party.received,
   settleMs: party.milliseconds.settle,
   result: party.pass ? "pass" : "fail",
   transactions: party.transactions,

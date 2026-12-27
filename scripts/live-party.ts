@@ -8,12 +8,15 @@
  *   --own           a hosted party where every guest brings a new wallet, instead of a demo
  *   --together      all guests spray at the same time, instead of one after another
  *   --restart       stop halfway until someone has restarted the server, then carry on
+ *   --bounce        with --own: one wallet drops the dollar, so its refund bounces. Then it takes the
+ *                   dollar again and the party is settled for good
  *   --record <id>   keep the result in docs/evidence/live, with --what "<sentence>"
  */
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import {
+  type BudgetReply,
   bytesToHex,
   dollars,
   formatDollars,
@@ -24,7 +27,15 @@ import {
   type WireParty,
 } from "@largesse/core";
 import { Keypair, rpc } from "@stellar/stellar-sdk";
-import { DEPOSIT, ownBudget, publicHex, RelayClient, type Tab } from "./lib/relay.js";
+import {
+  DEPOSIT,
+  dropDollar,
+  holdDollar,
+  ownBudget,
+  publicHex,
+  RelayClient,
+  type Tab,
+} from "./lib/relay.js";
 import { percentile } from "./lib/report.js";
 
 const { positionals, values: options } = parseArgs({
@@ -34,12 +45,14 @@ const { positionals, values: options } = parseArgs({
     own: { type: "boolean", default: false },
     together: { type: "boolean", default: false },
     restart: { type: "boolean", default: false },
+    bounce: { type: "boolean", default: false },
     record: { type: "string" },
     what: { type: "string" },
   },
 });
 const [url, origin] = positionals;
 if (!url || !origin) throw new Error("Usage: live-party.ts <relay url> <origin> [options]");
+if (options.bounce && !options.own) throw new Error("--bounce needs --own");
 const count = Number(options.guests);
 
 const NOTES: NoteValue[] = [5, 20, 1, 5, 5, 1, 20, 1, 5, 1];
@@ -62,6 +75,8 @@ interface Guest {
   i: number;
   id: string;
   channel: string;
+  /** Null when Largesse paid for the budget. */
+  wallet: Keypair | null;
   phone: Tab;
   total: bigint;
   sign: (total: bigint) => string;
@@ -91,12 +106,13 @@ const hallTimes: number[] = [];
 async function join(i: number): Promise<Guest> {
   const key = Keypair.random();
   const commitmentKey = publicHex(key);
-  const [{ id, channel, sign }, ms] = await timed(async () => {
+  const [{ id, channel, sign, wallet }, ms] = await timed(async () => {
     const opened = options.own
       ? await ownBudget(relay, network, contract, commitmentKey, DEPOSIT)
-      : await relay.call<{ channel: string; hash: string }>(`/parties/${code}/demo-budget`, {
-          commitmentKey,
-        });
+      : {
+          ...(await relay.call<BudgetReply>(`/parties/${code}/demo-budget`, { commitmentKey })),
+          wallet: null,
+        };
     const signer = (total: bigint) =>
       bytesToHex(signCommitment(key, network.passphrase, opened.channel, total));
     const joined = await relay.call<{ id: string }>(`/parties/${code}/guests`, {
@@ -106,10 +122,10 @@ async function join(i: number): Promise<Guest> {
       openHash: opened.hash,
       signature: signer(0n),
     });
-    return { id: joined.id, channel: opened.channel, sign: signer };
+    return { id: joined.id, channel: opened.channel, sign: signer, wallet: opened.wallet };
   });
   joinTimes.push(ms);
-  return { i, id, channel, sign, phone: await relay.connect(code), total: 0n };
+  return { i, id, channel, sign, wallet, phone: await relay.connect(code), total: 0n };
 }
 
 const guests: Guest[] = [];
@@ -153,7 +169,7 @@ async function spray(part: (notes: NoteValue[]) => NoteValue[]) {
   const one = async (guest: Guest) => {
     for (const note of part(notesOf(guest))) {
       await flick(guest, note);
-      if (options.together) await sleep(BETWEEN_NOTES_MS * (0.5 + Math.random()));
+      if (options.together) await sleep(randomInt(BETWEEN_NOTES_MS / 2, BETWEEN_NOTES_MS * 1.5));
     }
   };
   if (options.together) await Promise.all(guests.map(one));
@@ -179,35 +195,81 @@ if (options.restart) {
 const sprayed = guests.reduce((sum, { total }) => sum + total, 0n);
 console.log("sprayed", formatDollars(sprayed), "ack median", percentile(ackTimes, 0.5).toFixed(1));
 
-const over = hall.until(
-  (m) => m.t === "party" && (m.party.status === "settled" || m.party.status === "partial"),
-);
-const [, settleMs] = await timed(async () => {
-  await relay.call(`/parties/${code}`, { do: "end" }, hostToken);
+/** Has the host do something, waits for it to be over, and says how the party stands. */
+async function settle(action: "end" | "retry"): Promise<WireParty> {
+  const over = hall.until(
+    (m) => m.t === "party" && (m.party.status === "settled" || m.party.status === "partial"),
+  );
+  await relay.call(`/parties/${code}`, { do: action }, hostToken);
   await over;
+  return relay.call<WireParty>(`/parties/${code}`);
+}
+
+/** Follows every deposit on the ledger, and checks that the server says the same. */
+async function readBooks(party: WireParty) {
+  const { budgets, balances } = await readBudgets(new rpc.Server(network.rpcUrl), network.token, [
+    ...guests.map(({ channel }) => channel),
+    contract,
+  ]);
+  const books = { deposited: 0n, paid: 0n, returned: 0n, remaining: 0n };
+  let agree = true;
+  for (const guest of guests) {
+    const budget = budgets.get(guest.channel);
+    const shown = party.guests.find(({ channel }) => channel === guest.channel);
+    if (!budget || !shown) throw new Error("A budget is missing");
+    const deposit = BigInt(shown.deposit);
+    const returned = deposit - budget.withdrawn - budget.balance;
+    books.deposited += deposit;
+    books.paid += budget.withdrawn;
+    books.returned += returned;
+    books.remaining += budget.balance;
+    agree &&=
+      budget.withdrawn === guest.total &&
+      shown.paid === String(budget.withdrawn) &&
+      shown.returned === String(returned) &&
+      shown.remaining === String(budget.balance);
+  }
+  const held = balances.get(contract) ?? 0n;
+  const { settlement } = party;
+  agree &&= settlement?.held === String(held) && settlement.received === String(books.paid - held);
+  return { ...books, held, agree };
+}
+type Books = Awaited<ReturnType<typeof readBooks>>;
+const inDollars = ({ agree, ...amounts }: Books) => ({
+  ...Object.fromEntries(Object.entries(amounts).map(([name, one]) => [name, formatDollars(one)])),
+  serverAgrees: agree,
 });
-const party = await relay.call<WireParty>(`/parties/${code}`);
+
+const bounced = options.bounce ? guests[0] : undefined;
+if (bounced?.wallet) await dropDollar(network, bounced.wallet);
+const [ended, settleMs] = await timed(() => settle("end"));
+let party = ended;
+let whileWaiting: Books | null = null;
+let waited = true;
+if (bounced?.wallet) {
+  whileWaiting = await readBooks(party);
+  const shown = party.guests.find(({ channel }) => channel === bounced.channel);
+  waited =
+    party.status === "partial" &&
+    shown?.state === "refund_pending" &&
+    whileWaiting.agree &&
+    whileWaiting.remaining === DEPOSIT - bounced.total;
+  console.log("while the refund waits", party.status, inDollars(whileWaiting));
+  await holdDollar(network, bounced.wallet);
+  party = await settle("retry");
+}
+const books = await readBooks(party);
+console.log("in the end", party.status, inDollars(books));
 for (const { phone } of guests) phone.socket.close();
 hall.socket.close();
 
-const { budgets } = await readBudgets(
-  new rpc.Server(network.rpcUrl),
-  network.token,
-  guests.map(({ channel }) => channel),
-);
-const checks = guests.map((guest) => {
-  const onLedger = budgets.get(guest.channel);
-  const shown = party.guests.find(({ channel }) => channel === guest.channel);
-  return (
-    onLedger?.withdrawn === guest.total &&
-    onLedger.balance === 0n &&
-    shown?.paid === String(guest.total)
-  );
-});
 const pass =
   party.status === "settled" &&
-  party.settlement?.paid === String(sprayed) &&
-  checks.every(Boolean) &&
+  books.agree &&
+  books.remaining === 0n &&
+  books.held === 0n &&
+  party.settlement?.received === String(sprayed) &&
+  waited &&
   kept !== false;
 
 const result = {
@@ -224,7 +286,9 @@ const result = {
   guests: guests.length,
   notes: ackTimes.length,
   sprayed: sprayed.toString(),
-  paid: party.settlement?.paid,
+  received: party.settlement?.received,
+  books: inDollars(books),
+  whileRefundWaited: whileWaiting && inDollars(whileWaiting),
   contract: party.contract,
   transactions: party.settlement?.hashes,
   budgetTransactions: party.guests.map(({ openHash }) => openHash),
@@ -244,7 +308,7 @@ for (const { name, sprayed: total, returned, openHash } of party.guests) {
   if (openHash) console.log(`  budget opened   ${explorer(openHash)}`);
 }
 console.log(
-  `celebrant paid ${formatDollars(BigInt(party.settlement?.paid ?? 0))} in ${settleMs} ms`,
+  `celebrant received ${formatDollars(BigInt(party.settlement?.received ?? 0))} in ${settleMs} ms`,
 );
 for (const hash of party.settlement?.hashes ?? [])
   console.log(`  settlement      ${explorer(hash)}`);

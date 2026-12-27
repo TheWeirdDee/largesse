@@ -12,7 +12,7 @@ import {
 } from "@largesse/core";
 import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
 import { WebSocket } from "ws";
-import { submitClassic, submitContract } from "./stellar.js";
+import { findAccount, submitClassic, submitContract } from "./stellar.js";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -88,7 +88,7 @@ export async function ownBudget(
   party: string,
   commitmentKey: string,
   deposit: bigint,
-): Promise<{ channel: string; hash: string }> {
+): Promise<{ channel: string; hash: string; wallet: Keypair }> {
   const wallet = Keypair.random();
   const address = wallet.publicKey();
   const setUp = () => relay.call<AccountReply>(`/accounts/${address}/dollars`, {});
@@ -113,7 +113,26 @@ export async function ownBudget(
       salt,
     ),
   );
-  return { channel: contractAddress(network.passphrase, address, salt), hash };
+  return { channel: contractAddress(network.passphrase, address, salt), hash, wallet };
+}
+
+/** The wallet gives its dollars back and stops holding them, so a refund to it bounces. */
+export async function dropDollar(network: NetworkReply, wallet: Keypair): Promise<void> {
+  const asset = new Asset(network.assetCode, network.assetIssuer);
+  const account = await findAccount(wallet.publicKey());
+  const line = account?.balances.find(
+    (one) => "asset_issuer" in one && one.asset_issuer === network.assetIssuer,
+  );
+  if (!line) throw new Error("The wallet holds no dollars");
+  await submitClassic(wallet, [
+    Operation.payment({ destination: network.assetIssuer, asset, amount: line.balance }),
+    Operation.changeTrust({ asset, limit: "0" }),
+  ]);
+}
+
+export async function holdDollar(network: NetworkReply, wallet: Keypair): Promise<void> {
+  const asset = new Asset(network.assetCode, network.assetIssuer);
+  await submitClassic(wallet, [Operation.changeTrust({ asset })]);
 }
 
 export const publicHex = (key: Keypair) => bytesToHex(key.rawPublicKey());
