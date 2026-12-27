@@ -14,6 +14,7 @@ import { BudgetPanel } from "../guest/budget-panel";
 import { LiveHall } from "../hall/live-hall";
 import { Message, PageShell } from "../page-shell";
 import { SiteHeader } from "../site-header";
+import { TestnetMark } from "../testnet-mark";
 import styles from "./desk.module.css";
 import { Outcome } from "./outcome";
 
@@ -76,21 +77,24 @@ export function Desk({ code, onAgain }: { code: string; onAgain: () => void }) {
 
 function SeatPicker({ seat, onChange }: { seat: Seat; onChange: (seat: Seat) => void }) {
   return (
-    <fieldset className={styles.seats}>
-      <legend className="float-left mr-3 font-[600]">{words.playing}</legend>
-      {DEMO_SEATS.map((one, i) => (
-        <label key={one}>
-          <input
-            type="radio"
-            name="seat"
-            className="sr-only"
-            checked={seat === one}
-            onChange={() => onChange(one)}
-          />
-          {words.guests[i]}
-        </label>
-      ))}
-    </fieldset>
+    <div className={styles.top}>
+      <fieldset className={styles.seats}>
+        <legend className="float-left mr-3 font-[600]">{words.playing}</legend>
+        {DEMO_SEATS.map((one, i) => (
+          <label key={one}>
+            <input
+              type="radio"
+              name="seat"
+              className="sr-only"
+              checked={seat === one}
+              onChange={() => onChange(one)}
+            />
+            {words.guests[i]}
+          </label>
+        ))}
+      </fieldset>
+      <TestnetMark brief />
+    </div>
   );
 }
 
@@ -116,7 +120,7 @@ function HostStrip({ party }: { party: Party }) {
   return (
     <section aria-label={words.host} className={`${styles.host} ground-light`}>
       <p className={styles.hint} aria-live="polite">
-        <b className="block font-[720]">{words.host}</b>
+        <b className="block font-[720] max-[22rem]:sr-only">{words.host}</b>
         {failed ? copy.console.actionFailed : empty ? words.nothingYet : words.endHint}
       </p>
       <Button

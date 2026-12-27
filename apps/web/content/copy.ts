@@ -213,7 +213,12 @@ export const copy = {
     title: "Run a whole party in about a minute",
     intro:
       "You play two guests and the host. The hall, the budgets, the signatures and the payout are real. The dollars are test dollars.",
-    includes: ["No wallet", "No sign-up", "Real transactions on Stellar testnet"],
+    todo: [
+      "Pick Ada or Tunde and flick a few notes.",
+      "Watch each one land on the hall screen.",
+      "End the party, then read who paid what and what came back.",
+    ],
+    includes: ["No wallet", "No sign-up"],
     start: "Open the demo party",
     steps: {
       party: "Getting a party ready",
@@ -227,13 +232,13 @@ export const copy = {
     retry: "Try again",
     recorded: "Read the recorded runs",
     guests: ["Ada", "Tunde"],
-    playing: "You're spraying as",
+    playing: "Spraying as",
     phone: "Guest phone",
     hall: "Hall screen",
     host: "Host",
     withPhone: "Or scan this with your own phone and spray along",
     end: "End the party",
-    endHint: "Pays the celebrant and closes every budget.",
+    endHint: "Pays the celebrant, returns the rest.",
     nothingYet: "Flick a note first.",
     settledTitle: "The party is settled",
     settled: (total: string, transactions: number) =>

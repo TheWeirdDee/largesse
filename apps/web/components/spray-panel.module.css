@@ -40,7 +40,7 @@
 }
 
 .left > :first-child {
-  font-size: clamp(3.6rem, min(29cqw, 16cqh), 8.5rem);
+  font-size: var(--figure, clamp(3.6rem, min(29cqw, 16cqh), 8.5rem));
 }
 
 .label,
@@ -80,7 +80,7 @@
 .hand {
   container-type: size;
   flex: 1 1 0;
-  min-height: 7.5rem;
+  min-height: 6.5rem;
 }
 
 .hand > * {
@@ -145,6 +145,31 @@
 @keyframes turn {
   to {
     rotate: 360deg;
+  }
+}
+
+/* Beside the hall on a phone held sideways there is only room for one line of money. */
+@container panel (height < 23rem) {
+  .panel:not([data-page]) > * {
+    --figure: 2.6rem;
+  }
+
+  .panel:not([data-page]) .left {
+    flex-direction: row;
+    align-items: baseline;
+  }
+
+  .panel:not([data-page]) .sums {
+    grid-auto-flow: column;
+    column-gap: 1rem;
+  }
+
+  .panel:not([data-page]) .hand {
+    min-height: 5rem;
+  }
+
+  .panel:not([data-page]) .status {
+    min-height: 1.9rem;
   }
 }
 

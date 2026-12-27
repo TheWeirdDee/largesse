@@ -9,6 +9,7 @@ import { photos } from "@/lib/photos";
 import { Button, ButtonLink } from "../button";
 import { PageShell } from "../page-shell";
 import { Photo } from "../photo";
+import { TestnetMark } from "../testnet-mark";
 
 const words = copy.demo;
 const STEPS: DemoStep[] = ["party", "budgets", "checking"];
@@ -50,9 +51,11 @@ export function Opening({ onOpen }: { onOpen: (code: string) => void }) {
       <div className="ground-olive">
         <div className="shell grid items-center gap-x-14 gap-y-12 pt-10 pb-16 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:py-14">
           <div>
-            <h1 className="display text-[clamp(3.2rem,13vw,8.2rem)]">{words.title}</h1>
-            <p className="mt-7 max-w-xl text-xl">{words.intro}</p>
-            <div className="mt-9 min-h-56 max-w-xl">
+            <h1 className="display text-[clamp(3rem,min(12vw,11svh),5.5rem)] lg:text-[clamp(4.5rem,7.6vw,7.5rem)]">
+              {words.title}
+            </h1>
+            <p className="mt-6 max-w-xl text-xl">{words.intro}</p>
+            <div className="mt-7 min-h-56 max-w-xl">
               {step ? (
                 <Steps at={step} slow={slow} />
               ) : (
@@ -70,14 +73,30 @@ export function Opening({ onOpen }: { onOpen: (code: string) => void }) {
                       {words.recorded}
                     </ButtonLink>
                   ) : null}
-                  <ul className="mt-7 flex flex-wrap gap-x-7 gap-y-2">
+                  <ul className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
                     {words.includes.map((line) => (
                       <li key={line} className="flex items-center gap-2 font-[620]">
                         <Check aria-hidden="true" strokeWidth={3} className="size-5" />
                         {line}
                       </li>
                     ))}
+                    <li>
+                      <TestnetMark />
+                    </li>
                   </ul>
+                  <ol className="mt-8 border-b border-paper/35">
+                    {words.todo.map((line, i) => (
+                      <li
+                        key={line}
+                        className="flex items-baseline gap-4 border-t border-paper/35 py-2.5 text-lg"
+                      >
+                        <span aria-hidden="true" className="figures w-5 text-2xl">
+                          {i + 1}
+                        </span>
+                        {line}
+                      </li>
+                    ))}
+                  </ol>
                 </>
               )}
             </div>
