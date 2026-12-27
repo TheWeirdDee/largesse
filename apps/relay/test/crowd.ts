@@ -24,8 +24,9 @@ import { Phone } from "./phone.js";
 
 const ORIGIN = "https://app.test";
 const HOST = "a".repeat(64);
-const VENUE = "10.0.0.1";
-const STRANGER = "10.6.6.6";
+// From the ranges set aside for examples.
+const VENUE = "192.0.2.1";
+const STRANGER = "198.51.100.1";
 const CELEBRANT = "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ";
 
 type Order =
