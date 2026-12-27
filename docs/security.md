@@ -201,7 +201,7 @@ the Railway account, which only its owner can do (`railway ssh keys add`):
 railway ssh -s relay -- node -e "new (require('node:sqlite').DatabaseSync)(process.env.RELAY_DATABASE_PATH).exec(\"VACUUM INTO '/data/copy.db'\")"
 railway volume files -v relay-volume download /copy.db ./copy.db
 railway volume files -v relay-volume delete /copy.db
-cd scripts && npx tsx check-backup.ts ../copy.db
+cd scripts && npx tsx check-backup.ts
 ```
 
 Don't copy `relay.db` itself. While the server runs, its newest notes are in a second file.

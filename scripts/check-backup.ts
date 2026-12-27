@@ -1,8 +1,9 @@
 /**
- * Checks a copy of the party server's database, and changes nothing in it. Every total has to match
+ * Checks a copy of the party server's database, and changes nothing in it. The copy is `copy.db` in
+ * the top folder, which Git ignores. Every total has to match
  * its notes and carry the guest's signature, or the copy is no good.
  *
- *   tsx check-backup.ts <copy.db>
+ *   tsx check-backup.ts
  *
  * How to make a copy and put one back is in docs/security.md.
  */
@@ -11,9 +12,7 @@ import { hexToBytes } from "@largesse/core";
 import { verifyCommitment } from "@largesse/core/verify";
 import { PASSPHRASE } from "./lib/stellar.js";
 
-const path = process.argv[2];
-if (!path) throw new Error("Name the copy to check");
-const db = new DatabaseSync(path, { readOnly: true });
+const db = new DatabaseSync(new URL("../copy.db", import.meta.url), { readOnly: true });
 
 const all = (sql: string) => db.prepare(sql).all();
 const count = (sql: string) => Number(all(sql)[0]?.count);
