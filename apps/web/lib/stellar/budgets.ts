@@ -10,13 +10,14 @@ import {
   WAIT_LEDGERS,
 } from "@largesse/core";
 import {
+  Account,
   Asset,
   Keypair,
   Operation,
   rpc,
   Transaction,
   TransactionBuilder,
-  type xdr,
+  xdr,
 } from "@stellar/stellar-sdk";
 import { NETWORK } from "../network";
 import { StellarError } from "./errors";
@@ -25,6 +26,9 @@ const INCLUSION_FEE = "100000";
 /** Long enough to find the wallet, read what it says and approve. */
 const VALID_SECONDS = 300;
 const POLL_MS = 900;
+const LOOKS_FOR_ACCOUNT = 8;
+/** Questions between two copies of a transaction that may never have arrived. */
+const RESEND_EVERY = 5;
 
 const server = new rpc.Server(NETWORK.rpcUrl, { timeout: 15_000 });
 const dollar = new Asset(NETWORK.assetCode, NETWORK.assetIssuer);
@@ -65,8 +69,16 @@ export async function prepareBudget(terms: {
 
 /** Lets a wallet hold the test dollar. */
 export async function prepareTrustline(address: string): Promise<Unsigned> {
-  const tx = await build(address, Operation.changeTrust({ asset: dollar }));
-  return unsignedFrom(tx);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return unsignedFrom(await build(address, Operation.changeTrust({ asset: dollar })));
+    } catch (error) {
+      // An account that was opened a moment ago isn't known to every Stellar server yet.
+      const isNew = error instanceof StellarError && error.problem === "failed";
+      if (!isNew || attempt === LOOKS_FOR_ACCOUNT) throw error;
+      await sleep(1000);
+    }
+  }
 }
 
 const call = (channel: string, name: string) =>
@@ -155,50 +167,64 @@ export async function canReceive(address: string): Promise<boolean> {
   }
 }
 
-/** Sends a signed transaction once and waits until Stellar has a final answer. */
+/** Sends a signed transaction and waits until Stellar has a final answer. */
 export async function submit(signedXdr: string): Promise<string> {
   const tx = TransactionBuilder.fromXDR(signedXdr, NETWORK.passphrase);
   if (!(tx instanceof Transaction)) throw new StellarError("failed", "Not a plain transaction");
-  const hash = bytesToHex(tx.hash());
-  let sent: rpc.Api.SendTransactionResponse;
-  try {
-    sent = await server.sendTransaction(tx);
-  } catch {
-    // The request may have arrived before the connection broke, so look before giving up.
-    return waitFor(hash);
-  }
-  if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") {
+  // A phone cuts the connection when it switches back from the wallet, so there may be no answer.
+  const sent = await server.sendTransaction(tx).catch(() => null);
+  if (sent?.status === "ERROR") {
     throw new StellarError("failed", sent.errorResult?.result.type ?? sent.status);
   }
-  return waitFor(hash);
+  const arrived = sent !== null && sent.status !== "TRY_AGAIN_LATER";
+  return waitFor(tx, arrived);
 }
 
-export async function waitFor(hash: string, seconds = 45): Promise<string> {
+/**
+ * Asks what became of a transaction. One that may not have arrived is sent again while Stellar
+ * doesn't know it. The same signed copy can only ever apply once, and a refusal of a second copy
+ * says nothing about the first, so only the answer about the transaction itself counts.
+ */
+async function waitFor(tx: Transaction, arrived: boolean, seconds = 45): Promise<string> {
+  const hash = bytesToHex(tx.hash());
   const deadline = Date.now() + seconds * 1000;
-  while (Date.now() < deadline) {
+  let known = arrived;
+  for (let asked = 1; Date.now() < deadline; asked++) {
     await sleep(POLL_MS);
     const found = await server.getTransaction(hash).catch(() => null);
     if (found?.status === rpc.Api.GetTransactionStatus.SUCCESS) return hash;
     if (found?.status === rpc.Api.GetTransactionStatus.FAILED) {
       throw new StellarError("failed", found.resultXdr.result.type);
     }
+    if (found && !known && asked % RESEND_EVERY === 0) {
+      const again = await server.sendTransaction(tx).catch(() => null);
+      known = again?.status === "PENDING" || again?.status === "DUPLICATE";
+    }
   }
   throw new StellarError("unconfirmed");
 }
 
 async function build(source: string, operation: xdr.Operation): Promise<Transaction> {
-  try {
-    return new TransactionBuilder(await server.getAccount(source), {
-      fee: INCLUSION_FEE,
-      networkPassphrase: NETWORK.passphrase,
-    })
-      .addOperation(operation)
-      .setTimeout(VALID_SECONDS)
-      .build();
-  } catch (error) {
-    const text = String(error);
-    throw new StellarError(/account not found/i.test(text) ? "failed" : "network", text);
-  }
+  return new TransactionBuilder(await accountOf(source), {
+    fee: INCLUSION_FEE,
+    networkPassphrase: NETWORK.passphrase,
+  })
+    .addOperation(operation)
+    .setTimeout(VALID_SECONDS)
+    .build();
+}
+
+/** The SDK's own `getAccount` calls a lost connection "Account not found", so this asks itself. */
+async function accountOf(address: string): Promise<Account> {
+  const accountId = Keypair.fromPublicKey(address).xdrAccountId();
+  const { entries } = await server
+    .getLedgerEntries(xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId })))
+    .catch((error: unknown) => {
+      throw new StellarError("network", String(error));
+    });
+  const found = entries[0]?.val;
+  if (found?.type !== "account") throw new StellarError("failed", "Account not found");
+  return new Account(address, String(found.account.seqNum));
 }
 
 async function prepareContract(source: string, operation: xdr.Operation): Promise<Unsigned> {

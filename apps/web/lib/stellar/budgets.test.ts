@@ -1,5 +1,4 @@
 import {
-  Account,
   Contract,
   Keypair,
   rpc,
@@ -10,7 +9,14 @@ import {
 } from "@stellar/stellar-sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NETWORK } from "../network";
-import { budgetsOf, neverOpened, prepareAsk, prepareTake } from "./budgets";
+import {
+  budgetsOf,
+  neverOpened,
+  prepareAsk,
+  prepareTake,
+  prepareTrustline,
+  submit,
+} from "./budgets";
 
 const SIGNED_AT = 1_800_000_000;
 const MINUTE = 60;
@@ -54,6 +60,121 @@ describe("whether an opening can still happen", () => {
 const channelAt = (n: number) => StrKey.encodeContract(new Uint8Array(32).fill(n));
 const WALLET = Keypair.random().publicKey();
 
+/** What a Stellar server answers when it is asked for the wallet's account. */
+const accountEntry = () => ({
+  latestLedger: 1,
+  entries: [
+    {
+      key: xdr.LedgerKey.account(
+        new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(WALLET).xdrAccountId() }),
+      ),
+      val: xdr.LedgerEntryData.account(
+        new xdr.AccountEntry({
+          accountId: Keypair.fromPublicKey(WALLET).xdrAccountId(),
+          balance: 50_000_000n,
+          seqNum: 41n,
+          numSubEntries: 0,
+          inflationDest: null,
+          flags: 0,
+          homeDomain: "",
+          thresholds: new Uint8Array(4),
+          signers: [],
+          ext: xdr.AccountEntryExt.v0(),
+        }),
+      ),
+    },
+  ],
+});
+
+describe("adding the dollar to a wallet", () => {
+  afterEach(() => vi.useRealTimers());
+  const read = () => vi.spyOn(rpc.Server.prototype, "getLedgerEntries");
+  const unsigned = async () => {
+    read().mockResolvedValue(accountEntry());
+    return (await prepareTrustline(WALLET)).xdr;
+  };
+
+  it("asks for nothing but our dollar", async () => {
+    const tx = TransactionBuilder.fromXDR(await unsigned(), NETWORK.passphrase);
+    expect(tx).toMatchObject({ source: WALLET, sequence: "42" });
+    expect(tx.operations).toMatchObject([
+      { type: "changeTrust", line: { code: NETWORK.assetCode, issuer: NETWORK.assetIssuer } },
+    ]);
+  });
+
+  it("doesn't take a lost connection for a missing account", async () => {
+    read().mockRejectedValue(new Error("Load failed"));
+    await expect(prepareTrustline(WALLET)).rejects.toMatchObject({ problem: "network" });
+  });
+
+  it("waits for a server that hasn't heard of a new account yet", async () => {
+    vi.useFakeTimers();
+    read()
+      .mockResolvedValueOnce({ entries: [], latestLedger: 1 })
+      .mockResolvedValueOnce({ entries: [], latestLedger: 1 })
+      .mockResolvedValue(accountEntry());
+    const preparing = prepareTrustline(WALLET);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect((await preparing).hash).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  const PENDING = {
+    status: "PENDING",
+    hash: "",
+    latestLedger: 1,
+    latestLedgerCloseTime: 1,
+  } as const;
+
+  it("sends the same copy again when the first one never left the phone", async () => {
+    const signed = await unsigned();
+    vi.useFakeTimers();
+    let arrived = false;
+    const send = vi
+      .spyOn(rpc.Server.prototype, "sendTransaction")
+      .mockRejectedValueOnce(new Error("Load failed"))
+      .mockImplementation(async () => {
+        arrived = true;
+        return PENDING;
+      });
+    vi.spyOn(rpc.Server.prototype, "getTransaction").mockImplementation(async () =>
+      Object.assign(Object.create(null), { status: arrived ? SUCCESS : NOT_FOUND }),
+    );
+    const submitting = submit(signed);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await submitting;
+    expect(send).toHaveBeenCalledTimes(2);
+    const [first, second] = send.mock.calls.map(([tx]) => tx.toXDR());
+    expect(second).toBe(first);
+  });
+
+  it("doesn't take the refusal of a second copy for an answer about the first", async () => {
+    const signed = await unsigned();
+    vi.useFakeTimers();
+    const send = vi
+      .spyOn(rpc.Server.prototype, "sendTransaction")
+      .mockRejectedValueOnce(new Error("Load failed"))
+      .mockResolvedValue({ ...PENDING, status: "ERROR" });
+    let asked = 0;
+    vi.spyOn(rpc.Server.prototype, "getTransaction").mockImplementation(async () =>
+      Object.assign(Object.create(null), { status: ++asked > 7 ? SUCCESS : NOT_FOUND }),
+    );
+    const submitting = submit(signed);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await submitting).toMatch(/^[0-9a-f]{64}$/);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it("says that it doesn't know when no answer comes", async () => {
+    const signed = await unsigned();
+    vi.useFakeTimers();
+    vi.spyOn(rpc.Server.prototype, "sendTransaction").mockResolvedValue(PENDING);
+    vi.spyOn(rpc.Server.prototype, "getTransaction").mockRejectedValue(new Error("offline"));
+    const submitting = expect(submit(signed)).rejects.toMatchObject({ problem: "unconfirmed" });
+    await vi.advanceTimersByTimeAsync(60_000);
+    await submitting;
+  });
+});
+
 describe("taking back a budget Stellar has archived", () => {
   it.each([
     ["asking for it", prepareAsk],
@@ -69,7 +190,7 @@ describe("taking back a budget Stellar has archived", () => {
       resources: plain.resources,
       resourceFee: 68_248n,
     });
-    vi.spyOn(rpc.Server.prototype, "getAccount").mockResolvedValue(new Account(WALLET, "1"));
+    vi.spyOn(rpc.Server.prototype, "getLedgerEntries").mockResolvedValue(accountEntry());
     // What testnet answers for a contract whose time has run out. Read there on 27 December 2026.
     vi.spyOn(rpc.Server.prototype, "simulateTransaction").mockResolvedValue({
       _parsed: true,
