@@ -704,6 +704,75 @@ describe("limits", () => {
     expect(server.chain.holders.get(wallet)).toBe(dollars(250n));
   });
 
+  it("open an account once, top up one that ran dry, and never give a celebrant dollars", async () => {
+    const server = await relay();
+    const { chain } = server;
+    const wallet = Keypair.random().publicKey();
+    const ask = () => server.post(`/accounts/${wallet}/open`, {});
+    const [created, topped, gave] = [
+      vi.spyOn(chain, "createAccount"),
+      vi.spyOn(chain, "giveLumens"),
+      vi.spyOn(chain, "giveDollars"),
+    ];
+    chain.states.set(wallet, "missing");
+    const together = await Promise.all([ask(), ask(), ask()]);
+    for (const { body } of together) expect(body).toMatchObject({ state: "noTrustline" });
+    expect((await ask()).body).toMatchObject({ state: "noTrustline", exists: true });
+    expect(created).toHaveBeenCalledOnce();
+    expect(topped).not.toHaveBeenCalled();
+
+    chain.states.set(wallet, "poor");
+    chain.lumens.set(wallet, 0n);
+    expect((await ask()).body).toMatchObject({ state: "noTrustline", lumens: "40000000" });
+    expect(topped).toHaveBeenCalledOnce();
+    expect(gave).not.toHaveBeenCalled();
+  });
+
+  it("not say an account is ready before the ledger shows it", async () => {
+    const server = await relay();
+    const wallet = Keypair.random().publicKey();
+    server.chain.holders.set(wallet, 0n);
+    // A node that is a ledger behind the one that confirmed the payment.
+    const now = server.chain.holder.bind(server.chain);
+    const old = await now(wallet);
+    let readings = 0;
+    vi.spyOn(server.chain, "holder").mockImplementation(async (address) =>
+      ++readings < 4 ? old : now(address),
+    );
+    const reply = await server.post(`/accounts/${wallet}/dollars`, {});
+    expect(reply.body).toMatchObject({ dollars: String(dollars(250n)) });
+    expect(readings).toBe(4);
+  });
+
+  it("not help the issuer's own account, or let it be the celebrant", async () => {
+    const server = await relay();
+    const issuer = Keypair.random().publicKey();
+    server.chain.states.set(issuer, "issuer");
+    const paid = vi.spyOn(server.store, "addGrant");
+    for (const what of ["open", "dollars"]) {
+      const { body } = await server.post(`/accounts/${issuer}/${what}`, {});
+      expect(body).toMatchObject({ state: "issuer", dollars: null });
+    }
+    expect(paid).not.toHaveBeenCalled();
+    const party = { ...PARTY, celebrantAddress: issuer, token: tokenOf(3) };
+    expect(await server.post("/parties", party)).toMatchObject({
+      status: 400,
+      body: { error: "receive" },
+    });
+  });
+
+  it("stop helping one wallet after a few times", async () => {
+    const server = await relay();
+    const wallet = Keypair.random().publicKey();
+    const statuses: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      server.chain.states.set(wallet, "poor");
+      server.chain.lumens.set(wallet, 0n);
+      statuses.push((await server.post(`/accounts/${wallet}/open`, {})).status);
+    }
+    expect(statuses).toEqual([200, 200, 200, 200, 503]);
+  });
+
   it("stop somebody who keeps bringing budgets that don't exist, but not a hall joining", async () => {
     stopTheClock();
     const server = await relay("x-real-ip");

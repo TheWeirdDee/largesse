@@ -1,12 +1,22 @@
 import { randomBytes } from "node:crypto";
-import { type Budget, type BudgetReading, dollars, hexToBytes, WAIT_LEDGERS } from "@largesse/core";
+import {
+  type Budget,
+  type BudgetReading,
+  dollars,
+  type Holder,
+  hexToBytes,
+  WAIT_LEDGERS,
+} from "@largesse/core";
 import { verifyCommitment } from "@largesse/core/verify";
+import type { AccountState } from "@largesse/core/wire";
 import { Networks, StrKey } from "@stellar/stellar-sdk";
 import { type Chain, ChainError, type Item, type Outcome, type Prepared } from "../src/chain.js";
 
 export const PASSPHRASE = Networks.TESTNET;
 export const TOKEN = StrKey.encodeContract(Buffer.alloc(32, 1));
 export const CHANNEL_WASM = "ab".repeat(32);
+/** What the faucet gives a new account, less what the network makes it keep. */
+const LUMENS = 40_000_000n;
 export const newContract = () => StrKey.encodeContract(randomBytes(32));
 const newHash = () => randomBytes(32).toString("hex");
 
@@ -25,6 +35,9 @@ export class FakeChain implements Chain {
   readonly ledger = new Map<string, Budget>();
   readonly transactions = new Map<string, Pending>();
   readonly holders = new Map<string, bigint>();
+  /** What stands in the way of an account taking dollars, where a test says so. */
+  readonly states = new Map<string, AccountState>();
+  readonly lumens = new Map<string, bigint>();
   /** Money that reached each party's celebrant. */
   readonly received = new Map<string, bigint>();
   readonly held = new Map<string, bigint>();
@@ -69,10 +82,17 @@ export class FakeChain implements Chain {
     return budget;
   }
 
-  async holder(address: string) {
+  async holder(address: string): Promise<Holder> {
     this.#reach();
-    if (this.trouble.cannotReceive?.has(address)) return { exists: true, dollars: null };
-    return { exists: true, dollars: this.holders.get(address) ?? null };
+    const state = this.trouble.cannotReceive?.has(address)
+      ? "noTrustline"
+      : (this.states.get(address) ?? (this.holders.has(address) ? "ready" : "noTrustline"));
+    return {
+      state,
+      exists: state !== "missing",
+      dollars: state === "ready" ? (this.holders.get(address) ?? 0n) : null,
+      lumens: this.lumens.get(address) ?? (state === "missing" || state === "poor" ? 0n : LUMENS),
+    };
   }
 
   async budgets(contracts: string[]): Promise<BudgetReading> {
@@ -129,8 +149,16 @@ export class FakeChain implements Chain {
     return { contract: this.addBudget(party, commitmentKey, deposit).channel, hash: newHash() };
   }
 
-  async createAccount() {
+  async createAccount(address: string) {
     this.#reach();
+    this.states.set(address, "noTrustline");
+    this.lumens.set(address, LUMENS);
+  }
+
+  async giveLumens(address: string) {
+    this.#reach();
+    if (this.states.get(address) === "poor") this.states.set(address, "noTrustline");
+    this.lumens.set(address, (this.lumens.get(address) ?? 0n) + LUMENS);
   }
 
   async giveDollars(address: string, amount: bigint) {

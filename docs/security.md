@@ -81,6 +81,7 @@ Every request also counts against the visitor's general pace: 240 reads at once 
 | `GET /network` | | | | | `probes.json`, last three |
 | `GET /accounts/:address` | | Reads one account | Valid address | 90 at once then 2 a second. 60 in progress | `server.test.ts`, "limits" |
 | `POST /accounts/:address/dollars` | | **Pays.** Opens a test account or gives it test dollars | Valid address, 4 per wallet, day's total | 160 at once then 120 a day. 600 a day for everybody. 12 in progress | "set up a wallet once, however often it asks" |
+| `POST /accounts/:address/open` | | **Pays.** Opens a test account, or gives one that can't pay its fees 5 test lumens. Never dollars | The same, and shared with the line above. Nothing for the dollar's issuer | The same, shared | "open an account once, top up one that ran dry", "stop helping one wallet after a few times" |
 | `POST /parties` | | **Pays.** Creates a contract | Every field. Names 30 or 40 characters, real address | 60 at once then 40 a day. 300 a day for everybody. 12 in progress | "bad requests", `parties.test.ts`, "creating a party" |
 | `POST /demo` | | **Pays.** Uses a contract made ahead, and makes another | Host key | 150 at once then 100 a day. 500 a day for everybody. 12 in progress | "give one party to a visitor who asks for the same one twice" |
 | `POST /parties/:code/demo-budget` | | **Pays.** Locks $200 of test dollars | Guest's key, demo party, still open | 12 per party. 400 at once then 300 a day. 2,000 a day for everybody. 48 in progress | "demo budgets", "won't put our money into anyone else's party" |
@@ -156,7 +157,7 @@ What a day costs when every daily limit is used up, with each transaction at its
 | Deployer | 800 contracts, 4 XLM | A year |
 | Settler, from demos | 500 settlements, 18 XLM | Six weeks |
 | Settler, if strangers also fill all 300 parties with 240 budgets paid from their own accounts | 6,500 settlements, 230 XLM | **Three days** |
-| Faucet, lumens | 600 new accounts, 3,000 XLM | **Three and a half days** |
+| Faucet, lumens | 600 accounts opened or topped up, 3,000 XLM | **Three and a half days** |
 | Faucet, test dollars | $150,000 | Four weeks |
 | Each demo account | 125 budgets, 4 XLM and $25,000. The dollars come back when a demo ends | Three weeks |
 
@@ -172,6 +173,10 @@ account runs low.
 - **Many addresses together** can use up a day's demos, parties or test dollars, because those limits
   are the same for everybody. Running parties aren't affected.
 - **The host's key is a link.** Whoever has the link is the host.
+- **A celebrant's setup link is not a key.** `/receive#G…` holds an address and nothing secret, and the
+  part after the # isn't sent to a server. Whoever opens it can only prepare a wallet of their own, and
+  can't change who a party pays. When a wallet with another address is connected, the page says so and
+  changes nothing by itself.
 - **A guest who loses their browser's storage** can't spray from that budget any more. What's left comes
   back when the party settles. A private window may forget everything when it closes, and no page can
   find out beforehand.

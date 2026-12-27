@@ -14,6 +14,7 @@ import {
 import {
   Account,
   Address,
+  Asset,
   type Keypair,
   nativeToScVal,
   Operation,
@@ -150,6 +151,12 @@ export class StellarChain implements Chain {
   async createAccount(address: string): Promise<void> {
     await this.#submit(this.#faucet, [
       Operation.createAccount({ destination: address, startingBalance: STARTING_XLM }),
+    ]);
+  }
+
+  async giveLumens(address: string): Promise<void> {
+    await this.#submit(this.#faucet, [
+      Operation.payment({ destination: address, asset: Asset.native(), amount: STARTING_XLM }),
     ]);
   }
 

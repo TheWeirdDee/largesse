@@ -136,9 +136,86 @@ describe("reading budgets", () => {
 });
 
 describe("reading an account", () => {
-  const dollar = new Asset("USD", Keypair.random().publicKey());
+  const ISSUER = Keypair.random().publicKey();
+  const dollar = new Asset("USD", ISSUER);
+  const accountId = Keypair.fromPublicKey(FUNDER).xdrAccountId();
+  const XLM = 10_000_000n;
 
-  it("tells a missing account from one without the dollar", async () => {
-    expect(await readHolder(network([]), FUNDER, dollar)).toEqual({ exists: false, dollars: null });
+  const account = (balance: bigint, numSubEntries = 0, ext?: xdr.AccountEntryExt): Entry => ({
+    val: xdr.LedgerEntryData.account(
+      new xdr.AccountEntry({
+        accountId,
+        balance,
+        seqNum: 1n,
+        numSubEntries,
+        inflationDest: null,
+        flags: 0,
+        homeDomain: "",
+        thresholds: new Uint8Array(4),
+        signers: [],
+        ext: ext ?? xdr.AccountEntryExt.v0(),
+      }),
+    ),
+  });
+  const trustline = (held: bigint, flags: number): Entry => ({
+    val: xdr.LedgerEntryData.trustline(
+      new xdr.TrustLineEntry({
+        accountId,
+        asset: dollar.toTrustLineXdrObject(),
+        balance: held,
+        limit: dollars(1000n),
+        flags,
+        ext: xdr.TrustLineEntryExt.v0(),
+      }),
+    ),
+  });
+  const read = (...entries: Entry[]) => readHolder(network(entries), FUNDER, dollar);
+
+  it("says which of the things that stop an account it is", async () => {
+    expect(await read()).toEqual({ state: "missing", exists: false, dollars: null, lumens: 0n });
+    expect(await read(account(5n * XLM))).toEqual({
+      state: "noTrustline",
+      exists: true,
+      dollars: null,
+      lumens: 4n * XLM,
+    });
+    expect(await read(account(5n * XLM, 1), trustline(dollars(3n), 1))).toEqual({
+      state: "ready",
+      exists: true,
+      dollars: dollars(3n),
+      lumens: (35n * XLM) / 10n,
+    });
+    expect(await read(account(5n * XLM, 1), trustline(0n, 0))).toMatchObject({
+      state: "unauthorized",
+      dollars: null,
+    });
+  });
+
+  it("knows an account that can't pay for adding the dollar", async () => {
+    expect(await read(account((16n * XLM) / 10n))).toMatchObject({ state: "noTrustline" });
+    expect(await read(account((16n * XLM) / 10n - 1n))).toMatchObject({ state: "poor" });
+    expect(await read(account(XLM / 2n))).toMatchObject({ state: "poor", lumens: 0n });
+  });
+
+  it("counts what is promised in offers and what is kept for others", async () => {
+    const sponsors = new xdr.AccountEntryExtensionV2({
+      numSponsored: 1,
+      numSponsoring: 3,
+      signerSponsoringIDs: [],
+      ext: xdr.AccountEntryExtensionV2Ext.v0(),
+    });
+    const more = new xdr.AccountEntryExtensionV1({
+      liabilities: new xdr.Liabilities({ buying: 0n, selling: XLM }),
+      ext: xdr.AccountEntryExtensionV1Ext.v2(sponsors),
+    });
+    // 10 held, 1 promised, and 2 + 1 + 3 - 1 halves kept.
+    expect(await read(account(10n * XLM, 1, xdr.AccountEntryExt.v1(more)))).toMatchObject({
+      lumens: (65n * XLM) / 10n,
+    });
+  });
+
+  it("never takes the issuer for somebody who can be paid", async () => {
+    const issuer = await readHolder(network([account(5n * XLM)]), ISSUER, dollar);
+    expect(issuer).toMatchObject({ state: "issuer", dollars: null });
   });
 });

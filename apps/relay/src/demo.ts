@@ -1,5 +1,5 @@
-import { dollars, hexToBytes } from "@largesse/core";
-import type { AccountReply, BudgetReply } from "@largesse/core/wire";
+import { dollars, type Holder, hexToBytes } from "@largesse/core";
+import { type AccountReply, type BudgetReply, FEES } from "@largesse/core/wire";
 import type { Chain, Deployed } from "./chain.js";
 import { messageOf, Refused } from "./errors.js";
 import { Shared } from "./limits.js";
@@ -27,6 +27,8 @@ export const GRANTS_PER_NEW_WALLET = 2;
 export const GRANTS_PER_DAY = 600;
 /** Twice what it takes, for when Stellar fails us. */
 const GRANTS_PER_WALLET = 2 * GRANTS_PER_NEW_WALLET;
+/** An RPC node can be a ledger or two behind the one that confirmed what we sent. */
+const READ_ATTEMPTS = 8;
 
 const DETAILS = {
   name: "Bisi turns 60",
@@ -51,6 +53,7 @@ export class Demo {
     private readonly chain: Chain,
     private readonly parties: Parties,
     private readonly celebrant: string,
+    private readonly pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)),
   ) {}
 
   /** Keeps a few party contracts deployed ahead of time, so a visitor doesn't wait for one. */
@@ -124,29 +127,59 @@ export class Demo {
    * adding the dollar in between takes the owner's signature.
    */
   setUpWallet(address: string): Promise<AccountReply> {
-    return this.#settingUp.run(address, () => this.#setUp(address));
+    return this.#settingUp.run(`dollars:${address}`, () =>
+      this.#help(address, async (holder) => {
+        if (!holder.exists) return this.#open(address, holder);
+        if (holder.dollars === null || holder.dollars >= WALLET_DOLLARS) return null;
+        const { dollars: had } = holder;
+        this.#grant(address);
+        await this.chain.giveDollars(address, WALLET_DOLLARS);
+        return ({ dollars: has }) => has !== null && has > had;
+      }),
+    );
   }
 
-  async #setUp(address: string): Promise<AccountReply> {
+  /** Opens an account that isn't there yet, or gives it lumens for its fees. Never any dollars. */
+  openAccount(address: string): Promise<AccountReply> {
+    return this.#settingUp.run(`open:${address}`, () =>
+      this.#help(address, (holder) => this.#open(address, holder)),
+    );
+  }
+
+  async #open(address: string, { state, exists, lumens }: Holder): Promise<Seen | null> {
+    if (state === "issuer" || (exists && state !== "poor" && lumens >= FEES)) return null;
+    this.#grant(address);
+    if (exists) await this.chain.giveLumens(address);
+    else await this.chain.createAccount(address);
+    return (holder) => holder.exists && holder.lumens > lumens;
+  }
+
+  /** Counted before anything is sent, so an account that keeps failing doesn't cost for ever. */
+  #grant(address: string) {
+    if (
+      this.store.countGrants(Date.now() - DAY) >= GRANTS_PER_DAY ||
+      this.store.countGrants(0, address) >= GRANTS_PER_WALLET
+    ) {
+      throw new Refused("busy", AN_HOUR);
+    }
+    this.store.addGrant(address);
+  }
+
+  /** Does what an account needs, and answers with what the ledger shows afterwards. */
+  async #help(
+    address: string,
+    work: (holder: Holder) => Promise<Seen | null>,
+  ): Promise<AccountReply> {
     try {
-      let holder = await this.chain.holder(address);
-      const short = holder.dollars === null || holder.dollars < WALLET_DOLLARS;
-      if (holder.exists && holder.dollars === null) return reply(holder);
-      if (!short) return reply(holder);
-      const since = Date.now() - DAY;
-      if (
-        this.store.countGrants(since) >= GRANTS_PER_DAY ||
-        this.store.countGrants(0, address) >= GRANTS_PER_WALLET
-      ) {
-        throw new Refused("busy", AN_HOUR);
+      const before = await this.chain.holder(address);
+      const seen = await work(before);
+      if (!seen) return accountReply(before);
+      for (let attempt = 0; attempt < READ_ATTEMPTS; attempt++) {
+        if (attempt > 0) await this.pause(1000);
+        const holder = await this.chain.holder(address);
+        if (seen(holder)) return accountReply(holder);
       }
-      this.store.addGrant(address);
-      if (holder.exists) await this.chain.giveDollars(address, WALLET_DOLLARS);
-      else await this.chain.createAccount(address);
-      holder = holder.exists
-        ? { exists: true, dollars: (holder.dollars ?? 0n) + WALLET_DOLLARS }
-        : { exists: true, dollars: null };
-      return reply(holder);
+      throw new Error("The ledger doesn't show it yet");
     } catch (error) {
       if (error instanceof Refused) throw error;
       log("couldn't set up a wallet", { error: messageOf(error) });
@@ -173,7 +206,12 @@ export class Demo {
   }
 }
 
-const reply = (holder: { exists: boolean; dollars: bigint | null }): AccountReply => ({
-  exists: holder.exists,
-  dollars: holder.dollars === null ? null : String(holder.dollars),
+/** Whether a reading shows what was just sent. */
+type Seen = (holder: Holder) => boolean;
+
+export const accountReply = ({ state, exists, dollars, lumens }: Holder): AccountReply => ({
+  state,
+  exists,
+  dollars: dollars === null ? null : String(dollars),
+  lumens: String(lumens),
 });

@@ -55,6 +55,8 @@ export interface Chain {
     deposit: bigint,
   ): Promise<Deployed>;
   createAccount(address: string): Promise<void>;
+  /** For an account that is there but can't pay its fees. */
+  giveLumens(address: string): Promise<void>;
   giveDollars(address: string, amount: bigint): Promise<void>;
   prepareClose(party: string, items: Item[]): Promise<Prepared>;
   /** Safe to repeat with the same envelope. */

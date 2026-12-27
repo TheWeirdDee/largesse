@@ -1,5 +1,6 @@
 import { Address, type Asset, Keypair, type rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { bytesToHex } from "./hex.js";
+import { type AccountState, FEES } from "./wire.js";
 
 /** A budget contract as Stellar has it now, read from the ledger and not from the contract's word. */
 export interface Budget {
@@ -122,13 +123,19 @@ function budgetFrom(channel: string, instance: xdr.ScContractInstance): Budget |
 }
 
 export interface Holder {
+  state: AccountState;
   exists: boolean;
   /** Null when the account hasn't added the asset, or isn't allowed to hold it. */
   dollars: bigint | null;
+  /** What it can still spend, above what the network makes it keep. In the smallest unit. */
+  lumens: bigint;
 }
 
 const AUTHORIZED = 1;
+/** The network makes an account keep this for itself twice, and once for everything it holds. */
+const BASE_RESERVE = 5_000_000n;
 
+/** Why an account can or can't take the asset right now, from the ledger alone. */
 export async function readHolder(server: Reader, address: string, asset: Asset): Promise<Holder> {
   const accountId = Keypair.fromPublicKey(address).xdrAccountId();
   const { entries } = await server.getLedgerEntries(
@@ -137,12 +144,30 @@ export async function readHolder(server: Reader, address: string, asset: Asset):
       new xdr.LedgerKeyTrustLine({ accountId, asset: asset.toTrustLineXdrObject() }),
     ),
   );
-  const holder: Holder = { exists: false, dollars: null };
+  const holder: Holder = { state: "missing", exists: false, dollars: null, lumens: 0n };
+  let refused = false;
   for (const { val } of entries) {
-    if (val.type === "account") holder.exists = true;
-    if (val.type === "trustline" && (val.value.flags & AUTHORIZED) !== 0) {
-      holder.dollars = val.value.balance;
+    if (val.type === "account") {
+      holder.exists = true;
+      holder.lumens = spendable(val.account);
+    } else if (val.type === "trustline") {
+      if ((val.value.flags & AUTHORIZED) === 0) refused = true;
+      else holder.dollars = val.value.balance;
     }
   }
+  // The issuer can pay itself any amount and has nothing to show for it, so it's nobody's wallet.
+  if (address === asset.getIssuer()) holder.state = "issuer";
+  else if (!holder.exists) holder.state = "missing";
+  else if (holder.dollars !== null) holder.state = "ready";
+  else if (refused) holder.state = "unauthorized";
+  else holder.state = holder.lumens < BASE_RESERVE + FEES ? "poor" : "noTrustline";
   return holder;
+}
+
+function spendable({ balance, numSubEntries, ext }: xdr.AccountEntry): bigint {
+  const more = ext.type === "v1" ? ext.v1 : null;
+  const sponsors = more?.ext.type === "v2" ? more.ext.v2 : null;
+  const kept = 2 + numSubEntries + (sponsors?.numSponsoring ?? 0) - (sponsors?.numSponsored ?? 0);
+  const left = balance - (more?.liabilities.selling ?? 0n) - BigInt(kept) * BASE_RESERVE;
+  return left > 0n ? left : 0n;
 }

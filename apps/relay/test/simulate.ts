@@ -73,6 +73,19 @@ const orders: Record<string, (value: string) => unknown> = {
     budget.closesAt = 1;
     budget.balance = 0n;
   },
+  /** What stands in the way of an account taking dollars. */
+  missing: (address) => now.chain.states.set(address, "missing"),
+  poor: (address) => {
+    now.chain.states.set(address, "poor");
+    now.chain.lumens.set(address, 0n);
+  },
+  noTrustline: (address) => now.chain.states.set(address, "noTrustline"),
+  unauthorized: (address) => now.chain.states.set(address, "unauthorized"),
+  issuer: (address) => now.chain.states.set(address, "issuer"),
+  ready: (address) => {
+    now.chain.states.set(address, "ready");
+    now.chain.holders.set(address, 0n);
+  },
   silence: () => {
     now.chain.trouble.unreachable = true;
   },

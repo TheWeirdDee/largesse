@@ -179,10 +179,29 @@ export interface JoinBody {
   signature: string;
 }
 
+/** Lumens a wallet needs for the fees of a party, with plenty to spare. A budget costs 0.02. */
+export const FEES = 1_000_000n;
+
+/** Whether an account can take the dollar, and if not, what stands in the way. */
+export type AccountState =
+  /** Nobody has opened it on this network. */
+  | "missing"
+  /** It is the account the dollar comes from. */
+  | "issuer"
+  /** The issuer doesn't let it hold the dollar. */
+  | "unauthorized"
+  /** It hasn't added the dollar, and hasn't enough lumens to do that. */
+  | "poor"
+  | "noTrustline"
+  | "ready";
+
 export interface AccountReply {
+  state: AccountState;
   exists: boolean;
   /** Null when the account hasn't added the dollar. */
   dollars: string | null;
+  /** Lumens it can still spend, in the smallest unit. */
+  lumens: string;
 }
 
 export interface BudgetReply {

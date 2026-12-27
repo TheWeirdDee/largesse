@@ -5,7 +5,7 @@ import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import type { Chain } from "./chain.js";
-import type { Demo } from "./demo.js";
+import { accountReply, type Demo } from "./demo.js";
 import { messageOf, Refused } from "./errors.js";
 import type { Hub } from "./hub.js";
 import { Input } from "./input.js";
@@ -113,8 +113,7 @@ export function createHttp({
     const asked = address(context);
     allowances.spend("account", visitor(context));
     try {
-      const { exists, dollars } = await doors.through("account", () => chain.holder(asked));
-      return context.json({ exists, dollars: dollars === null ? null : String(dollars) });
+      return context.json(accountReply(await doors.through("account", () => chain.holder(asked))));
     } catch (error) {
       if (error instanceof Refused) throw error;
       log("couldn't read an account", { error: messageOf(error) });
@@ -126,6 +125,12 @@ export function createHttp({
     const wallet = address(context);
     spend(context, "walletGrant");
     return context.json(await doors.through("wallet", () => demo.setUpWallet(wallet)));
+  });
+
+  app.post("/accounts/:address/open", async (context) => {
+    const wallet = address(context);
+    spend(context, "walletGrant");
+    return context.json(await doors.through("wallet", () => demo.openAccount(wallet)));
   });
 
   app.post("/parties", async (context) => {

@@ -41,7 +41,7 @@ it("asks the public server again when it stumbles over a harmless question", asy
     .mockRejectedValueOnce({ code: -32603, message: "internal error" })
     .mockResolvedValue({ entries: [], latestLedger: 1 });
   onTestFinished(() => ask.mockRestore());
-  expect(await chain.holder(key.publicKey())).toEqual({ exists: false, dollars: null });
+  expect(await chain.holder(key.publicKey())).toMatchObject({ exists: false, dollars: null });
   expect(ask).toHaveBeenCalledTimes(2);
 });
 
