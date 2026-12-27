@@ -1,8 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { bytesToHex, dollars, signCommitment } from "@largesse/core";
-import type { NoteValue } from "@largesse/core/wire";
+import { dollars } from "@largesse/core";
 import { Keypair } from "@stellar/stellar-sdk";
 import { onTestFinished } from "vitest";
 import { Hub } from "../src/hub.js";
@@ -10,6 +9,9 @@ import { Parties } from "../src/parties.js";
 import { Settler } from "../src/settler.js";
 import { Store } from "../src/store.js";
 import { CHANNEL_WASM, FakeChain, PASSPHRASE, TOKEN } from "./fake-chain.js";
+import { Phone } from "./phone.js";
+
+export { Phone } from "./phone.js";
 
 export const CELEBRANT = Keypair.random().publicKey();
 const noWait = () => new Promise((resolve) => setImmediate(resolve));
@@ -61,34 +63,6 @@ export const DETAILS = {
 let tokens = 0;
 export const newParty = (relay: Relay) =>
   relay.parties.create(DETAILS, (++tokens).toString(16).padStart(64, "0"));
-
-/** A guest's phone: it holds the spray key and signs running totals. */
-export class Phone {
-  readonly key = Keypair.random();
-  channel = "";
-  id = "";
-  total = 0n;
-
-  get commitmentKey() {
-    return bytesToHex(this.key.rawPublicKey());
-  }
-
-  sign(total: bigint) {
-    return bytesToHex(signCommitment(this.key, PASSPHRASE, this.channel, total));
-  }
-
-  note(value: NoteValue) {
-    const total = this.total + dollars(BigInt(value));
-    return { channel: this.channel, note: value, total, signature: this.sign(total) };
-  }
-
-  spray(relay: Relay, value: NoteValue) {
-    const flick = this.note(value);
-    const result = relay.parties.spray(flick);
-    if (result.ok) this.total = flick.total;
-    return result;
-  }
-}
 
 export async function newGuest(relay: Relay, code: string, deposit = dollars(100n)) {
   const phone = new Phone();
