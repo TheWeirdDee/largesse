@@ -16,12 +16,12 @@ The host downloads the file of signed totals from the host page, during the part
 | Files on standard input | Signed totals. Give as many as you have, one after another. For each guest the highest one with a good signature counts |
 | `--party C…` | The party contract, when you have no file |
 | `--roster C…,C…` | Budgets you know were at the party |
-| `--code CODE` | Also compares with the register on the party server |
-| `--server URL` | Another party server |
+| `--code CODE` | Also compares with the register on the party server. `RELAY_URL` picks another server |
 | `--json` | The result for a program |
 
 It ends with 0 when nothing is wrong and nothing is unknown, 1 when something is wrong, and 2 when
-nothing wrong was found but not everything could be proven.
+nothing wrong was found but not everything could be proven. 3 means that it couldn't check at all, for
+example because Stellar didn't answer. That says nothing about the party.
 
 ## What it checks
 

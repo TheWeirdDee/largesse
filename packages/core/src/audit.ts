@@ -106,7 +106,10 @@ export interface Verdict {
 const sum = (movements: Movement[]) => movements.reduce((all, { amount }) => all + amount, 0n);
 const least = (a: bigint, b: bigint) => (a < b ? a : b);
 /** Exact, unlike the rounded amounts on the screens. */
-const inUnits = (amount: bigint) => `$${formatAmount(amount).replace(/\.?0+$/, "")}`;
+const inUnits = (amount: bigint) => {
+  const [whole, cents = ""] = formatAmount(amount).split(".");
+  return /^0*$/.test(cents) ? `$${whole}` : `$${whole}.${cents}`;
+};
 
 export function auditParty(evidence: Evidence): Verdict {
   const { party, movements, budgets, register } = evidence;
@@ -342,7 +345,9 @@ function readTotals(evidence: Evidence, wrong: Report<Problem>): Map<string, big
         wrong(
           "signature",
           channel,
-          `A total of ${/^\d+$/.test(amount) ? inUnits(BigInt(amount)) : amount} isn't signed by this guest.`,
+          /^\d+$/.test(amount)
+            ? `A total of ${inUnits(BigInt(amount))} isn't signed by this guest.`
+            : "A total isn't an amount of money.",
         );
         continue;
       }

@@ -110,7 +110,7 @@ async function movedIn(hash: string, token: string): Promise<Movement[]> {
 const asText = (movements: Movement[]) =>
   movements
     .map(({ from, to, amount, hash }) => [hash, from, to, amount].join(" "))
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
     .join("\n");
 
 /**

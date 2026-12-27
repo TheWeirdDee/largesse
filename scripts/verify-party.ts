@@ -6,13 +6,14 @@
  *
  *   --party <C...>     the party contract, when there is no file to name it
  *   --roster <C...,C...>   budgets you know were at the party
- *   --code <code>      also compare with the register at --server
- *   --server <url>     the party server to compare with. Nothing else is asked of it
+ *   --code <code>      also compare with the register on the party server, which is asked nothing
+ *                      else. RELAY_URL picks another server
  *   --json             print the result for a program
  *
  * It ends with 0 when everything is proven or can still be collected, 1 when something is wrong, and
- * 2 when nothing is wrong but not everything could be proven. docs/verification.md says what each
- * finding means and what no check can see.
+ * 2 when nothing is wrong but not everything could be proven. 3 means that it couldn't check at all,
+ * which says nothing about the party. docs/verification.md says what each finding means and what no
+ * check can see.
  */
 import { text } from "node:stream/consumers";
 import { parseArgs } from "node:util";
@@ -24,17 +25,23 @@ import {
   type WireParty,
 } from "@largesse/core";
 import { auditParty } from "@largesse/core/audit";
+import { StrKey } from "@stellar/stellar-sdk";
 import { artifact, wasmHash } from "./lib/channel.js";
 import { budgetsOpenedFor, memoryStart, movementsOf, readParty } from "./lib/history.js";
 import { token } from "./lib/party.js";
 import { EXPLORER, HORIZON_URL, PASSPHRASE, server } from "./lib/stellar.js";
 
+process.on("uncaughtException", (error) => {
+  console.error(`Couldn't check this party. ${error.message}`);
+  process.exit(3);
+});
+
+const RELAY = process.env.RELAY_URL ?? "https://relay-production-e4fe647a.up.railway.app";
 const { values } = parseArgs({
   options: {
     party: { type: "string" },
     roster: { type: "string", default: "" },
     code: { type: "string" },
-    server: { type: "string", default: "https://relay-production-e4fe647a.up.railway.app" },
     json: { type: "boolean", default: false },
   },
 });
@@ -54,14 +61,27 @@ function filesIn(stream: string): SignedTotals[] {
 const totals = process.stdin.isTTY ? [] : filesIn(await text(process.stdin));
 let register: WireParty | null = null;
 if (values.code) {
-  const reply = await fetch(`${values.server}/parties/${encodeURIComponent(values.code)}`);
-  if (!reply.ok) throw new Error(`The party server has no party ${values.code}`);
+  if (!/^[A-Z0-9]{6}$/.test(values.code))
+    throw new Error("A party code has six letters and digits");
+  const reply = await fetch(`${RELAY}/parties/${values.code}`);
+  if (!reply.ok) throw new Error("The party server doesn't have this party");
   register = JSON.parse(await reply.text());
 }
 const party = values.party ?? totals[0]?.party ?? register?.contract;
 if (!party) throw new Error("Give a file of signed totals, --party or --code");
 if (register && register.contract !== party) {
-  throw new Error(`The register is about another party, ${register.contract}`);
+  throw new Error("The register is about another party");
+}
+
+// The files and the register come from others, and what they say is asked about and printed.
+const named = [
+  party,
+  ...totals.flatMap((file) => [file.party, ...file.totals.map(({ channel }) => channel)]),
+  ...(register?.guests.map(({ channel }) => channel) ?? []),
+  ...values.roster.split(",").filter(Boolean),
+];
+if (!named.every((one) => StrKey.isValidContract(one))) {
+  throw new Error("The evidence names something that isn't a contract address");
 }
 
 const expected = {
@@ -83,7 +103,7 @@ const channels = [
 const known = [
   ...(register?.guests.flatMap(({ openHash, settlementHash }) => [openHash, settlementHash]) ?? []),
   ...(register?.settlement?.hashes ?? []),
-].filter((hash) => hash !== null);
+].filter((hash): hash is string => hash !== null && /^[0-9a-f]{64}$/.test(hash));
 
 const [contract, movements, { budgets, balances }] = await Promise.all([
   readParty(party),
