@@ -233,7 +233,7 @@ export const copy = {
       checking: "Checking both budgets on the network",
       ready: "Ready",
     },
-    slow: "The network is slow right now. Still working on it.",
+    slow: "Still working on it. When many people open the demo at once, this can take 20 seconds or more.",
     openFailed: "The demo party didn't open.",
     busy: (wait: number | null) => `Every demo party is in use. ${tryAgain(wait)}`,
     crowded: (wait: number | null) =>

@@ -13,7 +13,8 @@ import { TestnetMark } from "../testnet-mark";
 
 const words = copy.demo;
 const STEPS: DemoStep[] = ["party", "budgets", "checking"];
-const SLOW_MS = 20_000;
+/** Alone it takes about five seconds. Together with others the budgets wait for their turn. */
+const SLOW_MS = 8_000;
 
 function sentenceFor(error: unknown): string {
   if (!(error instanceof RelayError)) return words.openFailed;
