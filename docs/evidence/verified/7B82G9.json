@@ -1,0 +1,57 @@
+{
+  "at": "2026-12-27T19:12:06.597Z",
+  "party": "CBRTP32BS6FD5ITZNZKXARRFEU22FRAGX5OABI7HH4HMH5KBH42CKVII",
+  "contract": {
+    "wasm": "f35cdc004b7bab8b87b361617170799985d97c1da361153665765dee67a09d68",
+    "celebrant": "GCSSDRJTPSLYXWY4PYMNKMPBO3JOZPB6PGYMUJXOQ7CA42X3E66MUW4K",
+    "token": "CA2OJKDEXUDJJYH7NM6I2VLMSDVWROYTBBEG5RDE66CAAKVXVURIURUQ",
+    "settler": "GAO7BUXSW6WWHQWXTNM4Q6DZHRT7ODAWHZOZICNG63VBPJKKBLSHYFVJ",
+    "channelWasm": "34c91b5730d88aba93ec8acf7a61447c1c42a717f44111a3bd06a4b71b0eeee7"
+  },
+  "outcome": "incomplete",
+  "budgets": [
+    {
+      "channel": "CCEFLOXZYIN6KOUUE6GBLPLBPHFTMGWV33IHOA6WNBKOP2TMPP2C5GRH",
+      "funder": "GC54G6DSV2L4PS3F3UZC4EHVJQHOGUPVLRS7FU4IVRPJT6CYDWW7LPK4",
+      "signed": null,
+      "collected": "1260000000",
+      "remaining": "0",
+      "deposited": "2000000000",
+      "returned": "740000000"
+    },
+    {
+      "channel": "CCT3CCGUOHDKHISARO7RUBL2PI2GAOB7PEL74CCAAXOLSIDKXSRQTNRW",
+      "funder": "GDD2IT3HDP7J2J65ZKWTHTFUE6CS772ERDXIH4MMZWEKXNKNAYIDA5UX",
+      "signed": null,
+      "collected": "200000000",
+      "remaining": "0",
+      "deposited": "2000000000",
+      "returned": "1800000000"
+    }
+  ],
+  "collected": "1460000000",
+  "received": "1460000000",
+  "held": "0",
+  "findings": [
+    {
+      "level": "unknown",
+      "kind": "unsigned",
+      "channel": null,
+      "text": "No signed totals were handed over, so what guests signed is unproven."
+    }
+  ],
+  "transactions": [
+    {
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b66961d10a8b6b5d5144182193ec1b77d8db23987d840804b29aefee7bc3531a",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/b66961d10a8b6b5d5144182193ec1b77d8db23987d840804b29aefee7bc3531a/operations"
+    },
+    {
+      "explorer": "https://stellar.expert/explorer/testnet/tx/07f3f1442bedcffa36c352e19e0f36417418b932a580fa270e20a8ffbd8c4b97",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/07f3f1442bedcffa36c352e19e0f36417418b932a580fa270e20a8ffbd8c4b97/operations"
+    },
+    {
+      "explorer": "https://stellar.expert/explorer/testnet/tx/69649f7db2a6ff8af6e942043cbe7dbfe297a88f9e4b1f495a718099c7b72165",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/69649f7db2a6ff8af6e942043cbe7dbfe297a88f9e4b1f495a718099c7b72165/operations"
+    }
+  ]
+}
