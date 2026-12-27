@@ -4,3 +4,7 @@ packages:
   - scripts
 allowBuilds:
   esbuild: true
+# The Stellar packages pin versions with known holes. Remove each line once they have moved on.
+overrides:
+  "@stellar/stellar-sdk>axios": 1.22.0
+  "@stellar/freighter-api>semver": 7.8.6
