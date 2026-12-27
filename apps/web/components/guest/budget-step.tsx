@@ -17,6 +17,8 @@ import type { Slip } from "@/lib/party/slips";
 import type { Party } from "@/lib/party/types";
 import { Button, ButtonLink } from "../button";
 import { Note } from "../note";
+import { ReloadButton } from "../reload-button";
+import { TestnetMark } from "../testnet-mark";
 import styles from "./guest.module.css";
 import { StepSheet } from "./step";
 
@@ -64,6 +66,7 @@ export function BudgetStep({
         <Unfinished slip={unfinished} funding={funding} />
       ) : (
         <>
+          <TestnetMark className="mt-4" />
           <p className="mt-4 text-lg">{words.explain}</p>
           {party.demo ? (
             <DemoBudget funding={funding} />
@@ -160,7 +163,7 @@ function OwnBudget({
         ) : null}
       </fieldset>
       <Hand amount={valid ? amount : 0} />
-      <p className="mt-6 font-[620]">{words.asset}</p>
+      {funding.forgetful ? <Problem text={words.forgetful} /> : null}
       {connected ? (
         <>
           <Account connected={connected} onChange={funding.disconnect} />
@@ -176,19 +179,46 @@ function OwnBudget({
               }}
             >
               {busy === "preparing" ? <Spinner /> : null}
-              {busy === "preparing" ? words.preparing : words.fund(`$${amount || 0}`)}
+              {busy === "preparing"
+                ? words.preparing
+                : funding.forgetful
+                  ? words.fundAnyway(`$${amount || 0}`)
+                  : words.fund(`$${amount || 0}`)}
             </Button>
           )}
         </>
       ) : (
         <Wallets funding={funding} />
       )}
+      <FirstTime />
     </>
   );
 }
 
-function Wallets({ funding: { wallets, busy, connect } }: { funding: Funding }) {
+/** For guests who have never paid from a Stellar wallet. */
+const FirstTime = () => (
+  <details className={styles.help}>
+    <summary>{words.help.title}</summary>
+    <ul>
+      {words.help.points.map((point) => (
+        <li key={point}>{point}</li>
+      ))}
+    </ul>
+  </details>
+);
+
+function Wallets({ funding: { wallets, broken, busy, connect } }: { funding: Funding }) {
   const [opening, setOpening] = useState("");
+  if (broken) {
+    return (
+      <>
+        <Problem text={words.walletsBroken} />
+        <div className="mt-4">
+          <ReloadButton />
+        </div>
+      </>
+    );
+  }
   if (busy === "connecting") return <Working text={words.connecting(opening)} />;
   return (
     <div className="mt-4">

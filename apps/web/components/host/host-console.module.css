@@ -9,6 +9,19 @@
   box-shadow: var(--shadow-sheet);
 }
 
+/* Two very different switches, each with what it does written under it. */
+.switches {
+  display: grid;
+  gap: 1.25rem 2rem;
+  max-width: 40rem;
+}
+
+.switches p {
+  margin-top: 0.6rem;
+  max-width: 19rem;
+  line-height: 1.35;
+}
+
 .guest {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -16,6 +29,12 @@
   gap: 1rem;
   border-top: 1px solid rgb(35 37 29 / 0.3);
   padding-block: 0.65rem;
+}
+
+@media (min-width: 560px) {
+  .switches {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .dialog {

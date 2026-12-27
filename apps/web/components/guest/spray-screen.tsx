@@ -5,11 +5,12 @@ import { Wifi, WifiOff } from "lucide-react";
 import { copy } from "@/content/copy";
 import { explorerContract, shorten } from "@/lib/network";
 import type { Room } from "@/lib/party/room";
-import type { Slip } from "@/lib/party/slips";
+import { type Slip, slips } from "@/lib/party/slips";
 import type { Party } from "@/lib/party/types";
 import { ButtonLink } from "../button";
 import { CopyButton } from "../copy-button";
 import { Drawer } from "../drawer";
+import { TestnetMark } from "../testnet-mark";
 import { BudgetPanel } from "./budget-panel";
 import styles from "./guest.module.css";
 
@@ -37,13 +38,19 @@ export function SprayScreen({
         slip={slip}
         page
         header={
-          <div className={styles.top}>
-            <p className="truncate font-[700] tracking-[-0.02em]">{party.name}</p>
-            <p role="status" className="flex shrink-0 items-center gap-1.5 font-[620]">
-              <Signal aria-hidden="true" className="size-5" />
-              {connected ? words.live : words.reconnecting}
-            </p>
-          </div>
+          <>
+            <div className={styles.top}>
+              <p className="min-w-0 flex-1 truncate font-[700] tracking-[-0.02em]">{party.name}</p>
+              <TestnetMark brief />
+              <p role="status" className="flex shrink-0 items-center gap-1.5 font-[620]">
+                <Signal aria-hidden="true" className="size-5" />
+                {connected ? words.live : words.reconnecting}
+              </p>
+            </div>
+            {!slip.demo && slips.isUnsaved(slip) ? (
+              <p className="small-print font-[620] text-wait-on-olive">{words.unsaved}</p>
+            ) : null}
+          </>
         }
         footer={<BudgetDrawer slip={slip} />}
       />
@@ -74,6 +81,7 @@ function BudgetDrawer({ slip }: { slip: Slip }) {
           </dd>
         </div>
       </dl>
+      <TestnetMark className="mt-5" />
       {slip.demo ? (
         <p className="mt-5">{copy.guest.budget.demoHint}</p>
       ) : (

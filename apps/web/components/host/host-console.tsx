@@ -5,9 +5,12 @@ import {
   ArrowUpRight,
   Eye,
   EyeOff,
+  Hourglass,
+  KeyRound,
   LoaderCircle,
   Pause,
   Play,
+  Smartphone,
   TriangleAlert,
   Wifi,
   WifiOff,
@@ -19,7 +22,14 @@ import { useRoom } from "@/lib/party/hooks";
 import { type HostAction, relay } from "@/lib/party/relay";
 import { hostTokens } from "@/lib/party/slips";
 import { type Guest, isLive, type Party } from "@/lib/party/types";
-import { lastMinute, ranked, settledCount, sprayView, totalSprayed } from "@/lib/party/views";
+import {
+  lastMinute,
+  looseEndLines,
+  ranked,
+  settledCount,
+  sprayView,
+  totalSprayed,
+} from "@/lib/party/views";
 import { useOrigin } from "@/lib/use-origin";
 import { Button, ButtonLink, buttonClass } from "../button";
 import { CopyButton } from "../copy-button";
@@ -27,6 +37,7 @@ import { Message } from "../page-shell";
 import { Qr } from "../qr";
 import { ReloadButton } from "../reload-button";
 import { RollingTotal } from "../rolling-total";
+import { TestnetMark } from "../testnet-mark";
 import styles from "./host-console.module.css";
 
 const words = copy.console;
@@ -37,9 +48,9 @@ export function HostConsole({ code }: { code: string }) {
 
   useEffect(() => {
     const linked = /^#([0-9a-f]{64})$/.exec(window.location.hash)?.[1];
-    if (linked) {
-      hostTokens.save(code, linked);
-      // Out of the address bar, so it isn't shared or photographed by accident.
+    // Out of the address bar, so it isn't shared or photographed by accident. If this browser
+    // won't keep it, the address is the only place where it survives a refresh.
+    if (linked && hostTokens.save(code, linked)) {
       window.history.replaceState(null, "", window.location.pathname);
     }
     setToken(linked ?? hostTokens.find(code));
@@ -81,6 +92,7 @@ function Desk({ party, connected, token }: { party: Party; connected: boolean; t
       <div className="ground-olive">
         <div className="shell flex flex-wrap items-center justify-between gap-x-8 gap-y-1 py-3">
           <h1 className="headline text-2xl [overflow-wrap:anywhere]">{party.name}</h1>
+          <TestnetMark className="sm:mr-auto" />
           <p role="status" className="flex items-center gap-4 font-[640]">
             <span>{words.status[party.status]}</span>
             <span className="flex items-center gap-1.5">
@@ -94,6 +106,12 @@ function Desk({ party, connected, token }: { party: Party; connected: boolean; t
           </p>
         </div>
       </div>
+      {connected ? null : (
+        <p role="alert" className="shell flex gap-2.5 pt-5 font-[640]">
+          <WifiOff aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+          {words.offline}
+        </p>
+      )}
       <div className={`shell ${styles.desk}`}>
         <section>
           <Figures party={party} />
@@ -102,8 +120,8 @@ function Desk({ party, connected, token }: { party: Party; connected: boolean; t
         <aside className={styles.side}>
           {isLive(party) ? <Share party={party} token={token} /> : <Results party={party} />}
         </aside>
-        <Guests party={party} token={token} />
-        <Latest party={party} />
+        {party.guests.length > 0 ? <Guests party={party} token={token} /> : null}
+        {party.recent.length > 0 ? <Latest party={party} /> : null}
       </div>
     </div>
   );
@@ -115,16 +133,30 @@ function Figures({ party }: { party: Party }) {
     const timer = setInterval(() => setNow(Date.now()), 5000);
     return () => clearInterval(timer);
   }, []);
+  const live = isLive(party);
+  const sprayed = totalSprayed(party);
+  if (live && party.guests.length === 0) {
+    return (
+      <>
+        <p className="display text-[clamp(2.8rem,10vw,5.4rem)]">{words.emptyTitle}</p>
+        <p className="mt-4 max-w-md text-lg">{words.empty}</p>
+      </>
+    );
+  }
+  /** Until somebody sprays, what's in the budgets says more than a zero. */
+  const ready = live && sprayed === 0n;
   return (
     <>
-      <p className="font-[650]">{isLive(party) ? words.total : words.finalTotal}</p>
+      <p className="font-[650]">{ready ? words.ready : live ? words.total : words.finalTotal}</p>
       <RollingTotal
-        amount={totalSprayed(party)}
+        amount={ready ? party.guests.reduce((sum, { deposit }) => sum + deposit, 0n) : sprayed}
         className="figures mt-1 text-[clamp(4.6rem,20vw,11rem)]"
       />
+      {ready ? <p className="mt-3 text-lg">{words.readyHint}</p> : null}
       <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-2">
         <Small name={words.budgets} count={party.guests.length} />
-        {isLive(party) ? (
+        {live ? <Small name={words.here} count={party.here.length} /> : null}
+        {live && !ready ? (
           <Small name={words.perMinute} count={lastMinute(party.recent, now)} />
         ) : null}
       </dl>
@@ -156,28 +188,34 @@ function Controls({ party, token }: { party: Party; token: string }) {
     }
   };
   const done = settledCount(party);
-  const trouble = party.guests.filter(({ state }) => state === "failed").length;
+  const paused = party.status === "paused";
   const total = totalSprayed(party);
 
   return (
     <div className="mt-8">
       {isLive(party) ? (
-        <div className="flex flex-wrap gap-3">
-          <Button
-            tone="line"
-            disabled={busy}
-            onClick={() => act(party.status === "paused" ? "resume" : "pause")}
-          >
-            {party.status === "paused" ? (
-              <Play aria-hidden="true" className="size-5" />
-            ) : (
-              <Pause aria-hidden="true" className="size-5" />
-            )}
-            {party.status === "paused" ? words.resume : words.pause}
-          </Button>
-          <Button tone="brick" disabled={busy} onClick={() => dialog.current?.showModal()}>
-            {words.end}
-          </Button>
+        <div className={styles.switches}>
+          <div>
+            <Button
+              tone={paused ? "ink" : "line"}
+              disabled={busy}
+              onClick={() => act(paused ? "resume" : "pause")}
+            >
+              {paused ? (
+                <Play aria-hidden="true" className="size-5" />
+              ) : (
+                <Pause aria-hidden="true" className="size-5" />
+              )}
+              {paused ? words.resume : words.pause}
+            </Button>
+            <p>{paused ? words.resumeHint : words.pauseHint}</p>
+          </div>
+          <div>
+            <Button tone="brick" disabled={busy} onClick={() => dialog.current?.showModal()}>
+              {words.end}
+            </Button>
+            <p>{words.endHint(party.celebrantName)}</p>
+          </div>
         </div>
       ) : party.status === "settling" ? (
         <div role="status">
@@ -194,19 +232,26 @@ function Controls({ party, token }: { party: Party; token: string }) {
         </div>
       ) : (
         <div className="max-w-xl">
-          <p role="status" className="text-xl font-[650]">
-            {party.status === "partial"
-              ? party.settlement?.held
-                ? words.held(party.celebrantName)
-                : words.partial(trouble)
-              : total > 0n
-                ? words.result(
-                    formatDollars(party.settlement?.paid ?? 0n),
-                    party.celebrantName,
-                    party.settlement?.hashes.length ?? 0,
-                  )
-                : words.resultEmpty}
-          </p>
+          <div role="status" className="space-y-3 text-xl font-[650]">
+            {party.status === "partial" ? (
+              looseEndLines(party).map((line) => (
+                <p key={line} className="flex gap-3">
+                  <Hourglass aria-hidden="true" className="mt-1 size-5 shrink-0 text-wait" />
+                  {line}
+                </p>
+              ))
+            ) : (
+              <p>
+                {total > 0n
+                  ? words.result(
+                      formatDollars(party.settlement?.received ?? 0n),
+                      party.celebrantName,
+                      party.settlement?.hashes.length ?? 0,
+                    )
+                  : words.resultEmpty}
+              </p>
+            )}
+          </div>
           <div className="mt-5 flex flex-wrap gap-3">
             {party.status === "partial" ? (
               <Button disabled={busy} onClick={() => act("retry")}>
@@ -286,15 +331,25 @@ function Share({ party, token }: { party: Party; token: string }) {
         </a>
         <p className="small-print">{words.openHallHint}</p>
       </div>
-      <div className="mt-4 border-t border-paper/35 pt-3">
+      <div className="mt-5 border-t border-paper/35 pt-4">
+        <h3 className="flex items-center gap-2 text-lg font-[700]">
+          <KeyRound aria-hidden="true" className="size-5" />
+          {words.keepLinkTitle}
+        </h3>
+        {hostTokens.isUnsaved(party.code) ? (
+          <p role="alert" className="mt-2 font-[640] text-wait-on-olive">
+            {words.forgetful}
+          </p>
+        ) : null}
+        <p className="small-print mt-1.5">{words.keepLinkHint}</p>
         <CopyButton
-          tone="bare"
-          className="-ml-4"
+          tone="line"
+          size="small"
+          className="mt-3"
           label={words.keepLink}
           text={() => `${origin}/host/${party.code}#${token}`}
         />
-        <p className="small-print">{words.keepLinkHint}</p>
-        <p className="small-print mt-3">{words.dayCloses}</p>
+        <p className="small-print mt-4">{words.dayCloses}</p>
       </div>
     </div>
   );
@@ -334,18 +389,12 @@ function Guests({ party, token }: { party: Party; token: string }) {
   return (
     <section className={styles.guests}>
       <h2 className="headline text-3xl">{words.guests}</h2>
-      {guests.length === 0 ? (
-        <p className="mt-4 max-w-md text-lg">{words.empty}</p>
-      ) : (
-        <>
-          <ul className="mt-4 border-b border-ink/30">
-            {guests.map((guest) => (
-              <GuestRow key={guest.id} guest={guest} party={party} token={token} />
-            ))}
-          </ul>
-          <p className="small-print mt-3 text-ink-soft">{words.hiddenHint}</p>
-        </>
-      )}
+      <ul className="mt-4 border-b border-ink/30">
+        {guests.map((guest) => (
+          <GuestRow key={guest.id} guest={guest} party={party} token={token} />
+        ))}
+      </ul>
+      <p className="small-print mt-3 text-ink-soft">{words.hiddenHint}</p>
     </section>
   );
 }
@@ -354,10 +403,17 @@ function GuestRow({ guest, party, token }: { guest: Guest; party: Party; token: 
   const [failed, setFailed] = useState(false);
   const share = Number((guest.sprayed * 1000n) / (guest.deposit || 1n)) / 10;
   const Icon = guest.hidden ? Eye : EyeOff;
-  const state: Partial<Record<Guest["state"], ReactNode>> = {
+  const here = party.here.includes(guest.id);
+  const state: Record<Guest["state"], ReactNode> = {
+    open: words.budgetOpen,
     closing: words.budgetSettling,
     closed: guest.returned === null ? null : words.returned(formatDollars(guest.returned)),
     failed: <span className="text-bad">{words.budgetFailed}</span>,
+    refund_pending: (
+      <span className="font-[640] text-wait">
+        {words.budgetRefund(formatDollars(guest.remaining ?? 0n))}
+      </span>
+    ),
   };
   return (
     <li className={styles.guest}>
@@ -366,6 +422,14 @@ function GuestRow({ guest, party, token }: { guest: Guest; party: Party; token: 
           {guest.name}
           {guest.place ? <span className="font-[450]"> {guest.place}</span> : null}
         </p>
+        {isLive(party) ? (
+          <p
+            className={`small-print flex items-center gap-1.5 ${here ? "font-[640] text-good" : "text-ink-soft"}`}
+          >
+            <Smartphone aria-hidden="true" className="size-4 shrink-0" />
+            {here ? words.phoneOn : words.phoneOff}
+          </p>
+        ) : null}
         <div aria-hidden="true" className="mt-1.5 h-1 bg-ink/15">
           <div className="h-full bg-olive" style={{ width: `${share}%` }} />
         </div>
@@ -401,24 +465,20 @@ function Latest({ party }: { party: Party }) {
   return (
     <section className={styles.latest}>
       <h2 className="headline text-3xl">{words.recent}</h2>
-      {party.recent.length === 0 ? (
-        <p className="mt-4 text-lg">{words.noSprays}</p>
-      ) : (
-        <ol className="mt-4">
-          {party.recent.slice(0, 8).map((spray) => {
-            const view = sprayView(party, spray);
-            return (
-              <li
-                key={spray.seq}
-                className="flex justify-between gap-4 border-t border-ink/30 py-2.5 text-lg"
-              >
-                <span className="truncate">{view.name}</span>
-                <b className="tabular-nums">${view.denomination}</b>
-              </li>
-            );
-          })}
-        </ol>
-      )}
+      <ol className="mt-4">
+        {party.recent.slice(0, 8).map((spray) => {
+          const view = sprayView(party, spray);
+          return (
+            <li
+              key={spray.seq}
+              className="flex justify-between gap-4 border-t border-ink/30 py-2.5 text-lg"
+            >
+              <span className="truncate">{view.name}</span>
+              <b className="tabular-nums">${view.denomination}</b>
+            </li>
+          );
+        })}
+      </ol>
     </section>
   );
 }

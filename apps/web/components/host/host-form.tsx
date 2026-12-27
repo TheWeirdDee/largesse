@@ -13,6 +13,7 @@ import { Button } from "../button";
 import { CopyButton } from "../copy-button";
 import { Field } from "../field";
 import { HallStage } from "../hall-stage";
+import { TestnetMark } from "../testnet-mark";
 import styles from "./host-form.module.css";
 
 const words = copy.createParty;
@@ -27,6 +28,14 @@ interface Draft {
 }
 
 const EMPTY: Draft = { name: "", hostName: "", date: "", celebrantName: "", address: "" };
+
+/** What stopped the party from being created, as one of this form's sentences. */
+function reasonFor(error: unknown): string {
+  if (!(error instanceof RelayError)) return words.review.failed;
+  if (error.reason === "receive") return words.celebrant.cannotReceive;
+  const crowded = ["busy", "slow", "full"].includes(error.reason);
+  return crowded ? words.review.busy : words.review.failed;
+}
 
 type AccountCheck = "checking" | "canReceive" | "cannotReceive" | "checkFailed" | null;
 
@@ -54,15 +63,11 @@ export function HostForm() {
         celebrantAddress: draft.address.trim(),
         token: token.current,
       });
-      hostTokens.save(code, token.current);
-      router.push(`/host/${code}`);
+      const kept = hostTokens.save(code, token.current);
+      router.push(kept ? `/host/${code}` : `/host/${code}#${token.current}`);
     } catch (error) {
       setCreating(false);
-      setFailed(
-        error instanceof RelayError && error.reason === "receive"
-          ? words.celebrant.cannotReceive
-          : words.review.failed,
-      );
+      setFailed(reasonFor(error));
     }
   };
 
@@ -70,7 +75,10 @@ export function HostForm() {
     <div className={styles.layout}>
       <div className={styles.sheet}>
         <h1 className="sr-only">{words.title}</h1>
-        <p className="font-[650]">{words.step(step, STEPS)}</p>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <p className="font-[650]">{words.step(step, STEPS)}</p>
+          <TestnetMark />
+        </div>
         {step === 1 ? (
           <PartyStep draft={draft} onChange={change} onNext={() => setStep(2)} />
         ) : step === 2 ? (

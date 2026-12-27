@@ -12,6 +12,9 @@ export const NETWORK = {
   testCelebrant: "GCSSDRJTPSLYXWY4PYMNKMPBO3JOZPB6PGYMUJXOQ7CA42X3E66MUW4K",
 } as const;
 
+/** The code of this app, its server and its contract. */
+export const SOURCE_URL = "https://github.com/TheWeirdDee/largesse";
+
 const EXPLORER = "https://stellar.expert/explorer/testnet";
 
 export const explorerTransaction = (hash: string) => `${EXPLORER}/tx/${hash}`;

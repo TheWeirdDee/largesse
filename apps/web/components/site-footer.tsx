@@ -1,11 +1,9 @@
 import Link from "next/link";
 import { copy } from "@/content/copy";
+import { SOURCE_URL } from "@/lib/network";
 import { Wordmark } from "./brand";
 
 const { footer, nav } = copy.site;
-/** Set once the owner publishes the repository. Until then the footer has no source link. */
-const source = process.env.NEXT_PUBLIC_SOURCE_URL;
-
 const sides = [
   {
     title: footer.guests,
@@ -27,7 +25,7 @@ const sides = [
       { href: "/how", label: nav.how },
       { href: "/evidence", label: nav.evidence },
       { href: "/credits", label: footer.credits },
-      ...(source ? [{ href: source, label: "Source code" }] : []),
+      { href: SOURCE_URL, label: footer.source },
     ],
   },
 ];

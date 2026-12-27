@@ -98,7 +98,9 @@ export default function HowPage() {
           <h2 className="display text-[clamp(2.6rem,9vw,5.6rem)]">{words.limitTitle}</h2>
           <div className="max-w-2xl space-y-5 text-lg lg:text-xl">
             <p>{words.limit}</p>
-            <p>{words.limitMore}</p>
+            {words.limitMore.map((text) => (
+              <p key={text}>{text}</p>
+            ))}
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-3">
               <ButtonLink href="/demo" tone="cream">
                 {words.try}
