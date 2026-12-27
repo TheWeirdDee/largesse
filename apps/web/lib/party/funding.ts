@@ -10,9 +10,6 @@ import { type Slip, slips } from "./slips";
 import type { Party } from "./types";
 import { useWallets } from "./use-wallets";
 
-/** A signed opening is only good for five minutes. After this it can't appear any more. */
-const GIVE_UP_AFTER = 6 * 60_000;
-
 export type FundingStep = "preparing" | "sign" | "confirm" | "verify";
 
 export type FundingProblem =
@@ -237,10 +234,11 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
       if (!unfinished) return;
       setBusy("confirm");
       const stellar = await loadStellar();
-      const { budget } = await stellar.readBudget(unfinished.channel);
+      const { channel, openHash, startedAt } = unfinished;
+      const { budget } = await stellar.readBudget(channel);
       if (budget) {
         await register(unfinished);
-      } else if (Date.now() - unfinished.startedAt > GIVE_UP_AFTER) {
+      } else if (openHash !== null && (await stellar.neverOpened(openHash, startedAt))) {
         slips.remove(unfinished);
         setUnfinished(null);
         throw { problem: "failed" } satisfies Problem;

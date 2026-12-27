@@ -92,6 +92,22 @@ export async function readBudget(
   }
 }
 
+/**
+ * Whether an opening that was signed at `signedAt` can no longer happen. The network's own clock and
+ * history decide. A server that is behind, or doesn't remember that far back, proves nothing.
+ */
+export async function neverOpened(hash: string, signedAt: number): Promise<boolean> {
+  const found = await server.getTransaction(hash).catch((error: unknown) => {
+    throw new StellarError("network", String(error));
+  });
+  if (found.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) {
+    return found.status === rpc.Api.GetTransactionStatus.FAILED;
+  }
+  const signed = signedAt / 1000;
+  const isOver = found.latestLedgerCloseTime > signed + 2 * VALID_SECONDS;
+  return isOver && found.oldestLedgerCloseTime < signed - VALID_SECONDS;
+}
+
 /** Whether an account can take the test dollar right now. A refund to one that can't bounces. */
 export async function canReceive(address: string): Promise<boolean> {
   try {
