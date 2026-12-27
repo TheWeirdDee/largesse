@@ -11,6 +11,7 @@
     "dev": "pnpm --filter @largesse/core build && pnpm --filter @largesse/web dev",
     "build": "pnpm -r build",
     "demo": "pnpm --filter @largesse/core build && pnpm --filter @largesse/scripts demo",
+    "pay-celebrant": "pnpm --filter @largesse/core build && pnpm --filter @largesse/scripts pay-celebrant",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "lint": "biome check .",

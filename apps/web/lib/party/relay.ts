@@ -4,6 +4,7 @@ import type {
   BudgetReply,
   JoinBody,
   NewPartyBody,
+  SignedTotals,
 } from "@largesse/core/wire";
 
 export const RELAY_URL = process.env.NEXT_PUBLIC_RELAY_URL ?? "http://localhost:8787";
@@ -50,6 +51,8 @@ export const relay = {
     call(`/parties/${code}`, { do: action }, token),
   setHidden: (code: string, token: string, guest: string, hidden: boolean) =>
     call(`/parties/${code}/guests/${guest}`, { hidden }, token),
+  signedTotals: (code: string, token: string) =>
+    call<SignedTotals>(`/parties/${code}/totals`, undefined, token),
   account: (address: string) => call<AccountReply>(`/accounts/${address}`),
   setUpWallet: (address: string) => call<AccountReply>(`/accounts/${address}/dollars`, {}),
   liveUrl: (code: string) => `${RELAY_URL.replace(/^http/, "ws")}/parties/${code}/live`,

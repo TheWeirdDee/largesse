@@ -1,5 +1,5 @@
-import { dollars } from "@largesse/core";
-import type { ClientMessage, ServerMessage } from "@largesse/core/wire";
+import { dollars, hexToBytes, verifyCommitment } from "@largesse/core";
+import type { ClientMessage, ServerMessage, SignedTotals } from "@largesse/core/wire";
 import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { WebSocket } from "ws";
@@ -159,6 +159,47 @@ describe("a whole demo party over the network", () => {
       commitmentKey: "a".repeat(64),
     });
     expect(reply).toEqual({ status: 400, body: { error: "budget" } });
+  });
+});
+
+describe("signed totals", () => {
+  const ask = async (base: string, code: string, token?: string) => {
+    const response = await fetch(`${base}/parties/${code}/totals`, {
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+    });
+    return { status: response.status, body: JSON.parse(await response.text()) };
+  };
+
+  it("give the host every guest's last signature, and nobody else", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/demo", { token: TOKEN_A })).body;
+    const phone = await joined(server, code);
+    await joined(server, code);
+    const page = await tab(server.base, code);
+    page.say(flickOf(phone, 20));
+    phone.total = dollars(20n);
+    page.say(flickOf(phone, 5));
+    const total = dollars(25n);
+    await page.hear("ack", (m) => m.t === "ack" && m.total === String(total));
+
+    expect((await ask(server.base, code)).status).toBe(403);
+    expect((await ask(server.base, code, "b".repeat(64))).status).toBe(403);
+    const { status, body }: { status: number; body: SignedTotals } = await ask(
+      server.base,
+      code,
+      TOKEN_A,
+    );
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ network: PASSPHRASE, token: TOKEN });
+    // The second guest hasn't sprayed, so there is nothing to collect from them.
+    expect(body.totals.map(({ channel, amount }) => [channel, amount])).toEqual([
+      [phone.channel, String(total)],
+    ]);
+    const signature = hexToBytes(body.totals[0]?.signature ?? "");
+    const signed = (amount: bigint) =>
+      verifyCommitment(phone.commitmentKey, PASSPHRASE, phone.channel, amount, signature);
+    expect(signed(total)).toBe(true);
+    expect(signed(total + 1n)).toBe(false);
   });
 });
 

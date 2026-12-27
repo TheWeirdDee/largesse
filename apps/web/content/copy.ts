@@ -113,7 +113,7 @@ export const copy = {
         },
         {
           title: "You set a budget",
-          text: "Pick what you're happy to spray tonight and approve it once in your wallet. It waits in a contract that can only pay the celebrant or go back to you.",
+          text: "Pick what you're happy to spray tonight and approve it in your wallet. It waits in a contract that can only pay the celebrant or go back to you.",
           object: "Budget",
         },
         {
@@ -141,7 +141,7 @@ export const copy = {
       },
       guest: {
         title: "You're spraying from the sofa",
-        text: "Open the invitation, set a budget and flick. You sign once at the start, then you just enjoy yourself.",
+        text: "Open the invitation, set a budget and flick. You sign at the start, then you just enjoy yourself.",
         points: [
           "Your name in the hall",
           "You can't spray past your budget",
@@ -344,6 +344,13 @@ export const copy = {
     showName: "Show name",
     hiddenGuest: "A guest",
     hiddenHint: "Hidden names show as “A guest” in the hall and the register.",
+    totalsTitle: "Every guest's signed total",
+    totals: "Download signed totals",
+    totalsHint: (celebrant: string) =>
+      `Keep this file in case our server disappears before the party settles. Whoever has it can still have ${celebrant} paid, and can't send the money anywhere else. Download it again if more notes come in.`,
+    totalsDone: (celebrant: string) =>
+      `Proof of what each guest signed, to hold against what ${celebrant} was paid.`,
+    totalsFailed: "The file didn't download. Try again.",
     pause: "Pause spraying",
     resume: "Resume spraying",
     pauseHint: "Stops new notes for now. Everybody stays in.",
@@ -715,7 +722,7 @@ export const copy = {
     parts: [
       {
         title: "One deposit",
-        text: "You move your budget into a small contract of its own. It has your address on one side and the party's on the other. This is a real transaction, and you sign it in your wallet.",
+        text: "You move your budget into a small contract of its own. It has your address on one side and the party's on the other. This is a real transaction, and you sign it in your wallet. If the wallet has never held the dollar, it asks you to allow that first.",
       },
       {
         title: "Many signatures",

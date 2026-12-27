@@ -8,6 +8,7 @@ import {
   MIN_BUDGET,
   type NoteValue,
   type Refusal,
+  type SignedTotals,
   WAIT_LEDGERS,
   type WireGuest,
   type WireParty,
@@ -225,6 +226,24 @@ export class Parties {
       log("guest is leaving early", { code: guest.code, guest: guest.id });
     }
     this.settle();
+  }
+
+  /** What the server itself would settle with. See `SignedTotals` for why a host may have it. */
+  signedTotals(code: string): SignedTotals {
+    const { contract } = this.#party(code);
+    return {
+      network: this.network.passphrase,
+      party: contract,
+      token: this.network.token,
+      totals: this.store
+        .guests(code)
+        .filter(({ accepted }) => accepted > 0n)
+        .map(({ channel, accepted, signature }) => ({
+          channel,
+          amount: String(accepted),
+          signature,
+        })),
+    };
   }
 
   view(code: string, host: boolean): WireParty {

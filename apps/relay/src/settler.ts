@@ -1,13 +1,11 @@
 import type { Budget, BudgetReading } from "@largesse/core";
-import type { BudgetState } from "@largesse/core/wire";
+import { BATCH_SIZE, type BudgetState } from "@largesse/core/wire";
 import { type Chain, ChainError, type Outcome } from "./chain.js";
 import { messageOf } from "./errors.js";
 import { log } from "./log.js";
 import type { Parties } from "./parties.js";
 import type { BatchRow, GuestRow, Standing, Store } from "./store.js";
 
-/** 13 fit in one transaction and 14 don't. This leaves some room. */
-export const BATCH_SIZE = 12;
 const ATTEMPTS = 5;
 const POLL_MS = 700;
 const RESEND_MS = 10_000;

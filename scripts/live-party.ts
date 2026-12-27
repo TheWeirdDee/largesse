@@ -8,6 +8,8 @@
  *   --own           a hosted party where every guest brings a new wallet, instead of a demo
  *   --together      all guests spray at the same time, instead of one after another
  *   --restart       stop halfway until someone has restarted the server, then carry on
+ *   --without-us    with --own: before the party ends, a guest pays the celebrant from the signed
+ *                   totals the host downloaded. The server only has the refunds left to do
  *   --bounce        with --own: one wallet drops the dollar, so its refund bounces. Then it takes the
  *                   dollar again and the party is settled for good
  *   --record <id>   keep the result in docs/evidence/live, with --what "<sentence>"
@@ -23,6 +25,7 @@ import {
   type NetworkReply,
   type NoteValue,
   readBudgets,
+  type SignedTotals,
   signCommitment,
   type WireParty,
 } from "@largesse/core";
@@ -37,6 +40,7 @@ import {
   type Tab,
 } from "./lib/relay.js";
 import { percentile } from "./lib/report.js";
+import { checkTotals, payCelebrant } from "./lib/totals.js";
 
 const { positionals, values: options } = parseArgs({
   allowPositionals: true,
@@ -46,13 +50,16 @@ const { positionals, values: options } = parseArgs({
     together: { type: "boolean", default: false },
     restart: { type: "boolean", default: false },
     bounce: { type: "boolean", default: false },
+    "without-us": { type: "boolean", default: false },
     record: { type: "string" },
     what: { type: "string" },
   },
 });
 const [url, origin] = positionals;
 if (!url || !origin) throw new Error("Usage: live-party.ts <relay url> <origin> [options]");
-if (options.bounce && !options.own) throw new Error("--bounce needs --own");
+if ((options.bounce || options["without-us"]) && !options.own) {
+  throw new Error("--bounce and --without-us need --own");
+}
 const count = Number(options.guests);
 
 const NOTES: NoteValue[] = [5, 20, 1, 5, 5, 1, 20, 1, 5, 1];
@@ -240,6 +247,18 @@ const inDollars = ({ agree, ...amounts }: Books) => ({
   serverAgrees: agree,
 });
 
+let withoutUs: { paid: string; transactions: string[] } | null = null;
+if (options["without-us"]) {
+  const file = await relay.call<SignedTotals>(`/parties/${code}/totals`, undefined, hostToken);
+  const payer = guests[0]?.wallet;
+  if (!payer) throw new Error("There is no guest to pay");
+  const sent = await payCelebrant(payer, contract, await checkTotals(file));
+  const left = (await checkTotals(file)).reduce((sum, { owed }) => sum + owed, 0n);
+  if (left !== 0n) throw new Error(`${formatDollars(left)} is still owed`);
+  withoutUs = { paid: formatDollars(sprayed), transactions: sent.map(({ hash }) => hash) };
+  console.log("paid without the server", withoutUs);
+}
+
 const bounced = options.bounce ? guests[0] : undefined;
 if (bounced?.wallet) await dropDollar(network, bounced.wallet);
 const [ended, settleMs] = await timed(() => settle("end"));
@@ -289,6 +308,7 @@ const result = {
   received: party.settlement?.received,
   books: inDollars(books),
   whileRefundWaited: whileWaiting && inDollars(whileWaiting),
+  paidWithoutUs: withoutUs,
   contract: party.contract,
   transactions: party.settlement?.hashes,
   budgetTransactions: party.guests.map(({ openHash }) => openHash),

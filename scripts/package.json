@@ -7,7 +7,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "demo": "tsx live-party.ts https://relay-production-e4fe647a.up.railway.app https://web-production-d32b1011.up.railway.app",
     "evidence": "tsx evidence.ts",
-    "count-tests": "tsx count-tests.ts"
+    "count-tests": "tsx count-tests.ts",
+    "pay-celebrant": "tsx pay-celebrant.ts"
   },
   "dependencies": {
     "@largesse/core": "workspace:*",

@@ -6,6 +6,7 @@ import { ArrowUpRight, Check, Hourglass, LoaderCircle, TriangleAlert } from "luc
 import type { ReactNode } from "react";
 import { copy } from "@/content/copy";
 import { longDate } from "@/lib/dates";
+import { download } from "@/lib/download";
 import { explorerAccount, explorerContract, explorerTransaction, shorten } from "@/lib/network";
 import { booksOf, checkOf, isBalanced } from "@/lib/party/books";
 import { registerCsv } from "@/lib/party/csv";
@@ -76,7 +77,9 @@ function Book({ party }: { party: Party }) {
             <Button
               tone="line"
               size="small"
-              onClick={() => download(party.code, registerCsv(guests))}
+              onClick={() =>
+                download(`largesse-${party.code}.csv`, "text/csv", registerCsv(guests))
+              }
             >
               {words.exportCsv}
             </Button>
@@ -284,13 +287,4 @@ function Id({ value, href }: { value: string; href: string }) {
       />
     </div>
   );
-}
-
-function download(code: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `largesse-${code}.csv`;
-  link.click();
-  URL.revokeObjectURL(url);
 }

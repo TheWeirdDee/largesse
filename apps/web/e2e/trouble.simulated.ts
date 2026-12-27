@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { look } from "./look";
 import { device, flick, joinDemo, openDemo, PHONE, sprayed, waiting } from "./play";
@@ -240,4 +241,21 @@ test("the host sees whose phones are connected", async ({ browser }) => {
   await look(host, "host-console-live");
   await phone.close();
   await expect(row).toContainText("Phone away");
+});
+
+test("the host can keep what every guest signed", async ({ browser }) => {
+  const { host } = await night(browser);
+  const button = host.getByRole("button", { name: "Download signed totals" });
+  await button.scrollIntoViewIfNeeded();
+  await look(host, "host-console-totals");
+  const [saved] = await Promise.all([host.waitForEvent("download"), button.click()]);
+  expect(saved.suggestedFilename()).toMatch(/^largesse-\w{6}-signed-totals\.json$/);
+  const { totals } = JSON.parse(readFileSync(await saved.path(), "utf8"));
+  expect(totals).toEqual([
+    {
+      channel: expect.stringMatching(/^C\w{55}$/),
+      amount: "200000000",
+      signature: expect.stringMatching(/^[0-9a-f]{128}$/),
+    },
+  ]);
 });

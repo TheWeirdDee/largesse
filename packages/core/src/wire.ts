@@ -14,6 +14,9 @@ export const MAX_BUDGET = 1000n;
 export const WAIT_LEDGERS = 8640;
 export const SECONDS_PER_LEDGER = 5;
 
+/** Budgets settled in one transaction. 13 fit and 14 don't, so this leaves some room. */
+export const BATCH_SIZE = 12;
+
 /** No 0, O, 1, I or L, so a code survives being shouted across a hall. */
 export const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 export const CODE_LENGTH = 6;
@@ -148,6 +151,19 @@ export interface NewPartyBody {
   date: string | null;
   /** 32 random bytes in hex, made by the host's browser. The server keeps only a hash of it. */
   token: string;
+}
+
+/**
+ * Every guest's latest signed total. Whoever holds this can have the celebrant paid without the
+ * party server, and can't do anything else with it: the party contract knows no other address.
+ */
+export interface SignedTotals {
+  /** The network's passphrase, which every signature covers. */
+  network: string;
+  /** The party contract. */
+  party: string;
+  token: string;
+  totals: { channel: string; amount: string; signature: string }[];
 }
 
 export interface JoinBody {

@@ -145,6 +145,12 @@ export function createHttp({
     return context.json(parties.view(code, isHost(context, code)));
   });
 
+  app.get("/parties/:code/totals", (context) => {
+    const code = context.req.param("code");
+    hostOnly(context, code);
+    return context.json(parties.signedTotals(code));
+  });
+
   app.post("/parties/:code/demo-budget", async (context) => {
     const commitmentKey = (await input(context)).hex("commitmentKey", 32);
     spend(context);

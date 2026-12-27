@@ -3,6 +3,7 @@
 import { formatDollars } from "@largesse/core/money";
 import {
   ArrowUpRight,
+  Download,
   Eye,
   EyeOff,
   Hourglass,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { copy } from "@/content/copy";
+import { download } from "@/lib/download";
 import { explorerTransaction, shorten } from "@/lib/network";
 import { useRoom } from "@/lib/party/hooks";
 import { type HostAction, relay } from "@/lib/party/relay";
@@ -395,7 +397,40 @@ function Guests({ party, token }: { party: Party; token: string }) {
         ))}
       </ul>
       <p className="small-print mt-3 text-ink-soft">{words.hiddenHint}</p>
+      {totalSprayed(party) > 0n ? <SignedTotals party={party} token={token} /> : null}
     </section>
+  );
+}
+
+/** What the server settles with, for the host to keep. It takes our word out of the payment. */
+function SignedTotals({ party, token }: { party: Party; token: string }) {
+  const [failed, setFailed] = useState(false);
+  const save = async () => {
+    setFailed(false);
+    try {
+      const totals = await relay.signedTotals(party.code, token);
+      const name = `largesse-${party.code}-signed-totals.json`;
+      download(name, "application/json", JSON.stringify(totals, null, 2));
+    } catch {
+      setFailed(true);
+    }
+  };
+  return (
+    <div className="mt-7 max-w-xl border-t border-ink/30 pt-5">
+      <h3 className="text-lg font-[700]">{words.totalsTitle}</h3>
+      <p className="mt-1.5">
+        {(isLive(party) ? words.totalsHint : words.totalsDone)(party.celebrantName)}
+      </p>
+      <Button tone="line" size="small" className="mt-3" onClick={save}>
+        <Download aria-hidden="true" className="size-5" />
+        {words.totals}
+      </Button>
+      {failed ? (
+        <p role="alert" className="mt-3 font-[620] text-bad">
+          {words.totalsFailed}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

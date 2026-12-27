@@ -1,6 +1,5 @@
-import { dollars } from "@largesse/core";
+import { BATCH_SIZE, dollars } from "@largesse/core";
 import { describe, expect, it } from "vitest";
-import { BATCH_SIZE } from "../src/settler.js";
 import { newGuest, newParty, open, type Phone, type Relay } from "./setup.js";
 
 const total = (phones: Phone[]) => phones.reduce((sum, phone) => sum + phone.total, 0n);
