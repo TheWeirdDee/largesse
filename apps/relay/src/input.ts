@@ -57,6 +57,40 @@ export class Input {
     return value;
   }
 
+  /** Someone who can be paid: an account, or the contract that is a passkey's account. */
+  payee(name: string): string {
+    const value = this.#fields.get(name);
+    return typeof value === "string" && StrKey.isValidContract(value) ? value : this.account(name);
+  }
+
+  /** Whole units of the dollar, as a decimal string. */
+  units(name: string): bigint {
+    const value = this.#fields.get(name);
+    if (typeof value !== "string" || !/^[1-9]\d{0,17}$/.test(value)) throw new Refused("input");
+    return BigInt(value);
+  }
+
+  base64(name: string, most: number): string {
+    const value = this.#fields.get(name);
+    if (typeof value !== "string" || value.length > most || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) {
+      throw new Refused("input");
+    }
+    return value;
+  }
+
+  /** Bytes in hex of a length that isn't fixed. */
+  hexUpTo(name: string, bytes: number): string {
+    const value = this.#fields.get(name);
+    if (
+      typeof value !== "string" ||
+      value.length > 2 * bytes ||
+      !/^(?:[0-9a-f]{2})+$/.test(value)
+    ) {
+      throw new Refused("input");
+    }
+    return value;
+  }
+
   date(name: string): string | null {
     const value = this.optionalText(name, 10);
     if (value === null) return null;

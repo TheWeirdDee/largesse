@@ -12,6 +12,7 @@ import { checkOrigin, Live } from "./live.js";
 import { log } from "./log.js";
 import { Parties } from "./parties.js";
 import { Settler } from "./settler.js";
+import { Sponsor } from "./sponsor.js";
 import { Store } from "./store.js";
 
 const MINUTE = 60_000;
@@ -40,6 +41,7 @@ export async function startRelay(options: RelayOptions) {
   const settler: Settler = new Settler(store, chain, () => parties);
   const parties = new Parties(store, chain, hub, network, () => settler.kick());
   const demo = new Demo(store, chain, parties, network.testCelebrant);
+  const sponsor = new Sponsor(store, chain);
   const allowances = new Allowances();
   const live = new Live(store, parties, hub, allowances);
   const app = createHttp({
@@ -47,6 +49,7 @@ export async function startRelay(options: RelayOptions) {
     chain,
     parties,
     demo,
+    sponsor,
     hub,
     network,
     allowances,

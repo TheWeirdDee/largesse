@@ -75,6 +75,8 @@ export const ALLOWED = {
   demo: [150, 100 / DAY],
   demoBudget: [400, 300 / DAY],
   walletGrant: [160, 120 / DAY],
+  /** Budgets opened with a passkey, where the fee is ours. */
+  sponsored: [240, 200 / DAY],
   /** Questions we pass on to a public Stellar server. A join that works isn't counted. */
   account: [90, 2],
   join: [120, 1 / 5],
@@ -117,7 +119,15 @@ export class Allowances {
  * accounts sends one transaction at a time and each takes about six seconds, so a longer line
  * would only keep people waiting past the minute and a half their browser gives us.
  */
-export const AT_ONCE = { party: 12, demo: 12, demoBudget: 48, wallet: 12, join: 120, account: 60 };
+export const AT_ONCE = {
+  party: 12,
+  demo: 12,
+  demoBudget: 48,
+  wallet: 12,
+  sponsored: 48,
+  join: 120,
+  account: 60,
+};
 const LINE_MOVES_IN = 20;
 
 export class Doors {

@@ -165,8 +165,17 @@ const READ_AT = "ALTER TABLE parties ADD COLUMN read_at INTEGER NOT NULL DEFAULT
 
 const ENDED_AT = "ALTER TABLE parties ADD COLUMN ended_at INTEGER";
 
+/** Budgets we paid the network's fee for. The money in them is always the guest's. */
+const SPONSORED = `
+  CREATE TABLE sponsored (
+    channel TEXT PRIMARY KEY,
+    funder TEXT NOT NULL,
+    at INTEGER NOT NULL
+  ) STRICT;
+`;
+
 /** Run once each, in order. The database remembers how many it has had. */
-const VERSIONS = [FIRST, REMAINING, READ_AT, ENDED_AT];
+const VERSIONS = [FIRST, REMAINING, READ_AT, ENDED_AT, SPONSORED];
 
 /** The disk holds 500 MB, and the write-ahead log needs some of that. */
 const MOST_BYTES = 350 * 1024 * 1024;
@@ -617,6 +626,29 @@ export class Store {
         : this.#sql("SELECT count(*) AS n FROM grants WHERE at >= ? AND address = ?").get(
             since,
             address,
+          );
+    return row ? number(row, "n") : 0;
+  }
+
+  hasSponsored(channel: string): boolean {
+    return this.#sql("SELECT 1 FROM sponsored WHERE channel = ?").get(channel) !== undefined;
+  }
+
+  addSponsored(channel: string, funder: string) {
+    this.#sql("INSERT INTO sponsored (channel, funder, at) VALUES (?, ?, ?)").run(
+      channel,
+      funder,
+      Date.now(),
+    );
+  }
+
+  countSponsored(since: number, funder?: string): number {
+    const row =
+      funder === undefined
+        ? this.#sql("SELECT count(*) AS n FROM sponsored WHERE at >= ?").get(since)
+        : this.#sql("SELECT count(*) AS n FROM sponsored WHERE at >= ? AND funder = ?").get(
+            since,
+            funder,
           );
     return row ? number(row, "n") : 0;
   }

@@ -7,6 +7,7 @@ import {
 } from "../src/demo.js";
 import { ALLOWED, Allowances, AT_ONCE, Doors, Limiter, networkOf, Shared } from "../src/limits.js";
 import { MAX_GUESTS, PARTIES_PER_DAY } from "../src/parties.js";
+import { SPONSORED_PER_DAY } from "../src/sponsor.js";
 
 describe("a limiter", () => {
   it("lets a burst through and then keeps to its pace", () => {
@@ -52,6 +53,7 @@ describe("a visitor's share of the day", () => {
     ["demo", DEMOS_PER_DAY],
     ["demoBudget", BUDGETS_PER_DAY],
     ["walletGrant", GRANTS_PER_DAY],
+    ["sponsored", SPONSORED_PER_DAY],
   ] as const)("leaves half of every %s for the others", (kind, everybody) => {
     const start = Date.now();
     let passed = 0;

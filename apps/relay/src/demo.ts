@@ -1,5 +1,6 @@
-import { dollars, type Holder, hexToBytes } from "@largesse/core";
+import { dollars, type Holder, hexToBytes, type Passkey } from "@largesse/core";
 import { type AccountReply, type BudgetReply, FEES } from "@largesse/core/wire";
+import { StrKey } from "@stellar/stellar-sdk";
 import type { Chain, Deployed } from "./chain.js";
 import { messageOf, Refused } from "./errors.js";
 import { Shared } from "./limits.js";
@@ -129,6 +130,8 @@ export class Demo {
   setUpWallet(address: string): Promise<AccountReply> {
     return this.#settingUp.run(`dollars:${address}`, () =>
       this.#help(address, async (holder) => {
+        // An account is opened by its key. A passkey's can't be opened from its address alone.
+        if (!holder.exists && StrKey.isValidContract(address)) throw new Refused("missing");
         if (!holder.exists) return this.#open(address, holder);
         if (holder.dollars === null || holder.dollars >= WALLET_DOLLARS) return null;
         const { dollars: had } = holder;
@@ -143,6 +146,38 @@ export class Demo {
   openAccount(address: string): Promise<AccountReply> {
     return this.#settingUp.run(`open:${address}`, () =>
       this.#help(address, (holder) => this.#open(address, holder)),
+    );
+  }
+
+  /**
+   * Opens the account a passkey will own, with test dollars in it when its owner means to spray.
+   * Both are counted like any other wallet's, though no lumens go in: only the fee is ours.
+   */
+  openPasskey(
+    sponsor: string,
+    salt: string,
+    passkey: Passkey,
+    withDollars: boolean,
+  ): Promise<AccountReply> {
+    if (!this.chain.sponsors.includes(sponsor)) throw new Refused("input");
+    const bytes = hexToBytes(salt);
+    const address = this.chain.passkeyAddress(sponsor, bytes);
+    return this.#settingUp.run(`passkey:${address}`, () =>
+      this.#help(address, async ({ exists, dollars: had }) => {
+        const work: Promise<unknown>[] = [];
+        const isShort = withDollars && (had ?? 0n) < WALLET_DOLLARS;
+        if (!exists) this.#grant(address);
+        if (isShort) this.#grant(address);
+        if (!exists) work.push(this.chain.openPasskeyAccount(sponsor, bytes, passkey));
+        // Dollars can wait at an address nobody has opened yet, so neither has to go first.
+        if (isShort) work.push(this.chain.giveDollars(address, WALLET_DOLLARS));
+        if (work.length === 0) return null;
+        // Both are left to finish, so that trying again never overtakes one of them.
+        for (const result of await Promise.allSettled(work)) {
+          if (result.status === "rejected") throw result.reason;
+        }
+        return ({ dollars: has }) => has !== null && (!isShort || has > (had ?? 0n));
+      }),
     );
   }
 

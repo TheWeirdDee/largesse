@@ -1,5 +1,6 @@
 import type { HttpBindings } from "@hono/node-server";
-import type { ApiError, NetworkReply } from "@largesse/core/wire";
+import { hexToBytes, PUBLIC_KEY_BYTES } from "@largesse/core";
+import type { ApiError, NetworkReply, SponsorReply } from "@largesse/core/wire";
 import { StrKey } from "@stellar/stellar-sdk";
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -12,6 +13,7 @@ import { Input } from "./input.js";
 import { type Allowances, clientOf, Doors } from "./limits.js";
 import { log } from "./log.js";
 import { type Parties, sha256 } from "./parties.js";
+import type { Sponsor } from "./sponsor.js";
 import type { Store } from "./store.js";
 
 const STATUS: Record<ApiError, 400 | 403 | 404 | 409 | 429 | 502 | 503> = {
@@ -35,6 +37,7 @@ export interface Services {
   chain: Chain;
   parties: Parties;
   demo: Demo;
+  sponsor: Sponsor;
   hub: Hub;
   network: NetworkReply;
   allowances: Allowances;
@@ -43,6 +46,9 @@ export interface Services {
   addressHeader: string | null;
 }
 
+/** Longer than any phone, password manager or security key makes them today. */
+const MOST_CREDENTIAL_BYTES = 256;
+
 type Bound = { Bindings: HttpBindings };
 
 export function createHttp({
@@ -50,6 +56,7 @@ export function createHttp({
   chain,
   parties,
   demo,
+  sponsor,
   hub,
   network,
   allowances,
@@ -81,7 +88,7 @@ export function createHttp({
   /** For what we pay for: against the visitor's pace, and against their share of the day. */
   const spend = (
     context: Context<Bound>,
-    share: "party" | "demo" | "demoBudget" | "walletGrant",
+    share: "party" | "demo" | "demoBudget" | "walletGrant" | "sponsored",
   ) => {
     allowances.spend("spend", visitor(context));
     allowances.spend(share, visitor(context));
@@ -102,7 +109,9 @@ export function createHttp({
   };
   const address = (context: Context): string => {
     const value = context.req.param("address") ?? "";
-    if (!StrKey.isValidEd25519PublicKey(value)) throw new Refused("address");
+    if (!StrKey.isValidEd25519PublicKey(value) && !StrKey.isValidContract(value)) {
+      throw new Refused("address");
+    }
     return value;
   };
 
@@ -129,8 +138,35 @@ export function createHttp({
 
   app.post("/accounts/:address/open", async (context) => {
     const wallet = address(context);
+    if (StrKey.isValidContract(wallet)) throw new Refused("address");
     spend(context, "walletGrant");
     return context.json(await doors.through("wallet", () => demo.openAccount(wallet)));
+  });
+
+  /** Any of them will do. Taking turns keeps guests who arrive together from waiting in line. */
+  app.get("/passkeys/sponsor", (context) => {
+    const sponsor = chain.sponsors[Math.floor(Math.random() * chain.sponsors.length)];
+    if (!sponsor) throw new Refused("busy", 60);
+    return context.json({ sponsor } satisfies SponsorReply);
+  });
+
+  app.post("/passkeys", async (context) => {
+    const body = await input(context);
+    const sponsoredBy = body.account("sponsor");
+    const salt = body.hex("salt", 32);
+    const passkey = {
+      credentialId: body.hexUpTo("credentialId", MOST_CREDENTIAL_BYTES),
+      publicKey: body.hex("publicKey", PUBLIC_KEY_BYTES),
+    };
+    const withDollars = body.flag("dollars");
+    // The first byte says that both halves of the point follow, which is all the account can read.
+    if (!passkey.publicKey.startsWith("04")) throw new Refused("input");
+    spend(context, "walletGrant");
+    return context.json(
+      await doors.through("wallet", () =>
+        demo.openPasskey(sponsoredBy, salt, passkey, withDollars),
+      ),
+    );
   });
 
   app.post("/parties", async (context) => {
@@ -138,7 +174,7 @@ export function createHttp({
     const details = {
       name: body.text("name", 40),
       celebrantName: body.text("celebrantName", 30),
-      celebrant: body.account("celebrantAddress"),
+      celebrant: body.payee("celebrantAddress"),
       hostName: body.text("hostName", 30),
       date: body.date("date"),
     };
@@ -171,6 +207,21 @@ export function createHttp({
     spend(context, "demoBudget");
     const budget = await doors.through("demoBudget", () => demo.fund(code, commitmentKey));
     return context.json(budget, 201);
+  });
+
+  app.post("/parties/:code/budgets", async (context) => {
+    const body = await input(context);
+    const budget = {
+      funder: body.contract("funder"),
+      commitmentKey: body.hex("commitmentKey", 32),
+      salt: hexToBytes(body.hex("salt", 32)),
+      deposit: body.units("deposit"),
+      approval: body.base64("approval", 3600),
+    };
+    const code = context.req.param("code");
+    spend(context, "sponsored");
+    const opened = await doors.through("sponsored", () => sponsor.openBudget(code, budget));
+    return context.json(opened, 201);
   });
 
   app.post("/parties/:code/guests", async (context) => {

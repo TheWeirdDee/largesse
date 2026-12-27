@@ -210,6 +210,36 @@ export interface BudgetReply {
   hash: string | null;
 }
 
+/** Which of our accounts will open a passkey's account. Its address follows from this and the salt. */
+export interface SponsorReply {
+  sponsor: string;
+}
+
+/** Opens an account that belongs to a passkey from the start. Repeating it changes nothing. */
+export interface PasskeyBody {
+  sponsor: string;
+  /** 32 random bytes in hex. */
+  salt: string;
+  credentialId: string;
+  publicKey: string;
+  /** Whether to put test dollars in as well. A celebrant has no use for them. */
+  dollars: boolean;
+}
+
+/**
+ * Asks us to pay the fee for a budget the guest has approved with a passkey. The approval covers
+ * every term, so we can send exactly this or nothing.
+ */
+export interface SponsoredBudgetBody {
+  funder: string;
+  commitmentKey: string;
+  /** 32 random bytes in hex. The budget's address follows from it. */
+  salt: string;
+  deposit: string;
+  /** The authorization entry with the passkey's approval, as base64 XDR. */
+  approval: string;
+}
+
 /** What a browser needs to open a budget by itself. */
 export interface NetworkReply {
   passphrase: string;

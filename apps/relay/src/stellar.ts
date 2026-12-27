@@ -1,4 +1,5 @@
 import {
+  approverOf,
   type BudgetReading,
   bytesToHex,
   contractAddress,
@@ -7,9 +8,13 @@ import {
   hexToBytes,
   instanceKey,
   openBudget,
+  openPasskeyAccount,
+  type Passkey,
   readBudgets,
   readHolder,
+  readPasskeyHolder,
   WAIT_LEDGERS,
+  withApproval,
 } from "@largesse/core";
 import {
   Account,
@@ -19,6 +24,7 @@ import {
   nativeToScVal,
   Operation,
   rpc,
+  StrKey,
   scValToNative,
   Transaction,
   TransactionBuilder,
@@ -34,6 +40,7 @@ import {
   type Outcome,
   type Prepared,
   patiently,
+  type Sponsored,
 } from "./chain.js";
 import type { Config } from "./config.js";
 import { messageOf } from "./errors.js";
@@ -45,6 +52,11 @@ const VALID_SECONDS = 60;
 /** By then a transaction has been applied or never will be, unless the node itself has stopped. */
 const LONGEST_CONFIRM_MS = 2 * VALID_SECONDS * 1000;
 const STARTING_XLM = "5";
+/**
+ * The most a sponsored budget may cost us in network resources, in stroops. One costs about 0.035
+ * lumens. An account whose code asks for more is up to something, and pays for itself.
+ */
+const MOST_SPONSORED = 1_000_000n;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -74,6 +86,14 @@ class Lane {
   }
 }
 
+function readApproval(text: string): xdr.SorobanAuthorizationEntry {
+  try {
+    return xdr.SorobanAuthorizationEntry.fromXDR(text, "base64");
+  } catch (error) {
+    throw new ChainError(`Not an approval: ${messageOf(error)}`, true);
+  }
+}
+
 export class StellarChain implements Chain {
   readonly #server: rpc.Server;
   readonly #token: string;
@@ -99,7 +119,13 @@ export class StellarChain implements Chain {
   }
 
   holder(address: string): Promise<Holder> {
-    return patiently(() => readHolder(this.#server, address, this.config.asset), sleep);
+    return patiently(
+      () =>
+        StrKey.isValidContract(address)
+          ? readPasskeyHolder(this.#server, address, this.#token)
+          : readHolder(this.#server, address, this.config.asset),
+      sleep,
+    );
   }
 
   budgets(contracts: string[]): Promise<BudgetReading> {
@@ -148,6 +174,46 @@ export class StellarChain implements Chain {
     return this.#deploy(lane, openBudget(terms, this.config.channelWasm, salt), salt);
   }
 
+  get sponsors(): readonly string[] {
+    return this.#pool.map(({ key }) => key.publicKey());
+  }
+
+  passkeyAddress(sponsor: string, salt: Uint8Array): string {
+    return contractAddress(this.config.passphrase, sponsor, salt);
+  }
+
+  openPasskeyAccount(sponsor: string, salt: Uint8Array, passkey: Passkey): Promise<Deployed> {
+    const lane = this.#pool.find(({ key }) => key.publicKey() === sponsor);
+    if (!lane) throw new ChainError("Not one of our accounts", true);
+    return this.#deploy(lane, openPasskeyAccount(sponsor, passkey, salt), salt);
+  }
+
+  budgetAddress({ funder, salt }: Sponsored): string {
+    return contractAddress(this.config.passphrase, funder, salt);
+  }
+
+  /**
+   * Everything but the guest's choices is ours: the code, the token, the wait and the party. So the
+   * worst a made-up request can do is fail before anything is sent.
+   */
+  openSponsoredBudget(budget: Sponsored): Promise<Deployed> {
+    const { party, funder, commitmentKey, salt, deposit } = budget;
+    const approval = readApproval(budget.approval);
+    if (approverOf(approval) !== funder) throw new ChainError("Approved by somebody else", true);
+    const lane = this.#pool[(salt[0] ?? 0) % this.#pool.length];
+    if (!lane) throw new ChainError("There is nobody to pay the fee");
+    const terms = {
+      token: this.#token,
+      funder,
+      commitmentKey,
+      to: party,
+      deposit,
+      waitLedgers: WAIT_LEDGERS,
+    };
+    const operation = withApproval(openBudget(terms, this.config.channelWasm, salt), approval);
+    return this.#deploy(lane, operation, salt, { deployer: funder, most: MOST_SPONSORED });
+  }
+
   async createAccount(address: string): Promise<void> {
     await this.#submit(this.#faucet, [
       Operation.createAccount({ destination: address, startingBalance: STARTING_XLM }),
@@ -161,6 +227,7 @@ export class StellarChain implements Chain {
   }
 
   async giveDollars(address: string, amount: bigint): Promise<void> {
+    if (StrKey.isValidContract(address)) return this.#giveToPasskey(address, amount);
     await this.#submit(this.#faucet, [
       Operation.payment({
         destination: address,
@@ -168,6 +235,23 @@ export class StellarChain implements Chain {
         amount: formatAmount(amount),
       }),
     ]);
+  }
+
+  /** A plain payment only reaches accounts. A passkey's account is a contract. */
+  #giveToPasskey(address: string, amount: bigint): Promise<void> {
+    const lane = this.#faucet;
+    const transfer = Operation.invokeContractFunction({
+      contract: this.#token,
+      function: "transfer",
+      args: [
+        Address.fromString(lane.key.publicKey()).toScVal(),
+        Address.fromString(address).toScVal(),
+        nativeToScVal(amount, { type: "i128" }),
+      ],
+    });
+    return lane.run(async () => {
+      await this.#confirm(await this.#signed(lane, transfer, MOST_SPONSORED));
+    });
   }
 
   async prepareClose(party: string, items: Item[]): Promise<Prepared> {
@@ -237,15 +321,20 @@ export class StellarChain implements Chain {
     return tx;
   }
 
-  #deploy(lane: Lane, operation: xdr.Operation, salt: Uint8Array): Promise<Deployed> {
-    const contract = contractAddress(this.config.passphrase, lane.key.publicKey(), salt);
+  #deploy(
+    lane: Lane,
+    operation: xdr.Operation,
+    salt: Uint8Array,
+    { deployer = lane.key.publicKey(), most }: { deployer?: string; most?: bigint } = {},
+  ): Promise<Deployed> {
+    const contract = contractAddress(this.config.passphrase, deployer, salt);
     return lane.run(async () => {
       const { entries } = await patiently(
         () => this.#server.getLedgerEntries(instanceKey(contract)),
         sleep,
       );
       if (entries.length > 0) return { contract, hash: null };
-      const tx = await this.#signed(lane, operation);
+      const tx = await this.#signed(lane, operation, most);
       return { contract, hash: await this.#confirm(tx) };
     });
   }
@@ -260,11 +349,15 @@ export class StellarChain implements Chain {
   }
 
   /** A contract call that is ready to send. Nothing leaves here, so it may take a few tries. */
-  #signed(lane: Lane, operation: xdr.Operation): Promise<Transaction> {
-    return patiently(() => this.#contractTransaction(lane, operation), sleep);
+  #signed(lane: Lane, operation: xdr.Operation, most?: bigint): Promise<Transaction> {
+    return patiently(() => this.#contractTransaction(lane, operation, most), sleep);
   }
 
-  async #contractTransaction(lane: Lane, operation: xdr.Operation): Promise<Transaction> {
+  async #contractTransaction(
+    lane: Lane,
+    operation: xdr.Operation,
+    most?: bigint,
+  ): Promise<Transaction> {
     const draft = await this.#build(lane, [operation]);
     const simulation = await this.#server.simulateTransaction(draft);
     if (rpc.Api.isSimulationError(simulation)) {
@@ -272,6 +365,9 @@ export class StellarChain implements Chain {
     }
     if (rpc.Api.isSimulationRestore(simulation)) {
       throw new ChainError("The network has archived something this needs", true);
+    }
+    if (most !== undefined && BigInt(simulation.minResourceFee) > most) {
+      throw new ChainError("It costs more than we pay for", true);
     }
     const tx = rpc.assembleTransaction(draft, simulation).build();
     tx.sign(lane.key);

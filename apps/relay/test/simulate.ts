@@ -86,6 +86,12 @@ const orders: Record<string, (value: string) => unknown> = {
     now.chain.states.set(address, "ready");
     now.chain.holders.set(address, 0n);
   },
+  /** The network finds that a passkey's approval doesn't fit. */
+  refuseApprovals: () => {
+    now.chain.trouble.refuseApprovals = true;
+  },
+  /** How many accounts and budgets passkeys have opened, to see that nothing happened twice. */
+  passkeys: () => `${now.chain.passkeys.size} accounts, ${now.chain.sponsored.length} budgets`,
   silence: () => {
     now.chain.trouble.unreachable = true;
   },
@@ -99,8 +105,9 @@ const orders: Record<string, (value: string) => unknown> = {
 createServer(async (request, response) => {
   const [order = "", value = ""] = (request.url ?? "").slice(1).split("/");
   try {
-    if (order) await orders[order]?.(value);
-    response.writeHead(order in orders || !order ? 200 : 404).end(celebrant);
+    const answer = order ? await orders[order]?.(value) : celebrant;
+    response.writeHead(order in orders || !order ? 200 : 404);
+    response.end(typeof answer === "string" ? answer : "done");
   } catch (error) {
     response.writeHead(500).end(String(error));
   }

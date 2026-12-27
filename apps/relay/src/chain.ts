@@ -1,4 +1,4 @@
-import type { BudgetReading, Holder } from "@largesse/core";
+import type { BudgetReading, Holder, Passkey } from "@largesse/core";
 
 /** One guest's final total, as it is handed to the party contract. */
 export interface Item {
@@ -17,6 +17,18 @@ export interface Deployed {
 export interface Prepared {
   hash: string;
   envelope: string;
+}
+
+/** A budget a guest approved with a passkey, and we pay the network's fee for. */
+export interface Sponsored {
+  party: string;
+  /** The passkey's account. The deposit comes from there and the rest goes back there. */
+  funder: string;
+  commitmentKey: string;
+  salt: Uint8Array;
+  deposit: bigint;
+  /** Base64 XDR. It covers all of the above, so none of it can be changed on the way. */
+  approval: string;
 }
 
 export interface Closed {
@@ -54,6 +66,13 @@ export interface Chain {
     salt: Uint8Array,
     deposit: bigint,
   ): Promise<Deployed>;
+  /** Our accounts that can open an account for a passkey. */
+  readonly sponsors: readonly string[];
+  /** Where a passkey's account will be, before it's there. */
+  passkeyAddress(sponsor: string, salt: Uint8Array): string;
+  openPasskeyAccount(sponsor: string, salt: Uint8Array, passkey: Passkey): Promise<Deployed>;
+  budgetAddress(budget: Sponsored): string;
+  openSponsoredBudget(budget: Sponsored): Promise<Deployed>;
   createAccount(address: string): Promise<void>;
   /** For an account that is there but can't pay its fees. */
   giveLumens(address: string): Promise<void>;

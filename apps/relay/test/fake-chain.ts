@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import {
   type Budget,
   type BudgetReading,
+  contractAddress,
   dollars,
   type Holder,
   hexToBytes,
@@ -10,7 +11,14 @@ import {
 import { verifyCommitment } from "@largesse/core/verify";
 import type { AccountState } from "@largesse/core/wire";
 import { Networks, StrKey } from "@stellar/stellar-sdk";
-import { type Chain, ChainError, type Item, type Outcome, type Prepared } from "../src/chain.js";
+import {
+  type Chain,
+  ChainError,
+  type Item,
+  type Outcome,
+  type Prepared,
+  type Sponsored,
+} from "../src/chain.js";
 
 export const PASSPHRASE = Networks.TESTNET;
 export const TOKEN = StrKey.encodeContract(Buffer.alloc(32, 1));
@@ -61,6 +69,10 @@ export class FakeChain implements Chain {
     refuse?: Set<string>;
     /** Funders whose accounts can't take a refund. */
     cannotReceive?: Set<string>;
+    /** What the network says to an approval that doesn't fit. */
+    refuseApprovals?: boolean;
+    /** The next sponsored budget opens, and the server doesn't hear of it. */
+    loseOpening?: boolean;
   } = {};
   #height = 1000;
 
@@ -84,6 +96,15 @@ export class FakeChain implements Chain {
 
   async holder(address: string): Promise<Holder> {
     this.#reach();
+    if (StrKey.isValidContract(address)) {
+      const exists = this.passkeys.has(address);
+      return {
+        state: exists ? "ready" : "missing",
+        exists,
+        dollars: exists ? (this.holders.get(address) ?? 0n) : null,
+        lumens: 0n,
+      };
+    }
     const state = this.trouble.cannotReceive?.has(address)
       ? "noTrustline"
       : (this.states.get(address) ?? (this.holders.has(address) ? "ready" : "noTrustline"));
@@ -147,6 +168,62 @@ export class FakeChain implements Chain {
   async openDemoBudget(party: string, commitmentKey: string, _salt: Uint8Array, deposit: bigint) {
     this.#reach();
     return { contract: this.addBudget(party, commitmentKey, deposit).channel, hash: newHash() };
+  }
+
+  readonly sponsors = [StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 9))];
+  /** Every passkey account that was opened, by address. */
+  readonly passkeys = new Map<string, { credentialId: string; publicKey: string }>();
+  /** Every sponsored budget that reached the network, repeats included. */
+  readonly sponsored: Sponsored[] = [];
+
+  passkeyAddress(sponsor: string, salt: Uint8Array) {
+    return contractAddress(PASSPHRASE, sponsor, salt);
+  }
+
+  async openPasskeyAccount(
+    sponsor: string,
+    salt: Uint8Array,
+    passkey: { credentialId: string; publicKey: string },
+  ) {
+    this.#reach();
+    const contract = this.passkeyAddress(sponsor, salt);
+    if (this.passkeys.has(contract)) return { contract, hash: null };
+    this.passkeys.set(contract, passkey);
+    return { contract, hash: newHash() };
+  }
+
+  budgetAddress({ funder, salt }: Sponsored) {
+    return contractAddress(PASSPHRASE, funder, salt);
+  }
+
+  /** The approval is only looked at for what it says, as the real one covers every term. */
+  async openSponsoredBudget(budget: Sponsored) {
+    this.#reach();
+    this.sponsored.push(budget);
+    const { funder, party, commitmentKey, deposit } = budget;
+    const contract = this.budgetAddress(budget);
+    if (this.ledger.has(contract)) return { contract, hash: null };
+    if (this.trouble.refuseApprovals) throw new ChainError("Error(Auth, InvalidAction)", true);
+    const holds = this.holders.get(funder) ?? 0n;
+    if (holds < deposit) throw new ChainError("Error(Contract, #10)", true);
+    this.holders.set(funder, holds - deposit);
+    this.ledger.set(contract, {
+      channel: contract,
+      wasm: CHANNEL_WASM,
+      token: TOKEN,
+      funder,
+      commitmentKey,
+      to: party,
+      waitLedgers: WAIT_LEDGERS,
+      withdrawn: 0n,
+      closesAt: null,
+      balance: deposit,
+    });
+    if (this.trouble.loseOpening) {
+      this.trouble.loseOpening = false;
+      throw new ChainError("The connection went away");
+    }
+    return { contract, hash: newHash() };
   }
 
   async createAccount(address: string) {
@@ -223,6 +300,8 @@ export class FakeChain implements Chain {
         outcome.closed.push({ channel, paid, refunded: rest - held, held });
         budget.withdrawn += paid;
         budget.balance = held;
+        const had = this.holders.get(budget.funder);
+        if (had !== undefined) this.holders.set(budget.funder, had + rest - held);
         budget.closesAt ??= this.#height;
         budget.closesAt = Math.min(budget.closesAt, this.#height);
         holding += paid;
