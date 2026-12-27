@@ -4,7 +4,7 @@ import { LoaderCircle, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { copy } from "@/content/copy";
-import { isAccountAddress } from "@/lib/address";
+import { isAccountAddress, isContractAddress } from "@/lib/address";
 import { longDate } from "@/lib/dates";
 import { NETWORK } from "@/lib/network";
 import { newToken, RelayError, relay } from "@/lib/party/relay";
@@ -205,7 +205,7 @@ function PartyStep({ draft, onChange, onNext }: StepProps) {
 function CelebrantStep({ draft, onChange, onBack, onNext }: StepProps & { onBack: () => void }) {
   const [asked, setAsked] = useState(false);
   const address = draft.address.trim();
-  const wellFormed = isAccountAddress(address);
+  const wellFormed = isAccountAddress(address) || isContractAddress(address);
   const { check, again } = useAccountCheck(wellFormed ? address : null);
   const nameMissing = draft.celebrantName.trim() === "";
 

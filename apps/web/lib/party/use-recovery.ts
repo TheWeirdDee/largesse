@@ -1,7 +1,10 @@
 "use client";
 
 import type { Budget } from "@largesse/core";
+import type { xdr } from "@stellar/stellar-sdk";
 import { useCallback, useRef, useState } from "react";
+import { isAccountAddress, isContractAddress } from "../address";
+import type { Unsigned } from "../stellar/budgets";
 import { StellarError, WalletError } from "../stellar/errors";
 import type { Wallet } from "../stellar/wallets";
 import { useWallets } from "./use-wallets";
@@ -14,6 +17,9 @@ export type RecoveryProblem =
   | "wrongWallet"
   | "wrongNetwork"
   | "declined"
+  | "noPasskey"
+  | "noAccount"
+  | "noTaker"
   | "failed"
   | "unconfirmed";
 
@@ -32,6 +38,7 @@ function problemOf(error: unknown): RecoveryProblem {
   if (error instanceof Halt) return error.problem;
   if (error instanceof WalletError) {
     if (error.problem === "network") return "wrongNetwork";
+    if (error.problem === "noPasskey" || error.problem === "noAccount") return error.problem;
     return error.problem === "closed" ? "noWallet" : "declined";
   }
   if (error instanceof StellarError) {
@@ -48,6 +55,12 @@ interface Found {
   canReceive: boolean;
 }
 
+/** Money in a passkey's account. Only this site can use the passkey, so there's a way out. */
+export interface Purse {
+  address: string;
+  dollars: bigint;
+}
+
 /** What the wallet is asked to sign. `accept` lets it hold the test dollar again. */
 type Step = "ask" | "take" | "accept";
 
@@ -56,11 +69,14 @@ type Step = "ask" | "take" | "accept";
  * server, and never to the party server.
  */
 export function useRecovery() {
-  const { wallets, broken, approve, sign, forgetApproval } = useWallets(true);
+  const { wallets, broken, approve, sign, askPasskey, forgetApproval } = useWallets(true, "old");
   const [found, setFound] = useState<Found | null>(null);
   const [wallet, setWallet] = useState<{ wallet: Wallet; address: string } | null>(null);
   /** What a wallet turned out to have paid for. Null until somebody asks. */
   const [mine, setMine] = useState<Budget[] | null>(null);
+  /** What a passkey's own account holds, once its owner has shown it. */
+  const [purse, setPurse] = useState<Purse | null>(null);
+  const [moved, setMoved] = useState<{ hash: string; amount: bigint; to: string } | null>(null);
   const [busy, setBusy] = useState<"looking" | "preparing" | "confirm" | null>(null);
   const [problem, setProblem] = useState<RecoveryProblem | null>(null);
   const [result, setResult] = useState<{ step: Step; hash: string; taken: bigint } | null>(null);
@@ -86,10 +102,10 @@ export function useRecovery() {
   );
 
   const read = useCallback(async (channel: string) => {
-    const { readBudget, canReceive } = await loadStellar();
+    const { readBudget, dollarsOf } = await loadStellar();
     const { budget, latestLedger } = await readBudget(channel);
     if (!budget) throw new Halt("notFound");
-    const able = budget.balance === 0n || (await canReceive(budget.funder));
+    const able = budget.balance === 0n || (await dollarsOf(budget.funder)) !== null;
     setFound({ budget, latestLedger, canReceive: able });
     // A wallet that was only searched may not be the one that paid for this budget.
     setWallet((known) => (known?.address === budget.funder ? known : null));
@@ -108,11 +124,16 @@ export function useRecovery() {
   const search = (chosen: Wallet) =>
     run("looking", async () => {
       setMine(null);
+      setMoved(null);
       const address = await chosen.connect();
-      const { budgetsOf } = await loadStellar();
-      const budgets = await budgetsOf(address);
-      if (budgets.length === 0) throw new Halt("noneFound");
+      const { budgetsOf, dollarsOf } = await loadStellar();
+      const [budgets, dollars] = await Promise.all([
+        budgetsOf(address),
+        isContractAddress(address) ? dollarsOf(address) : null,
+      ]);
+      if (budgets.length === 0 && !dollars) throw new Halt("noneFound");
       setWallet({ wallet: chosen, address });
+      setPurse(dollars ? { address, dollars } : null);
       setMine(budgets);
     });
 
@@ -123,19 +144,51 @@ export function useRecovery() {
       setWallet({ wallet: chosen, address });
     });
 
+  const signAndSend = async (from: { wallet: Wallet; address: string }, unsigned: Unsigned) => {
+    const signed = await sign(from.wallet, from.address, unsigned);
+    setBusy("confirm");
+    return (await loadStellar()).submit(signed);
+  };
+
+  /** A passkey approves the call itself, and an account made for the moment pays the fee. */
+  const approveAndSend = async (address: string, call: xdr.Operation) => {
+    const { prepareCall, sendCall } = await import("../stellar/passkeys");
+    const { approve: ask } = await prepareCall(address, call);
+    const approval = await askPasskey(ask);
+    setBusy("confirm");
+    return sendCall(call, approval);
+  };
+
+  /** Everything in a passkey's account, to a wallet that works on other sites too. */
+  const move = (to: string) =>
+    run("preparing", async () => {
+      if (!purse) return;
+      const { dollarsOf, moveDollars } = await loadStellar();
+      const known = isAccountAddress(to) || isContractAddress(to);
+      if (!known || to === purse.address || (await dollarsOf(to)) === null) {
+        throw new Halt("noTaker");
+      }
+      const { address, dollars: amount } = purse;
+      const hash = await approveAndSend(address, moveDollars(address, to, amount));
+      setMoved({ hash, amount, to });
+      const left = await dollarsOf(address);
+      setPurse(left ? { address, dollars: left } : null);
+    });
+
   const send = (step: Step) =>
     run("preparing", async () => {
       if (!found || !wallet) return;
       const { channel, balance, funder } = found.budget;
       const stellar = await loadStellar();
-      const prepare = {
-        ask: () => stellar.prepareAsk(channel, funder),
-        take: () => stellar.prepareTake(channel, funder),
-        accept: () => stellar.prepareTrustline(funder),
-      }[step];
-      const signed = await sign(wallet.wallet, wallet.address, await prepare());
-      setBusy("confirm");
-      const hash = await stellar.submit(signed);
+      let hash: string;
+      if (step === "accept") {
+        hash = await signAndSend(wallet, await stellar.prepareTrustline(funder));
+      } else {
+        const call = (step === "ask" ? stellar.askBack : stellar.takeBack)(channel);
+        hash = isContractAddress(funder)
+          ? await approveAndSend(funder, call)
+          : await signAndSend(wallet, await stellar.prepareContract(funder, call));
+      }
       setResult({ step, hash, taken: balance });
       await read(channel);
     });
@@ -151,6 +204,9 @@ export function useRecovery() {
     result,
     look,
     mine,
+    purse,
+    moved,
+    move,
     search,
     connect,
     ask: () => send("ask"),

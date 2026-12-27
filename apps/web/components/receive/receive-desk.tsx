@@ -3,7 +3,7 @@
 import { ArrowUpRight, Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { copy } from "@/content/copy";
-import { isAccountAddress } from "@/lib/address";
+import { isAccountAddress, isContractAddress } from "@/lib/address";
 import { explorerAccount, explorerTransaction, shorten } from "@/lib/network";
 import { useAccountCheck } from "@/lib/party/use-account-check";
 import { Button } from "../button";
@@ -33,7 +33,9 @@ export function ReceiveDesk() {
       const address = decodeURIComponent(window.location.hash.slice(1)).trim();
       setDone(null);
       if (address === "") setAsked({ kind: "open" });
-      else setAsked(isAccountAddress(address) ? { kind: "account", address } : { kind: "broken" });
+      else if (isAccountAddress(address) || isContractAddress(address)) {
+        setAsked({ kind: "account", address });
+      } else setAsked({ kind: "broken" });
     };
     read();
     window.addEventListener("hashchange", read);
@@ -108,6 +110,7 @@ function Ready({
       <p className="mt-4 text-lg">
         {address === expected ? words.hostKnows : words.tellHost(shorten(address, 5))}
       </p>
+      {isContractAddress(address) ? <p className="mt-4">{words.passkeyAccount}</p> : null}
       {address === expected ? null : (
         <>
           <p className="typed mt-4 break-all">{address}</p>

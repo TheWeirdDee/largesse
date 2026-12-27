@@ -4,7 +4,10 @@ import type {
   BudgetReply,
   JoinBody,
   NewPartyBody,
+  PasskeyBody,
   SignedTotals,
+  SponsoredBudgetBody,
+  SponsorReply,
 } from "@largesse/core/wire";
 
 export const RELAY_URL = process.env.NEXT_PUBLIC_RELAY_URL ?? "http://localhost:8787";
@@ -65,6 +68,12 @@ export const relay = {
   openAccount: (address: string) => call<AccountReply>(`/accounts/${address}/open`, {}),
   /** Gives an account that can hold them test dollars. */
   setUpWallet: (address: string) => call<AccountReply>(`/accounts/${address}/dollars`, {}),
+  /** Which of our accounts will open the next passkey's account. */
+  passkeySponsor: () => call<SponsorReply>("/passkeys/sponsor"),
+  openPasskey: (passkey: PasskeyBody) => call<AccountReply>("/passkeys", passkey),
+  /** Pays the fee for a budget that a passkey approved. */
+  openBudget: (code: string, budget: SponsoredBudgetBody) =>
+    call<BudgetReply>(`/parties/${code}/budgets`, budget),
   liveUrl: (code: string) => `${RELAY_URL.replace(/^http/, "ws")}/parties/${code}/live`,
 };
 

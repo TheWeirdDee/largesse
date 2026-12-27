@@ -1,10 +1,11 @@
 "use client";
 
 import { dollars, formatDollars } from "@largesse/core/money";
-import type { AccountReply, AccountState } from "@largesse/core/wire";
+import type { AccountState } from "@largesse/core/wire";
 import { Check } from "lucide-react";
 import { useId, useState } from "react";
 import { copy } from "@/content/copy";
+import { isContractAddress } from "@/lib/address";
 import { shorten } from "@/lib/network";
 import type { Denomination } from "@/lib/notes";
 import { canPayFees, type SetupProblem } from "@/lib/party/account";
@@ -53,9 +54,9 @@ const isSetupProblem = (problem: FundingProblem): problem is SetupProblem =>
 /** What a wallet still lacks before this budget can be funded from it. */
 type Need = Exclude<AccountState, "ready"> | "dollars";
 
-function needOf(account: AccountReply, amount: bigint): Need | null {
+function needOf({ address, account }: ConnectedWallet, amount: bigint): Need | null {
   if (account.state !== "ready") return account.state;
-  if (!canPayFees(account)) return "poor";
+  if (!canPayFees(address, account)) return "poor";
   return BigInt(account.dollars ?? 0) < amount ? "dollars" : null;
 }
 
@@ -155,7 +156,7 @@ function OwnBudget({
   const valid = amount >= 1 && amount <= LARGEST;
   const id = useId();
   const { connected, busy } = funding;
-  const need = connected && needOf(connected.account, dollars(BigInt(amount || 0)));
+  const need = connected && needOf(connected, dollars(BigInt(amount || 0)));
 
   return (
     <>
@@ -279,7 +280,7 @@ function Account({
 /** For wallets that are new to testnet, or don't hold enough of the test dollar. */
 function SetUp({
   need,
-  connected: { account, wallet },
+  connected: { account, wallet, address },
   funding: { busy, approve, problem, setUp },
 }: {
   need: Need;
@@ -300,7 +301,11 @@ function SetUp({
   return (
     <div className="mt-5">
       <p>
-        {need === "dollars" ? words.insufficient(formatDollars(held)) : copy.account.states[need]}
+        {need === "dollars"
+          ? words.insufficient(formatDollars(held))
+          : isContractAddress(address)
+            ? copy.account.passkeyUnopened
+            : copy.account.states[need]}
       </p>
       <Button className="mt-4 w-full" onClick={setUp}>
         {words.setUp}
@@ -320,6 +325,7 @@ function Progress({
   demo: boolean;
   funding: Funding;
 }) {
+  const passkey = isContractAddress(funding.connected?.address ?? "");
   const stages = demo ? STAGES.slice(1) : STAGES;
   const at = stages.indexOf(stage);
   return (
@@ -338,12 +344,18 @@ function Progress({
                 <Spinner />
               ) : null}
             </span>
-            <span role={i === at ? "status" : undefined}>{words.steps[one]}</span>
+            <span role={i === at ? "status" : undefined}>
+              {(passkey ? words.passkeySteps : words.steps)[one]}
+            </span>
           </li>
         ))}
       </ol>
       {funding.approve && funding.connected ? (
-        <Approve wallet={funding.connected.wallet.name} onOpen={funding.approve} />
+        <Approve
+          wallet={funding.connected.wallet.name}
+          hint={passkey ? words.passkeyHint : copy.account.stay(funding.connected.wallet.name)}
+          onOpen={funding.approve}
+        />
       ) : null}
     </>
   );
@@ -383,13 +395,13 @@ function Hand({ amount }: { amount: number }) {
   );
 }
 
-function Approve({ wallet, onOpen }: { wallet: string; onOpen: () => void }) {
+function Approve({ wallet, hint, onOpen }: { wallet: string; hint: string; onOpen: () => void }) {
   return (
     <>
       <Button className="mt-6 w-full" onClick={onOpen}>
         {words.open(wallet)}
       </Button>
-      <p className="mt-3 text-ink-soft">{copy.account.stay(wallet)}</p>
+      <p className="mt-3 text-ink-soft">{hint}</p>
     </>
   );
 }

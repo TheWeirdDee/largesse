@@ -10,7 +10,11 @@ export type WalletProblem =
   /** It broke off without saying why. */
   | "walletFailed"
   /** It's set to another network. */
-  | "network";
+  | "network"
+  /** Nobody used the passkey, or this device has none. Browsers don't tell which. */
+  | "noPasskey"
+  /** The passkey has no account at Largesse. */
+  | "noAccount";
 
 export class WalletError extends Error {
   override readonly name = "WalletError";

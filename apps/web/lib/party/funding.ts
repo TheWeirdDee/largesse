@@ -3,6 +3,7 @@
 import { dollars } from "@largesse/core/money";
 import type { AccountReply } from "@largesse/core/wire";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isContractAddress } from "../address";
 import { StellarError, WalletError } from "../stellar/errors";
 import type { Wallet } from "../stellar/wallets";
 import { prepareAccount, type SetupProblem, type SetupStage, setupProblemOf } from "./account";
@@ -22,6 +23,7 @@ export type FundingProblem =
   | "unchecked"
   | "tooLate"
   | "demoBusy"
+  | "feesBusy"
   | "forgetful";
 
 export interface ConnectedWallet {
@@ -86,14 +88,25 @@ function problemOf(error: unknown): FundingProblem {
   return error.problem;
 }
 
+/** The same for a budget the server pays the fee for. It says no before it sends anything. */
+function passkeyProblemOf(error: unknown): FundingProblem {
+  if (!(error instanceof RelayError)) return problemOf(error);
+  if (error.reason === "busy" || error.reason === "full") return "feesBusy";
+  return REFUSALS[error.reason] ?? "failed";
+}
+
 const loadStellar = () => import("../stellar/budgets");
+
+/** The server didn't say no, so the budget may be open or may still open. */
+const mayHaveOpened = (error: unknown) =>
+  !(error instanceof RelayError) || error.reason === "unreachable" || error.reason === "network";
 
 /**
  * Opens a guest's budget and gets it registered. The slip is written before anything is sent, so
  * a refresh, a crash or a lost reply never leaves money in a budget this browser can't find.
  */
 export function useFunding(party: Party, person: Person, onReady: (slip: Slip) => void): Funding {
-  const { wallets, broken, approve, sign, forgetApproval } = useWallets(!party.demo);
+  const { wallets, broken, approve, sign, askPasskey, forgetApproval } = useWallets(!party.demo);
   const [forgetful, setForgetful] = useState(false);
   const [connected, setConnected] = useState<ConnectedWallet | null>(null);
   const [busy, setBusy] = useState<Funding["busy"]>(null);
@@ -146,74 +159,134 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
     [onReady],
   );
 
+  /** Shows each step as soon as it is done, so what went well isn't forgotten when the next fails. */
+  const prepare = async (wallet: Wallet, address: string) => {
+    const show = (account: AccountReply) => setConnected({ wallet, address, account });
+    const { account } = await prepareAccount(address, {
+      dollars: true,
+      onStage: setBusy,
+      onAccount: show,
+      sign: (unsigned) => sign(wallet, address, unsigned),
+    });
+    if (BigInt(account.dollars ?? 0) >= FREE_DOLLARS) return;
+    setBusy("paying");
+    show(await relay.setUpWallet(address));
+  };
+
   const connect = (wallet: Wallet) =>
     run(async () => {
       setBusy("connecting");
       const address = await wallet.connect();
-      setConnected({ wallet, address, account: await relay.account(address) });
+      const account = await relay.account(address);
+      setConnected({ wallet, address, account });
+      // Nothing is left to approve for a new passkey, so its account needs no tap of its own.
+      if (isContractAddress(address) && account.state === "missing") await prepare(wallet, address);
     }, setupProblemOf);
 
-  /** Shows each step as soon as it is done, so what went well isn't forgotten when the next fails. */
   const setUp = () =>
     run(async () => {
-      if (!connected) return;
-      const { wallet, address } = connected;
-      const show = (account: AccountReply) => setConnected({ wallet, address, account });
-      const { account } = await prepareAccount(address, {
-        onStage: setBusy,
-        onAccount: show,
-        sign: (unsigned) => sign(wallet, address, unsigned),
-      });
-      if (BigInt(account.dollars ?? 0) >= FREE_DOLLARS) return;
-      setBusy("paying");
-      show(await relay.setUpWallet(address));
+      if (connected) await prepare(connected.wallet, connected.address);
     }, setupProblemOf);
 
-  const fund = (amount: bigint) =>
-    run(async () => {
-      if (!connected) return;
-      if (!slips.canKeep()) throw { problem: "forgetful" } satisfies Problem;
-      const { wallet, address } = connected;
-      setBusy("preparing");
-      const stellar = await loadStellar();
-      const key = stellar.newSprayKey();
-      const deposit = dollars(amount);
-      const unsigned = await stellar.prepareBudget({
-        funder: address,
-        commitmentKey: key.publicKey,
-        party: party.contract,
-        deposit,
-      });
-      setBusy("sign");
-      const signed = await sign(wallet, address, unsigned);
-      const slip: Slip = {
-        ...blankSlip(party, "me", person, key.secret),
-        channel: unsigned.channel,
-        deposit: String(deposit),
-        funder: address,
-        demo: false,
-        openHash: unsigned.hash,
-      };
-      // Without the slip the guest couldn't spray from this budget, so it isn't opened either.
-      if (!slips.save(slip)) {
-        slips.remove(slip);
-        throw { problem: "forgetful" } satisfies Problem;
-      }
-      setBusy("confirm");
-      try {
-        await stellar.submit(signed);
-      } catch (error) {
-        if (error instanceof StellarError && error.problem === "failed") slips.remove(slip);
-        else setUnfinished(slip);
-        // Stellar may have refused because the wallet changed since it was looked at.
-        await relay.account(address).then(
-          (account) => setConnected({ wallet, address, account }),
-          (failure: unknown) => console.warn("Couldn't check the wallet", failure),
-        );
-        throw error;
-      }
-      await register(slip);
+  /** Looks at the account again, because it isn't what it was when it was connected. */
+  const lookAgain = ({ wallet, address }: ConnectedWallet) =>
+    relay.account(address).then(
+      (account) => setConnected({ wallet, address, account }),
+      (failure: unknown) => console.warn("Couldn't check the wallet", failure),
+    );
+
+  /** Without the slip the guest couldn't spray from this budget, so it isn't opened either. */
+  const keep = (slip: Slip) => {
+    if (slips.save(slip)) return;
+    slips.remove(slip);
+    throw { problem: "forgetful" } satisfies Problem;
+  };
+
+  /** The passkey approves the budget, and the server pays the fee without being able to change it. */
+  const fundWithPasskey = async (from: ConnectedWallet, deposit: bigint) => {
+    setBusy("preparing");
+    const [{ newSprayKey }, { prepareBudget }] = await Promise.all([
+      loadStellar(),
+      import("../stellar/passkeys"),
+    ]);
+    const key = newSprayKey();
+    const prepared = await prepareBudget({
+      funder: from.address,
+      commitmentKey: key.publicKey,
+      party: party.contract,
+      deposit,
     });
+    setBusy("sign");
+    const budget = await askPasskey(prepared.approve);
+    const slip: Slip = {
+      ...blankSlip(party, "me", person, key.secret),
+      channel: prepared.channel,
+      deposit: String(deposit),
+      funder: from.address,
+      demo: false,
+      openHash: null,
+      approvedUntil: prepared.until,
+    };
+    keep(slip);
+    setBusy("confirm");
+    const opened = await relay.openBudget(party.code, budget).catch(async (error: unknown) => {
+      if (mayHaveOpened(error)) {
+        setUnfinished(slip);
+        throw { problem: "unconfirmed" } satisfies Problem;
+      }
+      slips.remove(slip);
+      await lookAgain(from);
+      throw error;
+    });
+    await register({ ...slip, openHash: opened.hash });
+  };
+
+  const fundWithWallet = async (from: ConnectedWallet, deposit: bigint) => {
+    const { wallet, address } = from;
+    setBusy("preparing");
+    const stellar = await loadStellar();
+    const key = stellar.newSprayKey();
+    const unsigned = await stellar.prepareBudget({
+      funder: address,
+      commitmentKey: key.publicKey,
+      party: party.contract,
+      deposit,
+    });
+    setBusy("sign");
+    const signed = await sign(wallet, address, unsigned);
+    const slip: Slip = {
+      ...blankSlip(party, "me", person, key.secret),
+      channel: unsigned.channel,
+      deposit: String(deposit),
+      funder: address,
+      demo: false,
+      openHash: unsigned.hash,
+    };
+    keep(slip);
+    setBusy("confirm");
+    try {
+      await stellar.submit(signed);
+    } catch (error) {
+      if (error instanceof StellarError && error.problem === "failed") slips.remove(slip);
+      else setUnfinished(slip);
+      // Stellar may have refused because the wallet changed since it was looked at.
+      await lookAgain(from);
+      throw error;
+    }
+    await register(slip);
+  };
+
+  const fund = (amount: bigint) => {
+    const passkey = connected !== null && isContractAddress(connected.address);
+    return run(
+      async () => {
+        if (!connected) return;
+        if (!slips.canKeep()) throw { problem: "forgetful" } satisfies Problem;
+        await (passkey ? fundWithPasskey : fundWithWallet)(connected, dollars(amount));
+      },
+      passkey ? passkeyProblemOf : problemOf,
+    );
+  };
 
   const fundDemo = () =>
     run(async () => {
@@ -227,11 +300,14 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
       if (!unfinished) return;
       setBusy("confirm");
       const stellar = await loadStellar();
-      const { channel, openHash, startedAt } = unfinished;
-      const { budget } = await stellar.readBudget(channel);
+      const { channel, openHash, startedAt, approvedUntil = Infinity } = unfinished;
+      const { budget, latestLedger } = await stellar.readBudget(channel);
       if (budget) {
         await register(unfinished);
-      } else if (openHash !== null && (await stellar.neverOpened(openHash, startedAt))) {
+      } else if (
+        latestLedger > approvedUntil ||
+        (openHash !== null && (await stellar.neverOpened(openHash, startedAt)))
+      ) {
         slips.remove(unfinished);
         setUnfinished(null);
         throw { problem: "failed" } satisfies Problem;

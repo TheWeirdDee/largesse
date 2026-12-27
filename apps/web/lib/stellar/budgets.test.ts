@@ -1,4 +1,5 @@
 import {
+  Address,
   Contract,
   Keypair,
   rpc,
@@ -10,12 +11,13 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NETWORK } from "../network";
 import {
+  askBack,
   budgetsOf,
   neverOpened,
-  prepareAsk,
-  prepareTake,
+  prepareContract,
   prepareTrustline,
   submit,
+  takeBack,
 } from "./budgets";
 
 const SIGNED_AT = 1_800_000_000;
@@ -177,9 +179,9 @@ describe("adding the dollar to a wallet", () => {
 
 describe("taking back a budget Stellar has archived", () => {
   it.each([
-    ["asking for it", prepareAsk],
-    ["taking it", prepareTake],
-  ])("keeps the list of what to restore when %s", async (_, prepare) => {
+    ["asking for it", askBack],
+    ["taking it", takeBack],
+  ])("keeps the list of what to restore when %s", async (_, call) => {
     const plain = new SorobanDataBuilder()
       .setReadWrite([new Contract(channelAt(7)).getFootprint()])
       .build();
@@ -201,7 +203,7 @@ describe("taking back a budget Stellar has archived", () => {
       transactionData: new SorobanDataBuilder(archived),
       result: { auth: [], retval: xdr.ScVal.scvVoid() },
     });
-    const { xdr: unsigned } = await prepare(channelAt(7), WALLET);
+    const { xdr: unsigned } = await prepareContract(WALLET, call(channelAt(7)));
     const envelope = TransactionBuilder.fromXDR(unsigned, NETWORK.passphrase).toEnvelope();
     expect(envelope.toXDR("hex")).toContain(archived.toXDR("hex"));
   });
@@ -256,5 +258,60 @@ describe("finding budgets with the wallet alone", () => {
   it("says so when Horizon doesn't answer", async () => {
     vi.stubGlobal("fetch", async () => new Response(null, { status: 503 }));
     await expect(budgetsOf(WALLET)).rejects.toMatchObject({ problem: "network" });
+  });
+});
+
+describe("finding budgets with a passkey alone", () => {
+  const NEWEST = 200_000;
+  const PASSKEY = channelAt(3);
+  /** A public server that remembers from ledger 100,000 on and stumbles over its first answers. */
+  const memory = (stumbles: number) => {
+    vi.useFakeTimers();
+    vi.spyOn(rpc.Server.prototype, "getHealth").mockResolvedValue({
+      status: "healthy",
+      latestLedger: NEWEST,
+      oldestLedger: 100_000,
+      ledgerRetentionWindow: 100_000,
+    });
+    const read = vi
+      .spyOn(rpc.Server.prototype, "getLedgerEntries")
+      .mockResolvedValue({ entries: [], latestLedger: NEWEST });
+    let left = stumbles;
+    const ranges: [number, number][] = [];
+    vi.spyOn(rpc.Server.prototype, "getEvents").mockImplementation(async (request) => {
+      if (left-- > 0) throw { code: -32603, message: "internal error" };
+      const [from, to] = [request.startLedger ?? 0, request.endLedger ?? 0];
+      ranges.push([from, to]);
+      const topic = [
+        xdr.ScVal.scvSymbol("transfer"),
+        Address.fromString(PASSKEY).toScVal(),
+        Address.fromString(from < 110_000 ? channelAt(7) : WALLET).toScVal(),
+      ];
+      // Only the fields the app reads are here.
+      return Object.assign(Object.create(null), { events: [{ topic }] });
+    });
+    return { read, ranges };
+  };
+
+  afterEach(() => vi.useRealTimers());
+
+  it("asks about every ledger the server remembers, and again when it stumbles", async () => {
+    const { read, ranges } = memory(3);
+    const search = budgetsOf(PASSKEY);
+    await vi.runAllTimersAsync();
+    expect(await search).toEqual([]);
+    const sorted = ranges.sort(([a], [b]) => a - b);
+    expect(sorted[0]?.[0]).toBe(100_100);
+    expect(sorted.at(-1)?.[1]).toBe(NEWEST + 1);
+    for (const [i, [from]] of sorted.entries()) if (i > 0) expect(from).toBe(sorted[i - 1]?.[1]);
+    // Only the contract it paid is read, and not the wallet.
+    expect(read.mock.calls.map((keys) => keys.length)).toEqual([2]);
+  });
+
+  it("says so when the server keeps failing", async () => {
+    memory(1000);
+    const search = expect(budgetsOf(PASSKEY)).rejects.toMatchObject({ problem: "network" });
+    await vi.runAllTimersAsync();
+    await search;
   });
 });

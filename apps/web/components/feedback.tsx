@@ -46,6 +46,7 @@ export function SetupProgress({
 }: {
   stage: SetupStage;
   wallet: string;
+  /** Set while the wallet waits for a tap. A passkey never does here, as it has nothing to approve. */
   approve: (() => void) | null;
 }) {
   if (!approve) return <Working text={words.stages[stage](wallet)} />;

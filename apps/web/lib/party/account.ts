@@ -1,4 +1,5 @@
 import { type AccountReply, FEES } from "@largesse/core/wire";
+import { isContractAddress } from "../address";
 import { StellarError, WalletError } from "../stellar/errors";
 import { RelayError, relay } from "./relay";
 
@@ -9,6 +10,8 @@ export type SetupProblem =
   | "noWallet"
   | "rejected"
   | "shut"
+  | "noPasskey"
+  | "noAccount"
   | "wrongNetwork"
   | "walletFailed"
   | "issuer"
@@ -56,7 +59,18 @@ export function setupProblemOf(error: unknown): SetupProblem {
   return "setupFailed";
 }
 
-export const canPayFees = ({ lumens }: AccountReply) => BigInt(lumens) >= FEES;
+/** Nobody pays fees from a passkey's account, so it needs no lumens. */
+export const canPayFees = (address: string, { lumens }: AccountReply) =>
+  isContractAddress(address) || BigInt(lumens) >= FEES;
+
+/** The passkey was made before this, and nothing has to be approved to open its account. */
+async function openForPasskey(address: string, dollars: boolean): Promise<AccountReply> {
+  const { storedAccount } = await import("../stellar/passkeys");
+  const stored = storedAccount();
+  if (stored?.address !== address || !stored.opening) throw new SetupError("noAccount");
+  const { credentialId, publicKey, opening } = stored;
+  return relay.openPasskey({ ...opening, credentialId, publicKey, dollars });
+}
 
 /**
  * Makes an account able to hold the test dollar, from wherever it is now: opens it, has its owner
@@ -66,10 +80,13 @@ export const canPayFees = ({ lumens }: AccountReply) => BigInt(lumens) >= FEES;
 export async function prepareAccount(
   address: string,
   {
+    dollars = false,
     onStage,
     onAccount,
     sign,
   }: {
+    /** Whether a passkey's new account gets test dollars while it opens. */
+    dollars?: boolean;
     onStage: (stage: SetupStage) => void;
     onAccount: (account: AccountReply) => void;
     sign: (unsigned: { xdr: string; hash: string }) => Promise<string>;
@@ -82,10 +99,19 @@ export async function prepareAccount(
   };
   onStage("checking");
   let account = await look();
+  if (isContractAddress(address)) {
+    if (account.state === "missing") {
+      onStage("opening");
+      account = await openForPasskey(address, dollars);
+      onAccount(account);
+    }
+    if (account.state !== "ready") throw new SetupError("setupFailed");
+    return { account, hash: null };
+  }
   if (account.state === "issuer" || account.state === "unauthorized") {
     throw new SetupError(account.state);
   }
-  if (account.state === "missing" || account.state === "poor" || !canPayFees(account)) {
+  if (account.state === "missing" || account.state === "poor" || !canPayFees(address, account)) {
     onStage("opening");
     account = await relay.openAccount(address);
     onAccount(account);

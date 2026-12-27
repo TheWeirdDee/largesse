@@ -52,7 +52,9 @@ export function WalletList({
               className="group flex min-h-16 w-full items-center justify-between gap-4 border-t border-ink/30 py-2 text-left hover:border-ink"
             >
               <span>
-                <b className="block text-xl font-[720] tracking-[-0.02em]">{wallet.name}</b>
+                <b className="block text-xl font-[720] tracking-[-0.02em]">
+                  {words.walletNames[wallet.id]}
+                </b>
                 <span className="text-ink-soft">{words.wallets[wallet.id]}</span>
               </span>
               <ChevronRight

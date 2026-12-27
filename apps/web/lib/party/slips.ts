@@ -20,6 +20,8 @@ export interface Slip {
   place: string | null;
   openHash: string | null;
   startedAt: number;
+  /** For a budget a passkey approved: the last ledger it could still have opened in. */
+  approvedUntil?: number;
   /** The guest's id at the party, once the server has checked the budget. */
   guest: string | null;
   accepted: string;

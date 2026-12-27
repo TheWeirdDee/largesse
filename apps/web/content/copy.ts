@@ -281,7 +281,8 @@ export const copy = {
       title: "Who's being sprayed?",
       name: "Celebrant's name",
       address: "Celebrant's Stellar address",
-      addressHint: "All the money sprayed goes to this account. It starts with G.",
+      addressHint:
+        "All the money sprayed goes to this account. It starts with G, or with C if they use a passkey.",
       fixed: "This can't be changed after the party is created. Not by you, and not by us.",
       checking: "Checking the account on Stellar",
       /** What the ledger says about the account. */
@@ -305,8 +306,8 @@ export const copy = {
       copyBlankLink: "Copy a link to send the celebrant",
       linkCopied: "Link copied. Send it to them",
       watching:
-        "They open the link, pick their wallet and approve. This page checks every few seconds and tells you when it's ready.",
-      blankLinkHint: "They pick a wallet, we get it ready, and they send you the address.",
+        "They open the link and approve in their wallet. This page checks every few seconds and tells you when it's ready.",
+      blankLinkHint: "They use a passkey or their own wallet, we get it ready, and they send you the address.",
       setUpHere: "The wallet is on this device",
       changed:
         "The celebrant's account can't receive dollars any more. Change it above to see what it needs.",
@@ -454,8 +455,19 @@ export const copy = {
       other: "Other",
       otherAmount: "Amount in dollars",
       invalid: "Type a whole dollar amount from $1 to $1,000.",
-      wallet: "Pay from your Stellar wallet",
+      wallet: "Pay with a passkey or a wallet",
+      walletNames: {
+        yourPasskey: "Your passkey",
+        newPasskey: "New passkey",
+        foundPasskey: "A passkey you made here before",
+        freighter: "Freighter",
+        albedo: "Albedo",
+        xbull: "xBull",
+      },
       wallets: {
+        yourPasskey: "The one this browser remembers",
+        newPasskey: "Your face, finger or screen lock. Nothing to install",
+        foundPasskey: "From this device, or one that shares your passkeys",
         freighter: "Your browser extension",
         albedo: "Opens in a window, nothing to install",
         xbull: "Opens in a window, or the extension",
@@ -483,14 +495,18 @@ export const copy = {
       tooLate: "The party ended before your budget was checked. You can take it back yourself.",
       demoBusy: (wait: number | null) =>
         `There are no demo budgets free right now. ${tryAgain(wait)}`,
+      feesBusy: (wait: number | null) =>
+        `We can't pay the fee for another budget right now. Nothing was funded. ${tryAgain(wait)}`,
       forgetful:
         "This browser can't keep a budget safe. Private windows and full phones do that. Nothing was funded. Open the invitation in a normal window, or on another device, and join from there.",
       walletsBroken: "The wallets didn't load. Check your connection and load the page again.",
       help: {
-        title: "First time with a Stellar wallet?",
+        title: "First time here?",
         points: [
-          "No wallet yet? Choose Albedo. It opens in a window and there's nothing to install.",
-          "The first time, you may approve twice. Once so your wallet can hold the test dollar, and once to fund the budget.",
+          "No wallet? Choose New passkey. We open a free test account for it and put test dollars in. We also pay Stellar's small fees.",
+          "Passkey accounts are an experiment on testnet. The passkey only works on this website, and losing it means losing the account.",
+          "If this device can't make a passkey, choose Albedo. It opens in a window and there's nothing to install.",
+          "With a wallet, you may approve twice the first time. Once so it can hold the test dollar, and once to fund the budget.",
           "Test dollars are free and worth nothing. You never need real money here.",
           "If no window opens, allow pop-ups for this site and tap again. If you decline, nothing leaves your wallet.",
           "If you lose your connection halfway, open the invitation again on this device. Your budget is picked up where it was, and you can always take it back from your own wallet.",
@@ -504,6 +520,13 @@ export const copy = {
         confirm: "Waiting for Stellar to confirm",
         verify: "Checking the budget before you spray",
       },
+      passkeySteps: {
+        sign: "Approve it with your passkey",
+        confirm: "Waiting for Stellar to confirm",
+        verify: "Checking the budget before you spray",
+      },
+      passkeyHint:
+        "Your device asks for your face, finger or screen lock. That approves this budget only.",
       existing: (amount: string) => `You already have a ${amount} budget at this party.`,
       resume: "Carry on spraying",
     },
@@ -663,6 +686,9 @@ export const copy = {
       noTrustline:
         "Your testnet account is open. One step is left: approve the test dollar in your wallet, so it can hold it.",
     },
+    /** A passkey's account that was started and not finished. */
+    passkeyUnopened:
+      "Your passkey is made, but its account isn't open yet. We open it for free, with test dollars in it.",
     stages: {
       checking: (_wallet: string) => "Checking the account on Stellar",
       opening: (_wallet: string) => "Opening your testnet account",
@@ -677,6 +703,9 @@ export const copy = {
         "No wallet opened. Check that your wallet app or browser allows pop-ups, then try again.",
       rejected: "Your wallet declined. Nothing left your account.",
       shut: "The wallet closed before it answered. Nothing left your account. Try again, and stay in the wallet until it closes by itself.",
+      noPasskey:
+        "No passkey was used, so nothing happened. Try again, or pick a wallet if this device has no passkeys.",
+      noAccount: "That passkey has no account here. Make a new one, or pick a wallet.",
       walletFailed: "Your wallet stopped before it was done. Nothing left your account. Try again.",
       wrongNetwork:
         "Your wallet is on another network, so nothing was asked of it. Open Freighter, pick Test Net from the network list at the top, then try again here.",
@@ -702,14 +731,15 @@ export const copy = {
     pageTitle: "Get ready to be sprayed",
     title: "Get ready to be sprayed",
     intro:
-      "Someone is throwing a party for you. This gets your Stellar wallet ready, so what the guests spray can reach you.",
+      "Someone is throwing a party for you. This gets an account ready for you, so what the guests spray can reach you.",
     points: [
       "It's free. We open your testnet account if you don't have one.",
-      "You approve one thing: that your wallet may hold the test dollar. It can't move your money.",
+      "With a passkey there's nothing to install. Your face, finger or screen lock is all you need.",
+      "With a wallet you approve one thing: that it may hold the test dollar. That can't move your money.",
       "We never ask for a secret key or a recovery phrase. Don't type one on any page, this one included.",
     ],
     askedFor: "The host wants to pay this account",
-    choose: "Choose your wallet",
+    choose: "Choose a passkey or your wallet",
     carryOn: "Carry on",
     broken: "This link is damaged. Ask the host to copy it again.",
     stranger: (chosen: string, expected: string) =>
@@ -721,13 +751,15 @@ export const copy = {
     tellHost: (address: string) =>
       `We checked ${address} on Stellar. Now send the whole address to the host. They need it to start the party.`,
     copyAddress: "Copy your address",
+    passkeyAccount:
+      "Your passkey only works on this website. After the party you can move the money to any wallet, from the page for taking back a budget.",
   },
 
   recover: {
     pageTitle: "Take back a budget",
     title: "Take back your budget",
     intro:
-      "This page talks straight to Stellar. It works even if the party server is gone, as long as you have the wallet that funded the budget.",
+      "This page talks straight to Stellar. It works even if the party server is gone, as long as you have the wallet or passkey that funded the budget.",
     found: "Budgets on this device",
     none: "No budgets are saved on this device.",
     address: "Budget contract address",
@@ -737,8 +769,19 @@ export const copy = {
     looking: "Reading it from Stellar",
     notFound: "Stellar has no Largesse budget at that address.",
     lost: "Don't have the address?",
-    lostHint: "Connect the wallet you paid with. Stellar remembers what it paid for.",
+    lostHint: "Connect the wallet or passkey you paid with. Stellar remembers what it paid for.",
     noneFound: "This wallet has no money in any budget.",
+    noPasskey: "No passkey was used, so nothing happened. Try again.",
+    noAccount: "That passkey has no account here.",
+    noTaker:
+      "That address can't take test dollars. Check it, and that the wallet holds the test dollar already.",
+    purse: (amount: string) => `${amount} in your passkey's account`,
+    purseHint:
+      "The passkey only works on this website. You can move the money to a wallet that works anywhere.",
+    moveTo: "Where to",
+    moveToHint: "A Stellar address that already holds the test dollar.",
+    move: (amount: string) => `Move ${amount}`,
+    moved: (amount: string, to: string) => `${amount} moved to ${to}.`,
     mine: "Budgets this wallet paid for",
     networkDown: "We couldn't reach Stellar. Try again.",
     noWallet: "No wallet opened. Allow pop-ups for this site, then try again.",
@@ -763,7 +806,7 @@ export const copy = {
     accepted: "Your wallet can hold the test dollar again.",
     wrongWallet: "That isn't the wallet that funded this budget.",
     wrongNetwork:
-        "Your wallet is on another network, so nothing was asked of it. Open Freighter, pick Test Net from the network list at the top, then try again here.",
+      "Your wallet is on another network, so nothing was asked of it. Open Freighter, pick Test Net from the network list at the top, then try again here.",
     demo: "Largesse funded this demo budget, so only Largesse can take it back.",
     declined: "Your wallet declined. Nothing changed.",
     failed: "Stellar refused that. Nothing changed.",
@@ -775,7 +818,7 @@ export const copy = {
     working: "Waiting for Stellar to confirm",
     preparing: "Getting it ready to sign",
     steps: [
-      "Connect the wallet that funded the budget.",
+      "Connect the wallet or passkey that funded the budget.",
       "Ask for it back. That starts a wait of about 12 hours.",
       "Return after the wait and take back what hasn't been paid out.",
     ],
@@ -836,7 +879,7 @@ export const copy = {
     parts: [
       {
         title: "One deposit",
-        text: "You move your budget into a small contract of its own. It has your address on one side and the party's on the other. This is a real transaction, and you sign it in your wallet. If the wallet has never held the dollar, it asks you to allow that first.",
+        text: "You move your budget into a small contract of its own. It has your address on one side and the party's on the other. This is a real transaction, and you approve it in your wallet or with a passkey. With a passkey we pay the fee, and we can't change what you approved.",
       },
       {
         title: "Many signatures",

@@ -1,0 +1,268 @@
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { type Browser, expect, type Page, test } from "@playwright/test";
+import { NETWORK } from "../lib/network";
+import { look } from "./look";
+import { TestPasskeys } from "./passkey";
+import { device, flick, PHONE, sprayed } from "./play";
+
+/** See apps/relay/test/simulate.ts for what can be made to go wrong. */
+const make = async (order: string) => {
+  const response = await fetch(`http://127.0.0.1:8788/${order}`);
+  if (!response.ok) throw new Error(`${order}: ${await response.text()}`);
+  return response.text();
+};
+const opened = () => make("passkeys");
+
+const RELAY = "http://localhost:8787";
+const STORED = "largesse.passkey";
+/** The ledger the pretend Stellar server is at. Tests move it on. */
+let ledger = 1000;
+
+test.beforeEach(async () => {
+  ledger = 1000;
+  await make("reset");
+});
+test.afterEach(async ({ browser }) => {
+  for (const context of browser.contexts()) await context.close();
+});
+
+/** The browser asks Stellar itself which ledger it is at, and what a budget holds. */
+const stellar = (page: Page) =>
+  page.route(NETWORK.rpcUrl, async (route) => {
+    const { id, method } = route.request().postDataJSON();
+    const result =
+      method === "getHealth"
+        ? { status: "healthy", latestLedger: ledger, oldestLedger: 1, ledgerRetentionWindow: 1000 }
+        : { entries: [], latestLedger: ledger };
+    await route.fulfill({ json: { jsonrpc: "2.0", id, result } });
+  });
+
+async function phoneOf(browser: Browser) {
+  const phone = await device(browser, PHONE);
+  await stellar(phone);
+  return { phone, passkeys: await TestPasskeys.on(phone) };
+}
+
+async function newParty(celebrantAddress?: string) {
+  const address = celebrantAddress ?? (await make(""));
+  const token = randomBytes(32).toString("hex");
+  const details = { name: "Mama turns 60", celebrantName: "Mama", hostName: "Kemi", date: null };
+  const response = await fetch(`${RELAY}/parties`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...details, celebrantAddress: address, token }),
+  });
+  const { code } = await response.json();
+  return String(code);
+}
+
+async function atTheBudget(page: Page, code: string) {
+  await page.goto(`/p/${code}`);
+  await page.getByRole("button", { name: "Join the party" }).click();
+  await page.getByLabel("Your name").fill("Aunty Ronke");
+  await page.getByRole("button", { name: "Continue" }).click();
+}
+
+const newPasskey = (page: Page) => page.getByRole("button", { name: "New passkey" });
+const fund = (page: Page, amount = 50) =>
+  page.getByRole("button", { name: `Fund $${amount}`, exact: true });
+
+test("a guest with nothing at all sprays after two taps and two passkey prompts", async ({
+  browser,
+}) => {
+  const { phone, passkeys } = await phoneOf(browser);
+  const code = await newParty();
+  await atTheBudget(phone, code);
+  await expect(newPasskey(phone)).toBeVisible();
+  await look(phone, "passkey-choices");
+  await newPasskey(phone).click();
+  await expect(phone.getByText("$250 available")).toBeVisible();
+  await look(phone, "passkey-ready");
+  await fund(phone).click();
+  await expect(phone.getByText("Flick it up, or tap")).toBeVisible();
+  expect(await opened()).toBe("1 accounts, 1 budgets");
+  expect(await passkeys.all()).toHaveLength(1);
+  await flick(phone, 20);
+  await sprayed(phone, "$20");
+
+  // The seat is still theirs after a reload, without another prompt.
+  await passkeys.refuse();
+  await phone.reload();
+  await sprayed(phone, "$20");
+  await flick(phone, 5);
+  await sprayed(phone, "$25");
+
+  // Their own proof of it, with no key inside.
+  await phone.getByRole("button", { name: "Budget details" }).click();
+  await look(phone, "passkey-proof");
+  const file = phone.waitForEvent("download");
+  await phone.getByRole("button", { name: "Download your signed total" }).click();
+  const stream = await (await file).createReadStream();
+  let text = "";
+  for await (const part of stream) text += part;
+  expect(JSON.parse(text).totals).toEqual([
+    expect.objectContaining({
+      amount: "250000000",
+      signature: expect.stringMatching(/^[0-9a-f]{128}$/),
+    }),
+  ]);
+  const { key } = await phone.evaluate(
+    (name) => JSON.parse(localStorage.getItem(name) ?? "{}"),
+    `largesse.slip.${code}.me`,
+  );
+  expect(key).toMatch(/^S/);
+  expect(text).not.toContain(key);
+});
+
+test("a refused passkey opens nothing, and the guest can try again", async ({ browser }) => {
+  const { phone, passkeys } = await phoneOf(browser);
+  await passkeys.refuse();
+  await atTheBudget(phone, await newParty());
+  await newPasskey(phone).click();
+  await expect(phone.getByText("No passkey was used, so nothing happened.")).toBeInViewport();
+  await look(phone, "passkey-refused");
+  expect(await opened()).toBe("0 accounts, 0 budgets");
+
+  await passkeys.refuse(false);
+  await newPasskey(phone).click();
+  await expect(phone.getByText("$250 available")).toBeVisible();
+  // The budget can be refused too, and nothing leaves the account.
+  await passkeys.refuse();
+  await fund(phone).click();
+  await expect(phone.getByText("No passkey was used, so nothing happened.")).toBeInViewport();
+  await expect(phone.getByText("$250 available")).toBeVisible();
+  expect(await opened()).toBe("1 accounts, 0 budgets");
+});
+
+test("an account whose opening was cut off is finished with the same passkey", async ({
+  browser,
+}) => {
+  const { phone, passkeys } = await phoneOf(browser);
+  const code = await newParty();
+  await phone.route(`${RELAY}/passkeys`, (route) => route.abort());
+  await atTheBudget(phone, code);
+  await newPasskey(phone).click();
+  await expect(phone.getByText("We couldn't reach the party server.")).toBeVisible();
+  await expect(phone.getByText("its account isn't open yet")).toBeVisible();
+  await look(phone, "passkey-unopened");
+
+  await phone.unroute(`${RELAY}/passkeys`);
+  await atTheBudget(phone, code);
+  await phone.getByRole("button", { name: "Your passkey" }).click();
+  await expect(phone.getByText("$250 available")).toBeVisible();
+  expect(await opened()).toBe("1 accounts, 0 budgets");
+  expect(await passkeys.all()).toHaveLength(1);
+});
+
+test("a budget whose opening was cut off is never paid for twice", async ({ browser }) => {
+  const { phone } = await phoneOf(browser);
+  const code = await newParty();
+  await atTheBudget(phone, code);
+  await newPasskey(phone).click();
+  await phone.route(`${RELAY}/parties/*/budgets`, (route) => route.abort());
+  await fund(phone).click();
+  await expect(phone.getByText("Don't fund again.")).toBeVisible();
+  await expect(fund(phone)).toHaveCount(0);
+  // Still the only offer after a reload, for as long as the approval could be used.
+  await phone.reload();
+  await phone.getByRole("button", { name: "Carry on spraying" }).click();
+  await expect(phone.getByText("Don't fund again.")).toBeVisible();
+  // Once it can't be, the budget never opened and the guest may start over.
+  ledger += 100;
+  await phone.getByRole("button", { name: "Check again" }).click();
+  await expect(phone.getByText("The budget didn't open.")).toBeVisible();
+  await phone.unroute(`${RELAY}/parties/*/budgets`);
+  await phone.getByRole("button", { name: "Your passkey" }).click();
+  await fund(phone).click();
+  await expect(phone.getByText("Flick it up, or tap")).toBeVisible();
+  expect(await opened()).toBe("1 accounts, 1 budgets");
+});
+
+test("an approval the network refuses leaves the guest where they were", async ({ browser }) => {
+  const { phone } = await phoneOf(browser);
+  await atTheBudget(phone, await newParty());
+  await newPasskey(phone).click();
+  await expect(phone.getByText("$250 available")).toBeVisible();
+  await make("refuseApprovals");
+  await fund(phone).click();
+  await expect(phone.getByText("The budget didn't open.")).toBeVisible();
+  await expect(phone.getByText("$250 available")).toBeVisible();
+  await make("heal");
+  await fund(phone).click();
+  await expect(phone.getByText("Flick it up, or tap")).toBeVisible();
+});
+
+test("two quick taps make one passkey and one budget", async ({ browser }) => {
+  const { phone, passkeys } = await phoneOf(browser);
+  await atTheBudget(phone, await newParty());
+  await newPasskey(phone).dblclick();
+  await expect(phone.getByText("$250 available")).toBeVisible();
+  await fund(phone).dblclick();
+  await expect(phone.getByText("Flick it up, or tap")).toBeVisible();
+  expect(await passkeys.all()).toHaveLength(1);
+  expect(await opened()).toBe("1 accounts, 1 budgets");
+});
+
+test("a celebrant without a wallet is ready with one prompt, and the host sees it", async ({
+  browser,
+}) => {
+  const { phone } = await phoneOf(browser);
+  await phone.goto("/receive");
+  await newPasskey(phone).click();
+  await expect(phone.getByText("Your account can receive dollars.")).toBeVisible();
+  await look(phone, "passkey-celebrant");
+  const address = await phone.evaluate(
+    (name) => JSON.parse(localStorage.getItem(name) ?? "{}").address,
+    STORED,
+  );
+  expect(address).toMatch(/^C[A-Z2-7]{55}$/);
+  await expect(phone.getByText(address)).toBeVisible();
+
+  const host = await device(browser);
+  await host.goto("/host");
+  await host.getByLabel("Party name").fill("Mama turns 60");
+  await host.getByLabel("Your name").fill("Kemi");
+  await host.getByRole("button", { name: "Continue" }).click();
+  await host.getByLabel("Celebrant's name").fill("Mama");
+  await host.getByLabel("Celebrant's Stellar address").fill(address);
+  await expect(host.getByText("This account can receive dollars.")).toBeVisible();
+  await look(host, "passkey-host");
+});
+
+test("a browser without passkeys still offers every wallet", async ({ browser }) => {
+  const phone = await device(browser, PHONE);
+  await phone.addInitScript(() => Reflect.deleteProperty(window, "PublicKeyCredential"));
+  await atTheBudget(phone, await newParty());
+  await expect(phone.getByRole("button", { name: "Albedo" })).toBeVisible();
+  await expect(phone.getByRole("button", { name: "xBull" })).toBeVisible();
+  await expect(phone.getByRole("button", { name: /passkey/i })).toHaveCount(0);
+});
+
+test("a server that claims more than the phone signed gets nothing on top", async ({ browser }) => {
+  const { phone } = await phoneOf(browser);
+  const code = await newParty();
+  await atTheBudget(phone, code);
+  await newPasskey(phone).click();
+  await fund(phone).click();
+  await expect(phone.getByText("Flick it up, or tap")).toBeVisible();
+  await flick(phone, 20);
+  await sprayed(phone, "$20");
+  // From here on the server says $45 wherever it means $20.
+  await phone.routeWebSocket(/\/live$/, (page) => {
+    const server = page.connectToServer();
+    server.onMessage((text) => page.send(String(text).replaceAll('"200000000"', '"450000000"')));
+  });
+  await phone.reload();
+  await expect(
+    phone.getByText("The party server says you sprayed more than this phone signed."),
+  ).toBeVisible();
+  await expect(phone.getByRole("button", { name: /^Flick \$/ })).toBeDisabled();
+  await look(phone, "disputed");
+  // The guest's own file goes on saying what they signed.
+  await phone.getByRole("button", { name: "Budget details" }).click();
+  const file = phone.waitForEvent("download");
+  await phone.getByRole("button", { name: "Download your signed total" }).click();
+  const path = await (await file).path();
+  expect(JSON.parse(readFileSync(path, "utf8")).totals[0].amount).toBe("200000000");
+});

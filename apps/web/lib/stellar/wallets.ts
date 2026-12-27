@@ -3,13 +3,18 @@ import { WalletError } from "./errors";
 import { inWalletWindow } from "./wallet-window";
 
 export interface Wallet {
-  id: "freighter" | "albedo" | "xbull";
+  id: PasskeyChoice | "freighter" | "albedo" | "xbull";
   name: string;
   /** Opens in a window of its own, which browsers only allow straight after a tap. */
   popup: boolean;
   connect: () => Promise<string>;
   sign: (xdr: string, address: string) => Promise<string>;
 }
+
+/** Passkeys approve in another way than wallets do, and somebody else pays their fees. */
+export const isPasskey = ({ id }: Wallet) => id.endsWith("Passkey");
+
+export type PasskeyChoice = "yourPasskey" | "newPasskey" | "foundPasskey";
 
 /** Each wallet reports a refusal in its own words, so this looks for the usual ones. */
 function explain(error: unknown): WalletError {

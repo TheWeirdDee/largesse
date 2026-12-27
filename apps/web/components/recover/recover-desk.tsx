@@ -18,6 +18,7 @@ import { TestnetMark } from "../testnet-mark";
 import styles from "./recover.module.css";
 
 const words = copy.recover;
+const names = copy.guest.budget.walletNames;
 
 /** Takes a budget back with nothing but a wallet and a public Stellar server. */
 export function RecoverDesk() {
@@ -100,15 +101,18 @@ export function RecoverDesk() {
             {problem ? <Trouble>{words[problem]}</Trouble> : null}
             <div className="mt-10">
               {recovery.mine ? (
-                <Choices
-                  title={words.mine}
-                  choices={recovery.mine.map(({ channel, balance }) => ({
-                    channel,
-                    name: formatDollars(balance),
-                  }))}
-                  busy={busy !== null}
-                  onOpen={open}
-                />
+                <>
+                  <Choices
+                    title={words.mine}
+                    choices={recovery.mine.map(({ channel, balance }) => ({
+                      channel,
+                      name: formatDollars(balance),
+                    }))}
+                    busy={busy !== null}
+                    onOpen={open}
+                  />
+                  <MoveOut recovery={recovery} />
+                </>
               ) : (
                 <>
                   <h2 className="headline text-2xl">{words.lost}</h2>
@@ -160,6 +164,68 @@ function Choices({
   );
 }
 
+/** A passkey only works on this site. This moves its money to a wallet that works anywhere. */
+function MoveOut({ recovery }: { recovery: Recovery }) {
+  const { purse, moved, move, busy, approve } = recovery;
+  const [to, setTo] = useState("");
+  return (
+    <section>
+      {moved ? (
+        <p role="status" className="mb-6 flex gap-3 text-lg font-[650] text-good">
+          <Check aria-hidden="true" strokeWidth={3} className="mt-0.5 size-6 shrink-0" />
+          <span>
+            {words.moved(formatDollars(moved.amount), shorten(moved.to, 5))}{" "}
+            <a
+              href={explorerTransaction(moved.hash)}
+              target="_blank"
+              rel="noreferrer"
+              className="link"
+            >
+              {copy.site.transaction}
+            </a>
+          </span>
+        </p>
+      ) : null}
+      {purse ? (
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            move(to.trim());
+          }}
+        >
+          <h2 className="headline text-3xl">{words.purse(formatDollars(purse.dollars))}</h2>
+          <p className="mt-2 mb-5">{words.purseHint}</p>
+          <Field
+            label={words.moveTo}
+            hint={words.moveToHint}
+            value={to}
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            className="typed !text-lg"
+            onChange={(event) => setTo(event.target.value.toUpperCase())}
+          />
+          {approve ? (
+            <Button className="mt-6 w-full" onClick={approve}>
+              {copy.guest.budget.open("your passkey")}
+            </Button>
+          ) : (
+            <Button type="submit" className="mt-6 w-full" disabled={busy !== null || to === ""}>
+              {busy ? <Spinner /> : null}
+              {busy === "confirm"
+                ? words.working
+                : busy
+                  ? words.preparing
+                  : words.move(formatDollars(purse.dollars))}
+            </Button>
+          )}
+        </form>
+      ) : null}
+    </section>
+  );
+}
+
 function Wallets({ recovery, onPick }: { recovery: Recovery; onPick: (wallet: Wallet) => void }) {
   if (recovery.broken) {
     return (
@@ -182,7 +248,7 @@ function Wallets({ recovery, onPick }: { recovery: Recovery; onPick: (wallet: Wa
             className="flex min-h-15 w-full items-center justify-between gap-4 py-2 text-left hover:bg-ink/6"
           >
             <span>
-              <span className="block text-xl font-[700]">{one.name}</span>
+              <span className="block text-xl font-[700]">{names[one.id]}</span>
               <span className="small-print">{copy.guest.budget.wallets[one.id]}</span>
             </span>
             <ArrowUpRight aria-hidden="true" />

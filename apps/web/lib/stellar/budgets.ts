@@ -6,15 +6,20 @@ import {
   openBudget,
   readBudgets,
   readHolder,
+  readPasskeyHolder,
   signCommitment,
   WAIT_LEDGERS,
 } from "@largesse/core";
 import {
   Account,
+  Address,
   Asset,
   Keypair,
+  nativeToScVal,
   Operation,
   rpc,
+  StrKey,
+  scValToNative,
   Transaction,
   TransactionBuilder,
   xdr,
@@ -85,12 +90,30 @@ const call = (channel: string, name: string) =>
   Operation.invokeContractFunction({ contract: channel, function: name, args: [] });
 
 /** Starts the wait. Only the account that funded the budget can do this. */
-export const prepareAsk = (channel: string, funder: string) =>
-  prepareContract(funder, call(channel, "close_start"));
-
+export const askBack = (channel: string) => call(channel, "close_start");
 /** Moves what's left back to the funder, once the wait is over. */
-export const prepareTake = (channel: string, funder: string) =>
-  prepareContract(funder, call(channel, "refund"));
+export const takeBack = (channel: string) => call(channel, "refund");
+
+/** Moves dollars from one account to another. Passkey accounts have no other way to do that. */
+export const moveDollars = (from: string, to: string, amount: bigint) =>
+  Operation.invokeContractFunction({
+    contract: NETWORK.token,
+    function: "transfer",
+    args: [
+      Address.fromString(from).toScVal(),
+      Address.fromString(to).toScVal(),
+      nativeToScVal(amount, { type: "i128" }),
+    ],
+  });
+
+/** The health check is the smallest answer that has it. The ledger itself can be a megabyte. */
+export async function latestLedger(): Promise<number> {
+  try {
+    return (await server.getHealth()).latestLedger;
+  } catch (error) {
+    throw new StellarError("network", String(error));
+  }
+}
 
 export async function readBudget(
   channel: string,
@@ -117,21 +140,8 @@ const PAGES = 5;
  * what every account did, and the ledger says which of the contracts it paid are budgets of ours.
  */
 export async function budgetsOf(wallet: string): Promise<Budget[]> {
-  const paid = new Set<string>();
-  let url = `${NETWORK.horizonUrl}/accounts/${wallet}/operations?order=desc&limit=${PAGE}`;
   try {
-    for (let page = 0; page < PAGES; page++) {
-      const reply = await fetch(url);
-      if (reply.status === 404) return [];
-      if (!reply.ok) throw new Error(`Horizon answered ${reply.status}`);
-      const { _links, _embedded }: Operations = await reply.json();
-      for (const { asset_balance_changes: changes = [] } of _embedded.records) {
-        for (const { from, to } of changes)
-          if (from === wallet && to?.startsWith("C")) paid.add(to);
-      }
-      if (_embedded.records.length < PAGE) break;
-      url = _links.next.href;
-    }
+    const paid = await (StrKey.isValidContract(wallet) ? paidByPasskey : paidByAccount)(wallet);
     const { budgets } = await readBudgets(server, NETWORK.token, [...paid]);
     return [...budgets.values()].filter(
       ({ wasm, funder, balance }) =>
@@ -139,6 +149,73 @@ export async function budgetsOf(wallet: string): Promise<Budget[]> {
     );
   } catch (error) {
     throw new StellarError("network", String(error));
+  }
+}
+
+async function paidByAccount(wallet: string): Promise<Set<string>> {
+  const paid = new Set<string>();
+  let url = `${NETWORK.horizonUrl}/accounts/${wallet}/operations?order=desc&limit=${PAGE}`;
+  for (let page = 0; page < PAGES; page++) {
+    const reply = await fetch(url);
+    if (reply.status === 404) return paid;
+    if (!reply.ok) throw new Error(`Horizon answered ${reply.status}`);
+    const { _links, _embedded }: Operations = await reply.json();
+    for (const { asset_balance_changes: changes = [] } of _embedded.records) {
+      for (const { from, to } of changes) if (from === wallet && to?.startsWith("C")) paid.add(to);
+    }
+    if (_embedded.records.length < PAGE) break;
+    url = _links.next.href;
+  }
+  return paid;
+}
+
+/** One question to the server covers this many ledgers at most. */
+const EVENTS_REACH = 10_000;
+const EVENTS_AT_ONCE = 4;
+const EVENTS_TRIES = 4;
+/** The oldest ledgers are forgotten while we ask, so the first question stays clear of them. */
+const EVENTS_MARGIN = 100;
+
+/**
+ * Horizon keeps no history for a passkey's account, because that's a contract. Stellar's servers
+ * remember the dollar's transfers for about a week, which outlasts the wait of any budget.
+ */
+async function paidByPasskey(wallet: string): Promise<Set<string>> {
+  const { oldestLedger, latestLedger: newest } = await server.getHealth();
+  const sent = [xdr.ScVal.scvSymbol("transfer"), Address.fromString(wallet).toScVal()];
+  const topics = [[...sent.map((topic) => topic.toXDR("base64")), "**"]];
+  const filters: rpc.Api.EventFilter[] = [
+    { type: "contract", contractIds: [NETWORK.token], topics },
+  ];
+  const from = oldestLedger + EVENTS_MARGIN;
+  const starts = Array.from(
+    { length: Math.ceil((newest + 1 - from) / EVENTS_REACH) },
+    (_, i) => from + i * EVENTS_REACH,
+  );
+  const paid = new Set<string>();
+  const ask = async (startLedger: number) => {
+    const endLedger = Math.min(startLedger + EVENTS_REACH, newest + 1);
+    const { events } = await again(() =>
+      server.getEvents({ startLedger, endLedger, filters, limit: PAGE }),
+    );
+    for (const { topic } of events) {
+      const to: unknown = topic[2] && scValToNative(topic[2]);
+      if (typeof to === "string" && to.startsWith("C")) paid.add(to);
+    }
+  };
+  while (starts.length > 0) await Promise.all(starts.splice(0, EVENTS_AT_ONCE).map(ask));
+  return paid;
+}
+
+/** The public server stumbles over a question now and then, and answers it the next time. */
+async function again<T>(question: () => Promise<T>): Promise<T> {
+  for (let left = EVENTS_TRIES - 1; ; left--) {
+    try {
+      return await question();
+    } catch (error) {
+      if (left === 0) throw error;
+      await sleep(POLL_MS);
+    }
   }
 }
 
@@ -158,10 +235,13 @@ export async function neverOpened(hash: string, signedAt: number): Promise<boole
   return isOver && found.oldestLedgerCloseTime < signed - VALID_SECONDS;
 }
 
-/** Whether an account can take the test dollar right now. A refund to one that can't bounces. */
-export async function canReceive(address: string): Promise<boolean> {
+/** The dollars an account holds. Null when it can't take any, and then a refund to it bounces. */
+export async function dollarsOf(address: string): Promise<bigint | null> {
   try {
-    return (await readHolder(server, address, dollar)).dollars !== null;
+    const holder = StrKey.isValidContract(address)
+      ? await readPasskeyHolder(server, address, NETWORK.token)
+      : await readHolder(server, address, dollar);
+    return holder.dollars;
   } catch (error) {
     throw new StellarError("network", String(error));
   }
@@ -204,15 +284,20 @@ async function waitFor(tx: Transaction, arrived: boolean, seconds = 45): Promise
   throw new StellarError("unconfirmed");
 }
 
-async function build(source: string, operation: xdr.Operation): Promise<Transaction> {
-  return new TransactionBuilder(await accountOf(source), {
-    fee: INCLUSION_FEE,
-    networkPassphrase: NETWORK.passphrase,
-  })
+const transaction = (source: Account, operation: xdr.Operation): Transaction =>
+  new TransactionBuilder(source, { fee: INCLUSION_FEE, networkPassphrase: NETWORK.passphrase })
     .addOperation(operation)
     .setTimeout(VALID_SECONDS)
     .build();
-}
+
+const build = async (source: string, operation: xdr.Operation): Promise<Transaction> =>
+  transaction(await accountOf(source), operation);
+
+/** Asks what a call would do. Nothing is signed or sent, so any source will do. */
+export const simulateFor = (source: Account, operation: xdr.Operation) =>
+  server.simulateTransaction(transaction(source, operation)).catch((error: unknown) => {
+    throw new StellarError("network", String(error));
+  });
 
 /** The SDK's own `getAccount` calls a lost connection "Account not found", so this asks itself. */
 async function accountOf(address: string): Promise<Account> {
@@ -227,7 +312,7 @@ async function accountOf(address: string): Promise<Account> {
   return new Account(address, String(found.account.seqNum));
 }
 
-async function prepareContract(source: string, operation: xdr.Operation): Promise<Unsigned> {
+export async function prepareContract(source: string, operation: xdr.Operation): Promise<Unsigned> {
   const draft = await build(source, operation);
   const simulation = await server.simulateTransaction(draft).catch((error: unknown) => {
     throw new StellarError("network", String(error));
