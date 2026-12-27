@@ -268,6 +268,16 @@ export class Store {
     this.#db.close();
   }
 
+  /** How long one write takes to reach the disk, in milliseconds. No note is accepted faster. */
+  timeWrite(): number {
+    const ROUNDS = 20;
+    const row = this.#sql("PRAGMA user_version").get();
+    const version = row ? number(row, "user_version") : 0;
+    const startedAt = performance.now();
+    for (let i = 0; i < ROUNDS; i++) this.#db.exec(`PRAGMA user_version = ${version}`);
+    return Math.round(((performance.now() - startedAt) / ROUNDS) * 10) / 10;
+  }
+
   /** Time to turn new parties away, so that the ones going on never meet a full disk. */
   isNearlyFull(most = MOST_BYTES): boolean {
     const [pages, size] = ["page_count", "page_size"].map((name) => {

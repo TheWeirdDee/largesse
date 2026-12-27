@@ -23,7 +23,7 @@ const relay = await startRelay({
     testCelebrant: config.testCelebrant,
   },
 });
-log("relay started", { port: config.port });
+log("relay started", { port: config.port, writeMs: relay.store.timeWrite() });
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
