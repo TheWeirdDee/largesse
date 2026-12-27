@@ -229,6 +229,8 @@ export const copy = {
     slow: "The network is slow right now. Still working on it.",
     openFailed: "The demo party didn't open.",
     busy: "Every demo party is in use. Try again in a minute.",
+    crowded:
+      "Lots of people on this connection are trying the demo at once. Try again in a minute.",
     retry: "Try again",
     recorded: "Read the recorded runs",
     guests: ["Ada", "Tunde"],

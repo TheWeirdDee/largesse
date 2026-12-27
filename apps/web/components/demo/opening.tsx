@@ -15,6 +15,12 @@ const words = copy.demo;
 const STEPS: DemoStep[] = ["party", "budgets", "checking"];
 const SLOW_MS = 20_000;
 
+function sentenceFor(error: unknown): string {
+  const reason = error instanceof RelayError ? error.reason : null;
+  if (reason === "slow") return words.crowded;
+  return reason === "busy" || reason === "full" ? words.busy : words.openFailed;
+}
+
 /** Says what the demo is, then really opens a party and two budgets while showing each step. */
 export function Opening({ onOpen }: { onOpen: (code: string) => void }) {
   const [step, setStep] = useState<DemoStep | null>(null);
@@ -39,9 +45,8 @@ export function Opening({ onOpen }: { onOpen: (code: string) => void }) {
     try {
       onOpen(await openDemo(token.current, words.guests, setStep));
     } catch (error) {
-      const busy = error instanceof RelayError && ["busy", "full", "slow"].includes(error.reason);
       if (!(error instanceof RelayError)) console.error(error);
-      setProblem(busy ? words.busy : words.openFailed);
+      setProblem(sentenceFor(error));
       setStep(null);
     }
   };
