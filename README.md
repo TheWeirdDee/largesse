@@ -89,7 +89,7 @@ Scripts write these to [`docs/evidence`](docs/evidence), and [/evidence](https:/
 | What | Measured | How |
 |---|---|---|
 | A note is accepted | 217 ms median, 451 ms for the slowest 5 in 100 | 172 notes from 20 guests at once, from one laptop to a server in Amsterdam |
-| A party settles | 13.2 s | 20 guests, two transactions, from ending the party to the last confirmed payment |
+| A party settles | 1.6 to 8.0 s | Nine parties of 4 to 20 guests, timed by the server. Most of it is waiting for Stellar to close a ledger, every five seconds ([figures](docs/evidence/settle-times.json)) |
 | The hall screen | 60 frames per second | 12 guests spraying together at 1920 by 1080 |
 | The guest page appears | 1.9 s | Processor at half speed, 1.6 Mbps, 150 ms delay |
 
@@ -140,6 +140,8 @@ accepted at the party next to what Stellar confirmed.
 
 ## Limits
 
+What each caller may do, how often, and what is left to abuse is in [docs/security.md](docs/security.md).
+
 - Testnet only, with a dollar issued by this project. It has no value.
 - Neither contract has been audited. The channel's authors say the same about theirs.
 - Guests' names come from the server. The network doesn't know them.
@@ -181,6 +183,7 @@ pnpm --filter @largesse/web dev   # http://localhost:3000
 | `RELAY_FAUCET_SECRET`, `DEMO_POOL_SECRETS` | Test dollars for visitors, and the demo guests' accounts |
 | `DEMO_CELEBRANT_ADDRESS` | Who demo parties pay |
 | `RELAY_DATABASE_PATH`, `RELAY_ALLOWED_ORIGINS`, `RELAY_PORT` | Where the server keeps its data, which sites may use it, and its port |
+| `RELAY_ADDRESS_HEADER` | The header your host's proxy writes the visitor's address in, such as `x-real-ip`. Leave it empty when there is no such proxy, or visitors can choose their own address |
 | `NEXT_PUBLIC_RELAY_URL`, `NEXT_PUBLIC_SITE_URL` | Where the web app finds the server and itself |
 
 `scripts/relay-accounts.ts` makes and funds the server's testnet accounts.

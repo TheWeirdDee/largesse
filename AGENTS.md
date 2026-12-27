@@ -19,6 +19,7 @@ code, person or agent.
 | `contracts/channel` | One-way channel, vendored without edits. Don't change it |
 | `scripts` | Headless parties, attempts to cheat, evidence |
 | `docs/evidence*` | Recorded evidence. Scripts write it, nobody types numbers into it |
+| `docs/security.md` | Who may do what, every limit, and what is still trusted. Change it with the limits |
 | `docs/completion-checklist.md` | The gates this project is finished in, with the evidence for each task |
 
 ## Setup
@@ -54,12 +55,20 @@ pnpm --filter @largesse/web e2e       # E2E_URL and E2E_RELAY_URL pick the targe
 pnpm demo                             # a whole party without a browser
 ```
 
+`pnpm --filter @largesse/web e2e:simulated` and `pnpm --filter @largesse/relay crowd` need neither
+the network nor accounts. The second one measures a full party. Never aim a load test at the deployed
+server.
+
 ## Rules the code depends on
 
 - Money is a `bigint` in the token's smallest unit (7 decimals), or a decimal string on the wire.
   Never a float.
 - A total only changes when the server has accepted a note. Until then the note is pending.
 - The server writes a note to disk before it acknowledges it.
+- Check guests' signatures with `@largesse/core/verify`. The Stellar SDK's own check accepts some that
+  the network refuses, and such a note could never be collected.
+- Ask what became of a sent transaction before sending it again. The network answers a copy of an
+  applied one with an error.
 - A settlement batch is stored, with its hash and envelope, before it is sent. Nobody in it goes
   into another batch until the network says it was applied or its time ran out.
 - Batches hold 12 budgets. 13 fit and 14 don't.
