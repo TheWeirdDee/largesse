@@ -1,4 +1,5 @@
 import { copy } from "@/content/copy";
+import { Poster } from "../poster";
 import styles from "./finale.module.css";
 
 const words = copy.hall;
@@ -16,7 +17,7 @@ export function Finale({
   return (
     <div className={`${styles.finale} ground-brick`}>
       <div aria-hidden="true" className={`${styles.sun} worn`} />
-      <h1 className={`poster ${styles.thanks}`}>{words.thanks(celebrant)}</h1>
+      <Poster text={words.thanks(celebrant)} className={styles.thanks ?? ""} />
       <p className={styles.line}>
         {guests > 0 ? words.settled(guests, transactions) : words.settledEmpty}
       </p>

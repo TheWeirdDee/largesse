@@ -4,16 +4,14 @@ import { longDate } from "@/lib/dates";
 import type { Party } from "@/lib/party/types";
 import { HomeLink } from "../brand";
 import { Button } from "../button";
-import { posterLines } from "../hall-stage";
 import { Note } from "../note";
+import { Poster } from "../poster";
 import styles from "./guest.module.css";
 
 const words = copy.guest;
 
 /** The invitation a guest opens from a link or a QR code. */
 export function Invitation({ party, onJoin }: { party: Party; onJoin: () => void }) {
-  const lines = posterLines(party.name);
-  const longest = Math.max(...lines.map((line) => line.length));
   return (
     <div className={`${styles.invitation} ground-olive`}>
       <div aria-hidden="true" className={`${styles.sun} worn`} />
@@ -23,15 +21,7 @@ export function Invitation({ party, onJoin }: { party: Party; onJoin: () => void
       </div>
       <div className={styles.names}>
         <p className="text-xl font-[640] tracking-[-0.02em]">{words.invited(party.hostName)}</p>
-        <h1
-          className={`poster ${styles.title}`}
-          style={{ "--longest": longest } as React.CSSProperties}
-        >
-          {lines.map((line, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: lines of one fixed name
-            <span key={i}>{line} </span>
-          ))}
-        </h1>
+        <Poster text={party.name} loose shape={1.1} className={styles.title ?? ""} />
         <p className="mt-4 text-2xl font-[640] tracking-[-0.03em]">
           {words.celebrating(party.celebrantName)}
         </p>

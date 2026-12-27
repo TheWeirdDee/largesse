@@ -37,14 +37,11 @@
   padding-top: clamp(1.5rem, 6svh, 4rem);
 }
 
+/* On a short phone the title gives way, so the way in is never below the fold. */
 .title {
-  margin-top: 0.12em;
-  font-size: min(calc(88vw / (var(--longest) * 0.46)), 21svh, 10rem);
-  text-transform: uppercase;
-}
-
-.title span {
-  display: block;
+  --tall: min(38svh, 100svh - 28rem);
+  --most: min(21svh, 10rem);
+  margin-top: 0.6rem;
 }
 
 .fan {
@@ -146,6 +143,29 @@
   }
 }
 
+.help {
+  margin-top: 1.5rem;
+  border-block: 1px solid rgb(35 37 29 / 0.3);
+}
+
+.help summary {
+  padding-block: 0.85rem;
+  font-weight: 650;
+}
+
+.help summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.help ul {
+  display: grid;
+  gap: 0.7rem;
+  padding-bottom: 1.1rem;
+  list-style: square;
+  padding-left: 1.2rem;
+}
+
 /* Spraying */
 .spray {
   height: 100svh;
@@ -192,14 +212,6 @@
     display: block;
     height: 100svh;
   }
-
-  .title {
-    font-size: min(
-      calc(29vw / (var(--longest) * 0.46)),
-      calc(29rem / (var(--longest) * 0.46)),
-      9rem
-    );
-  }
 }
 
 /* A phone held sideways: the names on the left, the notes and the way in on the right. */
@@ -221,7 +233,8 @@
   }
 
   .title {
-    font-size: min(calc(42vw / (var(--longest) * 0.46)), 26svh);
+    --tall: 48svh;
+    --most: 26svh;
   }
 
   .fan {

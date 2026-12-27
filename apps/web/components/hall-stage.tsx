@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { copy } from "@/content/copy";
 import type { RainArea } from "@/lib/rain-engine";
 import styles from "./hall-stage.module.css";
+import { Poster } from "./poster";
 import { Rain, type ShowerSource } from "./rain";
 import { RollingTotal } from "./rolling-total";
 
@@ -19,35 +20,6 @@ export interface HallSpray {
   denomination: number;
 }
 
-/** Splits a party's name into the lines that let it be set as large as possible. */
-export function posterLines(name: string): string[] {
-  const words = name.trim().split(/\s+/);
-  const longest = (lines: string[]) => Math.max(...lines.map((line) => line.length));
-  const wrap = (limit: number) =>
-    words.reduce<string[]>((lines, word) => {
-      const last = lines.at(-1);
-      if (last !== undefined && last.length + 1 + word.length <= limit) {
-        lines[lines.length - 1] = `${last} ${word}`;
-      } else {
-        lines.push(word);
-      }
-      return lines;
-    }, []);
-  let best = [name];
-  let bestSize = 0;
-  for (let limit = longest(words); limit <= name.length; limit++) {
-    const lines = wrap(limit);
-    if (lines.length > 4) continue;
-    // A character is about 0.46 em wide in this cut. The backdrop is about 2.4 times wider than tall.
-    const size = Math.min(2.4 / (longest(lines) * 0.46), 1 / (lines.length * 0.84));
-    if (size > bestSize * 1.02) {
-      best = lines;
-      bestSize = size;
-    }
-  }
-  return best;
-}
-
 /** How tall the paper band is in a hall of this size. Matches the stylesheet. */
 export const bandHeight = (width: number, height: number): number =>
   width >= 340 && width > height
@@ -61,7 +33,10 @@ const landingArea = (width: number, height: number): RainArea => ({
   floor: (height - bandHeight(width, height)) / height,
 });
 
-/** The hall: the party's name as a backdrop, money falling in front of it, and a paper band. */
+/**
+ * The hall: the party's name as a backdrop, money falling in front of it, and a paper band. The
+ * celebrant's name and the title share the space above the band, so neither can push out the other.
+ */
 export function HallStage({
   partyName,
   celebrant,
@@ -88,24 +63,14 @@ export function HallStage({
   finale?: ReactNode;
   totalLabel?: string;
 }) {
-  const lines = posterLines(partyName);
-  const longest = Math.max(...lines.map((line) => line.length));
-
   return (
     <div className={`${styles.stage} ground-deep`}>
       <div aria-hidden="true" className={`${styles.disc} worn`} />
       {finale ?? (
-        <div
-          className={styles.backdrop}
-          style={{ "--lines": lines.length, "--longest": longest } as React.CSSProperties}
-        >
-          <h1 className={`poster ${styles.party}`}>
-            {lines.map((line, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: lines of one fixed name
-              <span key={i}>{line} </span>
-            ))}
-          </h1>
+        <div className={styles.backdrop}>
+          {/* Above the name of the party, because the notes pile up along the lower edge. */}
           <p className={styles.whom}>{copy.hall.forWhom(celebrant)}</p>
+          <Poster text={partyName} className={styles.party ?? ""} />
         </div>
       )}
       {source ? <Rain source={source} area={landingArea} className={styles.rain} /> : null}

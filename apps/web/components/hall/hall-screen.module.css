@@ -1,4 +1,6 @@
 .screen {
+  /* Under the buttons in the same corner. */
+  --notice-top: calc(clamp(0.5rem, 1.4vw, 1.5rem) + 3.4rem);
   position: relative;
   width: 100%;
   height: 100svh;

@@ -27,26 +27,25 @@
   inset: 0 0 var(--band);
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding: var(--edge) var(--edge) calc(var(--edge) * 1.4);
+  gap: clamp(0.35rem, 1.6cqh, 1.25rem);
+  /* The strip at the bottom belongs to the notes that have landed. */
+  padding: var(--edge) var(--edge) calc(var(--edge) * 0.6 + 3cqh);
 }
 
 .party {
-  font-size: min(calc(94cqw / (var(--longest) * 0.46)), calc(50cqh / (var(--lines) * 0.86)));
-  text-transform: uppercase;
+  flex: 1 1 0;
   color: var(--color-paper);
-  overflow-wrap: anywhere;
 }
 
-.party span {
-  display: block;
-}
-
+/* The right end is for the notice and the hall screen's buttons. */
 .whom {
-  margin-top: 0.35em;
-  font-size: clamp(0.95rem, min(2.5cqw, 4.6cqh), 3rem);
-  font-weight: 600;
+  flex: none;
+  max-width: 62%;
+  font-size: clamp(0.95rem, min(2.6cqw, 4.8cqh), 3.2rem);
+  font-weight: 640;
   letter-spacing: -0.02em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
 .rain {
@@ -58,7 +57,7 @@
 
 .notice {
   position: absolute;
-  top: var(--edge);
+  top: var(--notice-top, var(--edge));
   right: var(--edge);
   padding: 0.5em 0.85em;
   font-size: clamp(0.9rem, min(2cqw, 4cqh), 2rem);
@@ -169,19 +168,11 @@
 @container hall (width >= 340px) and (orientation: landscape) {
   .stage > * {
     --band: max(84px, 27cqh);
-    --rise: 42cqh;
   }
 
   .disc {
     width: 96cqh;
     bottom: calc(var(--band) - 34cqh);
-  }
-
-  .party {
-    font-size: min(
-      calc(94cqw / (var(--longest) * 0.46)),
-      calc(var(--rise) / (var(--lines) * 0.86))
-    );
   }
 
   .band {
@@ -215,7 +206,6 @@
 @container hall (width >= 620px) and (orientation: landscape) {
   .stage > * {
     --band: max(96px, 27cqh);
-    --rise: 56cqh;
   }
 }
 
