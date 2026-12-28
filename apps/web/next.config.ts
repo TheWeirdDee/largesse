@@ -1,8 +1,7 @@
 import type { NextConfig } from "next";
 
+/** The content security policy differs from page to page, and comes from `proxy.ts`. */
 const HEADERS = {
-  "Content-Security-Policy":
-    "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   // A host's link carries their key after the #, and the rest of an address is nobody's business.
   "Referrer-Policy": "strict-origin",
