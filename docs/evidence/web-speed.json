@@ -1,38 +1,38 @@
 {
-  "at": "2026-12-26T21:23:10.314Z",
+  "at": "2026-12-28T01:23:33.533Z",
   "site": "https://web-production-d32b1011.up.railway.app",
   "pages": [
     {
       "path": "/",
-      "firstPaint": 2864,
-      "largestPaint": 4596,
-      "layoutShift": 0,
-      "scriptKB": 262,
-      "totalKB": 1172
+      "firstPaint": 2496,
+      "largestPaint": 4612,
+      "layoutShift": 0.001,
+      "scriptKB": 285,
+      "totalKB": 1011
     },
     {
       "path": "/p",
-      "firstPaint": 1860,
-      "largestPaint": 3612,
-      "layoutShift": 0,
-      "scriptKB": 204,
+      "firstPaint": 1956,
+      "largestPaint": 2828,
+      "layoutShift": 0.007,
+      "scriptKB": 226,
       "totalKB": 655
     },
     {
       "path": "/demo",
-      "firstPaint": 1824,
-      "largestPaint": 1824,
+      "firstPaint": 2092,
+      "largestPaint": 2416,
       "layoutShift": 0,
-      "scriptKB": 207,
-      "totalKB": 483
+      "scriptKB": 226,
+      "totalKB": 472
     },
     {
       "path": "/how",
-      "firstPaint": 2124,
-      "largestPaint": 2276,
-      "layoutShift": 0,
-      "scriptKB": 178,
-      "totalKB": 508
+      "firstPaint": 2060,
+      "largestPaint": 2060,
+      "layoutShift": 0.007,
+      "scriptKB": 193,
+      "totalKB": 474
     }
   ],
   "hall": {
@@ -40,6 +40,6 @@
     "width": 1920,
     "height": 1080,
     "perSecond": 60,
-    "slowestFrameMs": 16.8
+    "slowestFrameMs": 17
   }
 }

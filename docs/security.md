@@ -84,7 +84,7 @@ Every request also counts against the visitor's general pace: 240 reads at once 
 | `POST /accounts/:address/open` | | **Pays.** Opens a test account, or gives one that can't pay its fees 5 test lumens. Never dollars | The same, and shared with the line above. Nothing for the dollar's issuer | The same, shared | "open an account once, top up one that ran dry", "stop helping one wallet after a few times" |
 | `GET /passkeys/sponsor` | | | | None | |
 | `POST /passkeys` | | **Pays.** Opens the account a passkey will own, with $250 of test dollars when asked | Every field. The address follows from ours and the browser's random number, so nobody else's can be asked for. 4 per account, day's total | Shared with `/accounts/…/dollars` | `passkeys.test.ts`, "a passkey's account" |
-| `POST /parties/:code/budgets` | The passkey's approval, checked by the network | **Pays the fee**, never the deposit | Amount, party open and not a demo, account of a known kind with enough dollars. 12 a day per account, at most 0.1 XLM each | 240 at once then 200 a day. 1,000 a day for everybody. 48 in progress | `passkeys.test.ts`, "a budget opened with a passkey" |
+| `POST /parties/:code/budgets` | The passkey's approval, checked by the network | **Pays the fee**, never the deposit | Amount, party open, not full and not a demo, account of a known kind with enough dollars. 12 a day per account, at most 0.1 XLM each | 240 at once then 200 a day. 1,000 a day for everybody. 48 in progress | `passkeys.test.ts`, "a budget opened with a passkey" |
 | `POST /parties` | | **Pays.** Creates a contract | Every field. Names 30 or 40 characters, real address | 60 at once then 40 a day. 300 a day for everybody. 12 in progress | "bad requests", `parties.test.ts`, "creating a party" |
 | `POST /demo` | | **Pays.** Uses a contract made ahead, and makes another | Host key | 150 at once then 100 a day. 500 a day for everybody. 12 in progress | "give one party to a visitor who asks for the same one twice" |
 | `POST /parties/:code/demo-budget` | | **Pays.** Locks $200 of test dollars | Guest's key, demo party, still open | 12 per party. 400 at once then 300 a day. 2,000 a day for everybody. 48 in progress | "demo budgets", "won't put our money into anyone else's party" |
@@ -218,7 +218,7 @@ account runs low.
 |---|---|
 | Processes | One, in one place (Amsterdam). No second one takes over. It can't be run twice on the same accounts |
 | While it is down or being updated | Nobody can join, spray, end a party or be settled. Phones keep their notes and send them when it is back. Guests can still take budgets back |
-| Disk | 500 MB, 54 used on 27 December 2026. No new parties from 350 MB on. No party is ever deleted |
+| Disk | 500 MB, 55 used on 28 December 2026. No new parties from 350 MB on. No party is ever deleted |
 | Settling | One transaction at a time, because there is one settler account. Each waits for a ledger, about five seconds. Many parties that end together wait for each other |
 | Live connections | 4,000 in all, 240 guests in a party |
 | Notes a second | Not measured on the deployed server. The figures in `crowd.json` are from a laptop with a pretend ledger, and aren't its capacity |
