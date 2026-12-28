@@ -171,8 +171,28 @@ describe("signed totals", () => {
     const old = { ...at(made.evidence.totals, 0), totals: [at(made.guests, 0).total(25n)] };
     const evidence = { ...made.evidence, totals: [old, ...made.evidence.totals] };
     const { outcome, findings } = auditParty(evidence);
+    // The guest may have signed the newer one afterwards, or never sent it.
+    expect(outcome).toBe("disputed");
+    expect(findings).toMatchObject([{ kind: "uncollected", text: expect.stringContaining("$12") }]);
+  });
+
+  it("blames the server only for what its own register says it accepted", () => {
+    const made = party([{ signed: 37n, collected: 25n }]);
+    const register = registerOf(made);
+    expect(kinds({ ...made.evidence, register })).toEqual(["wrong", "underpaid"]);
+
+    const seat = at(register.guests, 0);
+    const guests = [{ ...seat, sprayed: String(dollars(30n)) }];
+    const { outcome, findings } = auditParty({
+      ...made.evidence,
+      register: { ...register, guests },
+    });
     expect(outcome).toBe("wrong");
-    expect(findings).toMatchObject([{ kind: "underpaid", text: expect.stringContaining("$12") }]);
+    expect(findings.map(({ kind, text }) => [kind, text])).toEqual([
+      ["underpaid", expect.stringContaining("$5 is out of reach")],
+      ["uncollected", expect.stringContaining("$7 is out of reach")],
+      ["register", "The register says $30 was accepted. The guest signed $37."],
+    ]);
   });
 
   it("can't notice it when only the old total is handed over", () => {
@@ -365,7 +385,7 @@ describe("where the money is", () => {
   it("splits what was signed into what is reachable and what is lost", () => {
     // The guest took money back that was signed for, and $10 came in again later.
     const { evidence } = party([{ signed: 60n, collected: 20n, left: 10n }]);
-    expect(kinds(evidence)).toEqual(["wrong", "owed", "underpaid"]);
+    expect(kinds(evidence)).toEqual(["disputed", "owed", "uncollected"]);
   });
 
   it("says when the party contract still holds the payout", () => {
@@ -462,16 +482,16 @@ describe("one guest's own total", () => {
     );
   });
 
-  it("shows that the host's file, the register and the settlement used an older total", () => {
+  it("disagrees with the host's file, the register and the settlement, and proves neither side", () => {
     const made = party([{ signed: 25n, collected: 25n }]);
     const { outcome, findings } = auditParty({
       ...made.evidence,
       totals: [...made.evidence.totals, own(made, 0, 37n)],
       register: registerOf(made),
     });
-    expect(outcome).toBe("wrong");
-    expect(findings.map(({ kind }) => kind)).toEqual(["underpaid", "register"]);
-    expect(findings[1]?.text).toContain("The register says the guest sprayed $25. It is $37.");
+    expect(outcome).toBe("disputed");
+    expect(findings.map(({ kind }) => kind)).toEqual(["uncollected", "register"]);
+    expect(findings[1]?.text).toBe("The register says $25 was accepted. The guest signed $37.");
   });
 
   it("can't be made up", () => {

@@ -1,6 +1,10 @@
 /**
  * Judges a party from evidence alone: totals its guests signed, and what the ledger says. It trusts
  * neither the party server nor whoever handed over the evidence, and says what it couldn't tell.
+ *
+ * A signature proves what its guest signed, and nothing else. A guest can sign any total, at any
+ * time, and show it to nobody. The server signs nothing when it accepts a note, so that it did is
+ * only as sure as whoever says so. The one witness against the server is its own register.
  * Runs in Node only, like the signature check it uses.
  */
 import { hexToBytes } from "./hex.js";
@@ -59,10 +63,14 @@ export type Problem =
   | "budget" /* no budget of ours, or one for another party */
   | "signature" /* a total the guest didn't sign */
   | "beyond" /* a signed total above everything that was paid in */
-  | "underpaid" /* settled with less than the guest had signed, and out of reach now */
+  | "underpaid" /* settled with less than the server itself says it accepted, and out of reach now */
   | "missing" /* a guest who sprayed, and nobody handed over a total */
   | "astray" /* money that went somewhere it never should */
   | "register" /* the register says something else */;
+/** Two sides say different things, and nothing here shows which of them is right. */
+export type Dispute =
+  | "uncollected" /* signed for and out of reach. Nobody but its bearer says it was accepted */
+  | "register" /* the register shows less than the guest signed */;
 export type Outstanding =
   | "owed" /* signed for, and can still be collected */
   | "refund" /* the guest can still take it back */
@@ -79,6 +87,7 @@ export type Claim = "silent" /* a guest who is said to have sprayed nothing */;
 
 export type Finding = { channel: string | null; text: string } & (
   | { level: "wrong"; kind: Problem }
+  | { level: "disputed"; kind: Dispute }
   | { level: "outstanding"; kind: Outstanding; amount: bigint }
   | { level: "unknown"; kind: Unknown }
   | { level: "claimed"; kind: Claim }
@@ -98,7 +107,7 @@ export interface AuditedBudget {
 
 export interface Verdict {
   /** `verified` needs every dollar at rest and nothing unknown. It allows what is `claimed`. */
-  outcome: "verified" | "outstanding" | "incomplete" | "wrong";
+  outcome: "verified" | "outstanding" | "incomplete" | "disputed" | "wrong";
   budgets: AuditedBudget[];
   collected: bigint;
   received: bigint;
@@ -119,6 +128,8 @@ export function auditParty(evidence: Evidence): Verdict {
   const findings: Finding[] = [];
   const wrong = (kind: Problem, channel: string | null, text: string) =>
     findings.push({ level: "wrong", kind, channel, text });
+  const disputed = (kind: Dispute, channel: string | null, text: string) =>
+    findings.push({ level: "disputed", kind, channel, text });
   const outstanding = (kind: Outstanding, channel: string | null, amount: bigint, text: string) =>
     findings.push({ level: "outstanding", kind, channel, amount, text });
   const unknown = (kind: Unknown, channel: string | null, text: string) =>
@@ -227,11 +238,20 @@ export function auditParty(evidence: Evidence): Verdict {
           `${inUnits(reachable)} is signed and not collected.`,
         );
       }
-      if (lost > 0n) {
+      const told = shown === null ? 0n : least(shown, best) - withdrawn - reachable;
+      const admitted = told > 0n ? told : 0n;
+      if (shown !== null && admitted > 0n) {
         wrong(
           "underpaid",
           channel,
-          `${inUnits(best)} was signed and ${inUnits(withdrawn)} collected. ${inUnits(lost)} is out of reach.`,
+          `The register says ${inUnits(shown)} was accepted, and ${inUnits(withdrawn)} was collected. ${inUnits(admitted)} is out of reach.`,
+        );
+      }
+      if (lost > admitted) {
+        disputed(
+          "uncollected",
+          channel,
+          `${inUnits(best)} was signed and ${inUnits(withdrawn)} collected. ${inUnits(lost - admitted)} is out of reach. The signature is the guest's. It doesn't show that the server accepted it.`,
         );
       }
     } else if (best < withdrawn) {
@@ -265,7 +285,22 @@ export function auditParty(evidence: Evidence): Verdict {
         "The register doesn't list this budget. It may never have joined.",
       );
     }
-    if (seat) compareSeat(seat, { best, withdrawn, returned, balance, deposited }, channel, wrong);
+    // A register that shows more than the evidence covers was dealt with above, as evidence that is
+    // too old.
+    if (seat?.paid && shown !== null && shown < withdrawn) {
+      wrong(
+        "register",
+        channel,
+        `The register says ${inUnits(shown)} was accepted. ${inUnits(withdrawn)} was collected.`,
+      );
+    } else if (best !== null && shown !== null && shown < best) {
+      disputed(
+        "register",
+        channel,
+        `The register says ${inUnits(shown)} was accepted. The guest signed ${inUnits(best)}.`,
+      );
+    }
+    if (seat) compareSeat(seat, { withdrawn, returned, balance, deposited }, channel, wrong);
     audited.push({
       channel,
       funder,
@@ -287,11 +322,13 @@ export function auditParty(evidence: Evidence): Verdict {
   return {
     outcome: has("wrong")
       ? "wrong"
-      : has("unknown")
-        ? "incomplete"
-        : has("outstanding")
-          ? "outstanding"
-          : "verified",
+      : has("disputed")
+        ? "disputed"
+        : has("unknown")
+          ? "incomplete"
+          : has("outstanding")
+            ? "outstanding"
+            : "verified",
     budgets: audited,
     collected,
     received: money,
@@ -367,7 +404,6 @@ function readTotals(evidence: Evidence, wrong: Report<Problem>): Map<string, big
 function compareSeat(
   seat: WireParty["guests"][number],
   ledger: {
-    best: bigint | null;
     withdrawn: bigint;
     returned: bigint;
     balance: bigint;
@@ -384,10 +420,6 @@ function compareSeat(
       `The register says ${what} ${inUnits(BigInt(shown))}. It is ${inUnits(really)}.`,
     );
   };
-  // A register that shows more than the evidence covers is dealt with as evidence that is too old.
-  if (ledger.best !== null && BigInt(seat.sprayed) < ledger.best) {
-    differs("the guest sprayed", seat.sprayed, ledger.best);
-  }
   // Until a budget is settled the register shows none of these.
   if (seat.paid !== null) differs("the celebrant got", seat.paid, ledger.withdrawn);
   if (ledger.deposited === null) return;

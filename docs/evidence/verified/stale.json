@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-27T19:11:44.812Z",
+  "at": "2026-12-28T09:11:33.387Z",
   "party": "CBOSU5OYT6PKW4HEZKZY2EZPZK7DWUY6QT33M56QJKNOQOAEWW6FWGZW",
   "contract": {
     "wasm": "f35cdc004b7bab8b87b361617170799985d97c1da361153665765dee67a09d68",
@@ -8,7 +8,7 @@
     "settler": "GDNNHEIE336NTYFK26PXTDSZDSWW6YSJ6TB2QCU245QNZV4S35TMCIYY",
     "channelWasm": "34c91b5730d88aba93ec8acf7a61447c1c42a717f44111a3bd06a4b71b0eeee7"
   },
-  "outcome": "wrong",
+  "outcome": "disputed",
   "budgets": [
     {
       "channel": "CAJAMEOUZN7HC6T4UUHJDUL7QLTCWRF2NID5ZOPUUDMGDCYIQ5Q62VDN",
@@ -34,10 +34,10 @@
   "held": "0",
   "findings": [
     {
-      "level": "wrong",
-      "kind": "underpaid",
+      "level": "disputed",
+      "kind": "uncollected",
       "channel": "CDLPS3RDC5SN7XVJNBWOGF5BXRLFXSHYUXKARNYOFJIWB53Y5KAEZDLE",
-      "text": "$37 was signed and $25 collected. $12 is out of reach."
+      "text": "$37 was signed and $25 collected. $12 is out of reach. The signature is the guest's. It doesn't show that the server accepted it."
     }
   ],
   "transactions": [

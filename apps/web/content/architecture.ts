@@ -85,7 +85,7 @@ export const parts = {
   verify: {
     name: "Verifier",
     short: "Anybody can run it",
-    text: "A script that compares the totals guests signed with what Stellar recorded and what the register says. It finds an underpayment. It can't undo one, and it can't see a total nobody hands over.",
+    text: "A script that compares the totals guests signed with what Stellar recorded and what the register says. It finds a budget that was closed with less than its guest signed. Whether our server had accepted the rest, only our server can say.",
     code: "docs/verification.md",
   },
 } as const satisfies Record<string, Part>;

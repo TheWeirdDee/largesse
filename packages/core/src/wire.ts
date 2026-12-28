@@ -41,7 +41,7 @@ export interface WireGuest {
   hidden: boolean;
   channel: string;
   deposit: string;
-  /** The latest total the server accepted and stored. */
+  /** The latest total the server says it accepted and stored. */
   sprayed: string;
   state: BudgetState;
   /**
@@ -182,8 +182,14 @@ export interface SignedTotals {
   totals: { channel: string; amount: string; signature: string }[];
 }
 
-/** One guest's own latest total, kept by the guest. It says nothing about anybody else's. */
+/**
+ * One guest's own latest total, kept by the guest. It says nothing about anybody else's. The
+ * signature is the guest's and proves what they signed for. That the server accepted it is what
+ * their browser was told, and this file is no proof of that.
+ */
 export interface GuestTotal extends SignedTotals {
+  /** The same in words, for whoever opens the file. Files made before this was added lack it. */
+  about?: string;
   /** The budget it is about, and what its funder needs to take back what is left without us. */
   guest: {
     channel: string;

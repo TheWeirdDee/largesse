@@ -11,8 +11,23 @@ cat docs/evidence/totals/leaves-4.json | pnpm verify-party --code BE3DRN
 
 The host downloads the file of signed totals from the host page, during the party or after it. Each guest can
 save their own from the party page: "Download your signed total", under Budget details and after the party. It
-holds the last total the server acknowledged with the guest's signature, the budget, the wallet that funded it,
+holds the last total their browser was told the server accepted, with the guest's signature, the budget, the wallet that funded it,
 the opening transaction and a link to take the budget back. It holds no key and no name.
+
+## What a signed total proves
+
+It proves that the guest signed for that amount, for this one budget. It doesn't prove that the party server ever
+accepted it. The server says so to the phone over the live connection, and signs nothing. A guest could sign a
+higher total alone, at any time, and hand that over.
+
+So when a budget was closed with less than its guest signed, there are two answers:
+
+- **WRONG, underpaid**, when the server's own register shows that it had accepted more than was collected.
+- **DISPUTED**, when only the total itself says so. Either the server used an old one, or it never had the newer one.
+  Nothing here can tell which.
+
+A signed answer from the server for every note would settle it. There is none yet. It would be a new kind of message
+between the server, the phone and this script, and a server that wants to cheat could still refuse to send it.
 
 ```sh
 cat my-total.json | pnpm verify-party --code <code>
@@ -30,7 +45,7 @@ the answer says so instead of calling them wrong.
 | `--json` | The result for a program |
 
 It ends with 0 when nothing is wrong and nothing is unknown, 1 when something is wrong, and 2 when
-nothing wrong was found but not everything could be proven. 3 means that it couldn't check at all, for
+nothing is shown to be wrong but not everything could be proven, or the records disagree. 3 means that it couldn't check at all, for
 example because Stellar didn't answer. That says nothing about the party.
 
 ## What it checks
@@ -49,7 +64,8 @@ example because Stellar didn't answer. That says nothing about the party.
 
 | Finding | Meaning |
 |---|---|
-| WRONG, underpaid | A budget was closed with less than its guest had signed, and the difference went back to the guest |
+| WRONG, underpaid | A budget was closed with less than the register says the server had accepted, and the difference went back to the guest |
+| DISPUTED | The guest signed for more than was collected, or more than the register shows. [It isn't proven](#what-a-signed-total-proves) that the server had accepted it |
 | WRONG, signature | A total was changed, or somebody else signed it |
 | WRONG, missing | A guest's money moved, or the register says they sprayed, and no valid total is there |
 | WRONG, beyond | A total is higher than what was ever paid into that budget |
@@ -82,7 +98,10 @@ The answer is only as good as the evidence it gets.
 - **A public server that lies.** It reads from the Stellar Development Foundation's RPC server and
   Horizon. Transfers are taken from both, and the budgets only from RPC.
 
-It proves an underpayment. It can't undo one: a closed budget stays closed.
+- **Whether the server accepted a total**, unless its own register says so.
+
+It finds a budget that was closed with too little. It can't undo that: a closed budget stays closed. What the server is
+trusted with is in [`security.md`](security.md#what-can-still-go-wrong): it could settle with an older total.
 
 ## What we ran it on
 
@@ -94,7 +113,7 @@ All on Stellar testnet, on 27 December 2026. The full output is in
 | [BE3DRN](https://web-production-d32b1011.up.railway.app/r/BE3DRN), four guests, one left early | The host's file and the register | **Verified.** $400 in, $190 collected and received, $210 back. One guest is listed with $0, which is marked as claimed |
 | The same, with one character of a signature changed | A spoiled copy | **Wrong:** "A total of $64 isn't signed by this guest" |
 | The same, with one guest left out | A spoiled copy | **Wrong:** "This guest sprayed at least $64, and no valid total is here" |
-| A throwaway party we closed on purpose with an old total | The signed totals | **Wrong:** "$37 was signed and $25 collected. $12 is out of reach" |
+| A throwaway party we closed on purpose with an old total | The signed totals | **Disputed:** "$37 was signed and $25 collected. $12 is out of reach." No server ever had this party, so nothing can show that the $37 was accepted. Until 28 December the script called this wrong, which said more than it knew |
 | [7B82G9](https://web-production-d32b1011.up.railway.app/r/7B82G9), the reviewer's own demo party on a desktop | The register only | $400 in, $146 received, $254 back, and nothing wrong. **Not everything proven**, because nobody kept its signed totals |
 
 ### A guest's own file
@@ -106,7 +125,7 @@ passkey guest signed $37 and the other $5.
 |---|---|
 | The guest's file and the register | Nothing wrong. The guest's own row is proven, the other is **unknown**: "No total for this guest was handed over" |
 | The host's file as well | **Verified** |
-| The guest's file, and a register changed to say $25 | **Wrong:** "The register says the guest sprayed $25. It is $37." |
+| The guest's file, and a register changed to say $25 while $37 was collected | **Wrong:** "The register says $25 was accepted. $37 was collected." |
 | The guest's file with the amount changed | **Wrong:** "A total of $45 isn't signed by this guest." |
 
 The changed register was a copy given to the script by a stand-in server. The other three can be repeated, with
@@ -127,5 +146,5 @@ The transactions, on two explorers run by different people:
 
 Horizon answers in JSON. Look for `asset_balance_changes`: it lists who paid whom, and how much.
 
-The rules are in [`audit.ts`](../packages/core/src/audit.ts), with 39 tests on made-up parties in
+The rules are in [`audit.ts`](../packages/core/src/audit.ts), with 40 tests on made-up parties in
 [`audit.test.ts`](../packages/core/test/audit.test.ts).

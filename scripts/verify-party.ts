@@ -11,7 +11,7 @@
  *   --json             print the result for a program
  *
  * It ends with 0 when everything is proven or can still be collected, 1 when something is wrong, and
- * 2 when nothing is wrong but not everything could be proven. 3 means that it couldn't check at all,
+ * 2 when nothing is shown to be wrong but not everything could be proven, or the records disagree. 3 means that it couldn't check at all,
  * which says nothing about the party. docs/verification.md says what each finding means and what no
  * check can see.
  */
@@ -166,13 +166,20 @@ if (values.json) {
       {
         verified: "VERIFIED against the totals handed over.",
         outstanding: "NOTHING WRONG, but some money hasn't reached its owner yet.",
+        disputed:
+          "THE RECORDS DISAGREE. A guest signed for more than was used, and nothing here shows whether the server had accepted it.",
         incomplete: "NOTHING WRONG FOUND, but not everything could be proven.",
         wrong: "SOMETHING IS WRONG.",
       }[verdict.outcome]
     }`,
   );
   console.log(
+    "A signed total proves what its guest signed, and not that the party server accepted it.",
+  );
+  console.log(
     "A newer total that nobody handed over can't show up here. Neither can a guest that no list names.",
   );
 }
-process.exitCode = { verified: 0, outstanding: 0, incomplete: 2, wrong: 1 }[verdict.outcome];
+process.exitCode = { verified: 0, outstanding: 0, incomplete: 2, disputed: 2, wrong: 1 }[
+  verdict.outcome
+];

@@ -91,7 +91,7 @@ export const stellar = {
       title: "Records anybody can read",
       text: "Keep the signed totals and compare them with Stellar and with the register. Our script does it with one command, and it asks our server nothing unless you want the register checked.",
       limit:
-        "Our server is trusted to hand in the latest totals. If it used an old one, the check would show it. It couldn't bring the money back.",
+        "Our server is trusted to hand in the latest totals. If it used an old one, the check would show that the guest had signed for more. It couldn't prove that our server had seen it, or bring the money back.",
       docs: `${DOCS}/data/apis/rpc`,
       code: source("docs/verification.md"),
       run: "underpaid",
