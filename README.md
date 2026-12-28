@@ -11,46 +11,40 @@
 
 Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet with a test dollar. No real money moves.
 
-**On this page:** [The problem](#the-problem) · [Try it](#try-it) · [Why Stellar](#why-stellar) ·
-[What's new](#whats-new) · [Architecture](#architecture) · [Passkeys](#no-wallet-a-passkey) ·
-[Check it yourself](#check-it-yourself) · [Evidence](#evidence) · [Run it](#run-it) ·
-[What you have to trust](#what-you-have-to-trust) · [Limits](#limits) · [What's next](#what-could-come-next)
+**On this page:** [Problem](#problem-statement) · [Who it is for](#who-largesse-is-for) · [Why Stellar](#why-stellar) ·
+[Innovation](#innovation) · [Product](#product-experience) · [Passkeys](#passkey-smart-accounts) ·
+[Sponsored transactions](#sponsored-transactions) · [Payment channels](#payment-channels) · [Architecture](#interactive-architecture) ·
+[Settlement and refunds](#settlement-and-refunds) · [Checking a party](#independent-verification) · [Recovery](#recovery) ·
+[Evidence](#testnet-evidence) · [Real phone](#physical-device-testing) · [Business](#commercial-potential) ·
+[Install](#installation-and-deployment) · [Trust](#security-assumptions) · [Limits](#known-limits) · [Licence](#licence-and-attribution)
 
-## The problem
+## Problem statement
 
-At a Nigerian party you don't hand over an envelope. You dance up to the person being celebrated and put
-money on them, note by note, while the band sings your name. If you live abroad, that turns into a bank
-transfer nobody sees.
+Spraying is an old and living custom at Nigerian weddings, birthdays and naming days. You don't hand over an envelope. You
+dance up to the person being celebrated and put money on them, note by note, while the band sings your name and
+everybody watches.
 
-With Largesse a guest sets a budget once, then flicks notes on a phone. Each one falls on the big screen in
-the hall with the guest's name on it. When the host ends the party, the celebrant is paid what was sprayed and
-every guest gets the rest of their budget back.
+**If you live abroad, you miss it.** You can send money home, and that was never the hard part. A bank transfer
+arrives as an alert on a phone, maybe on Monday. Nobody in the hall saw it, the MC didn't call your name, and the
+person you love didn't dance to it. The money gets there. You don't.
 
-**Who it's for**
-
-- **The guest abroad**, who can't make it home on Saturday. They approve one budget, with a Stellar wallet or
-  with a face or a finger. After that there is no fee, no wait and no pop-up per note.
-- **The host and the MC**, who need a hall screen that runs in any browser, one code to share, and a
-  register afterwards of who sprayed what.
-- **The celebrant**, who needs a Stellar account that can hold the dollar, or a passkey, and nothing else.
+With Largesse a guest sets a budget once, then flicks notes on a phone. Each one falls on the big screen in the hall with
+the guest's name on it, while the song is still playing. When the host ends the party, the celebrant is paid what was
+sprayed, and every guest gets the rest of their budget back.
 
 ![The hall screen while two guests spray](docs/images/hall.webp)
 
-## Try it
+## Who Largesse is for
 
-1. Open [/demo](https://web-production-d32b1011.up.railway.app/demo) and start a party. It takes a few seconds,
-   because it makes a real contract.
-2. Flick or tap a note. It falls on the hall screen on the same page. A $100 note asks for a second tap.
-3. Change to the other guest and spray some more.
-4. End the party. In a few seconds it's settled.
-5. Open the register. It links to every budget and to the settlement on Stellar.
+| | What they need | What they get |
+|---|---|---|
+| **The guest abroad** | To be there on Saturday without the flight | One budget, approved with a Stellar wallet or with a face or a finger. After that no fee, no wait and no pop-up per note |
+| **The host**, usually family or friends who hold the party | Something that works on the night | One code to share, a hall screen that runs in any browser, and a register afterwards of who sprayed what |
+| **The MC** | Names to call | Each name and note, large enough to read from the stage |
+| **The celebrant** | To do nothing | An account that is fixed before the first note, and is paid when the host ends the party |
+| **The event planner** | Something new to offer | One more line on the list they already sell, next to the band and the canopies |
 
-![An invitation, the spraying screen and the receipt on a phone](docs/images/phones.webp)
-
-These are pictures of a party on testnet, [BY59XG](https://web-production-d32b1011.up.railway.app/r/BY59XG), with an
-emulated phone. To hold a party of your own, use
-[/host](https://web-production-d32b1011.up.railway.app/host). [How it works](https://web-production-d32b1011.up.railway.app/how)
-explains the rest without technical words.
+A party needs one host, one screen and one guest who can't come. Nobody has to know what Stellar is.
 
 ## Why Stellar
 
@@ -63,12 +57,9 @@ things at once: notes that cost nothing, a budget no company holds, and a result
 | Contract accounts with passkeys | A guest or a celebrant starts with a face or a finger | Works on this website only. Not tried on a real phone yet |
 | Fees paid by somebody else | A passkey guest needs no lumens | It costs us only test money today |
 | One transaction for many guests | 12 budgets closed, the celebrant paid and everybody's change returned | 13 fit in our tests and 14 didn't. More guests take more transactions |
-| A public ledger | [A script](#check-it-yourself) checks a party without asking us | It shows an underpayment. It can't undo one |
+| A public ledger | [A script](#independent-verification) checks a party without asking us | It shows an underpayment. It can't undo one |
 
-As ordinary payments, fifty notes would be fifty approvals, fifty fees and a wait of about five seconds for each.
-Here they are one approval and one deposit.
-
-## What's new
+## Innovation
 
 Payment channels, passkeys and sponsored fees existed before us. What we added:
 
@@ -79,7 +70,71 @@ Payment channels, passkeys and sponsored fees existed before us. What we added:
 - **A receipt you don't have to believe.** Each phone keeps the last total it signed, and anybody can hold the
   party against it.
 
-## Architecture
+## Product experience
+
+**Try it in two minutes, without a wallet:**
+
+1. Open [/demo](https://web-production-d32b1011.up.railway.app/demo) and start a party. It takes a few seconds,
+   because it makes a real contract.
+2. Flick or tap a note. It falls on the hall screen on the same page. A $100 note asks for a second tap.
+3. Change to the other guest and spray some more.
+4. End the party. In a few seconds it's settled.
+5. Open the register. It links to every budget and to the settlement on Stellar.
+
+A party of your own goes like this: the host makes it at [/host](https://web-production-d32b1011.up.railway.app/host) and gets a code, an invitation and a hall
+screen. Guests open the invitation, type a name and fund a budget. They spray. The host ends the party, and everybody
+sees what was paid and what came back.
+
+![An invitation, the spraying screen and the receipt on a phone](docs/images/phones.webp)
+
+These are pictures of a party on testnet, [BY59XG](https://web-production-d32b1011.up.railway.app/r/BY59XG), with an
+emulated phone. [How it works](https://web-production-d32b1011.up.railway.app/how)
+explains the rest without technical words.
+
+## Passkey smart accounts
+
+A guest without a wallet taps "New passkey", confirms with a face or a finger, and taps once more to fund a budget.
+**Two taps and two confirms**, and no extension, recovery phrase, network setting or lumens. With a new wallet
+it's three of each, after installing it.
+
+- **The account is a contract.** It obeys that passkey and nothing else. Its code comes from Stellar's
+  [Smart Account Kit](https://github.com/stellar/smart-account-kit).
+- **The browser builds what is approved**: this deposit, this party, this key, this wait. It never signs something
+  a server sends.
+- **The browser checks whose account it is.** Our server opens the account, so it could have kept a key to it. Before any
+  money goes in, the page reads the opening from Stellar and stops unless the passkey is the only key.
+- **Losing the passkey loses the account.** There is no second key and no recovery phrase. Passkeys in an Apple or Google
+  account come back with that account. One that lived only on the lost device is gone, and so is the money in its account. That is why
+  [/recover](https://web-production-d32b1011.up.railway.app/recover) offers to move it to a wallet.
+
+Freighter, Albedo and xBull work as well. Passkeys are an experiment, and they haven't been tried on a real phone.
+[What was tried on testnet, and what a passkey can't do](docs/passkeys.md).
+
+## Sponsored transactions
+
+For a passkey guest **our server pays the fees, and can't change what was approved**. It opens the account and the budget. The
+passkey's approval covers the amount, the party, the spraying key, the wait, the network and about three minutes, so the server can only
+send it as it is, or refuse. A guest with a wallet pays their own small fee.
+
+It won't sponsor anything else, and there are [daily limits](docs/security.md#money-the-server-can-spend). Today it costs
+us only test money. With real money the party would have to pay for it.
+
+## Payment channels
+
+Each guest has a [one-way payment channel](https://github.com/stellar-experimental/one-way-channel) of their own. This is
+what makes a note free:
+
+1. **One deposit.** The guest's wallet or passkey makes the channel contract and pays the budget into it. The channel
+   names the browser's signing key, the party as recipient, the guest as funder, and a waiting period of 8,640
+   ledgers, about 12 hours.
+2. **Many signatures.** Each flick signs a new running total: $5, then $25, then $26. The server checks the
+   signature, writes it down, acknowledges it and shows it in the hall. Nothing touches the network.
+3. **One settlement.** Only the last total counts, however many notes there were.
+
+As ordinary payments, fifty notes would be fifty approvals, fifty fees and a wait of about five seconds for each.
+Here they are one approval and one deposit.
+
+## Interactive architecture
 
 [![The architecture, step by step](docs/images/architecture.webp)](https://web-production-d32b1011.up.railway.app/#under-the-hood)
 
@@ -102,22 +157,13 @@ Payment channels, passkeys and sponsored fees existed before us. What we added:
 - **Party contract.** The celebrant, token, settler and channel code are fixed when it is made. There is no
   administrator and no upgrade.
 
-### From the first note to the last dollar
+## Settlement and refunds
 
-1. **One deposit.** The guest's wallet or passkey makes a channel contract and pays the budget into it. The
-   channel names the browser's signing key, the party as recipient, the guest as funder, and a waiting period of
-   8,640 ledgers, about 12 hours.
-2. **Many signatures.** Each flick signs a new running total: $5, then $25, then $26. The server checks the
-   signature, writes it down, acknowledges it and shows it in the hall. Nothing touches the network.
-3. **One settlement.** When the host ends the party, the last total of every guest goes to the party contract, 12
-   guests to a transaction. It closes each channel, passes the money to the celebrant, and each channel
-   refunds its guest in the same transaction.
-4. **A way out.** If our server disappears, the guest asks the budget for the money and gets it after the waiting period.
-   [/recover](https://web-production-d32b1011.up.railway.app/recover) does this without our server.
+When the host ends the party, the last total of every guest goes to the party contract, 12 guests to a transaction. It
+closes each channel, passes the money to the celebrant, and each channel refunds its guest in the same transaction.
 
 A party counts as settled only when a reading of the ledger shows every budget empty and nothing left in the party
 contract. If a refund or the payout bounces, the party stays open and says who is still owed what.
-[Every way money can get stuck](docs/recovery.md), and the way out of it, is listed.
 
 | Contract call | Who may call | What it does |
 |---|---|---|
@@ -125,22 +171,7 @@ contract. If a refund or the payout bounces, the party stays open and says who i
 | `close_all` | The settler only | Pays the rest and refunds each guest |
 | `pay_out` | Anyone | Sends whatever the party holds to the celebrant |
 
-## No wallet? A passkey
-
-A guest without a wallet taps "New passkey", confirms with a face or a finger, and taps once more to fund a budget.
-**Two taps and two confirms**, and no extension, recovery phrase, network setting or lumens. With a new wallet
-it's three of each, after installing it.
-
-- The passkey owns a small contract on Stellar, and that contract is the account. The account code comes from
-  Stellar's [Smart Account Kit](https://github.com/stellar/smart-account-kit).
-- **Our server pays the fees and can't change what was approved.** The browser builds the approval itself: this
-  deposit, this party, this key, this wait. The server can only send it or refuse. It won't sponsor anything
-  else, and there are [daily limits](docs/security.md#money-the-server-can-spend).
-- Wallets work as before: Freighter, Albedo and xBull.
-
-It's an experiment. [What was tried on testnet, who pays, and what a passkey can't do](docs/passkeys.md).
-
-## Check it yourself
+## Independent verification
 
 ```sh
 cat docs/evidence/totals/passkeys-host.json | pnpm verify-party --code JT8PJQ
@@ -161,7 +192,20 @@ We closed a throwaway party with an old total on purpose, and it named the missi
 
 ![The register of a settled party](docs/images/register.webp)
 
-## Evidence
+## Recovery
+
+If our server disappears, a guest doesn't need us. On [/recover](https://web-production-d32b1011.up.railway.app/recover) their own wallet or passkey asks the
+budget for the money, and gets it after about 12 hours. That page talks to Stellar directly. When a party
+ends normally there is no wait.
+
+It has worked on testnet with a waiting period of a minute, with every request to our server blocked. The real 12 hours are
+[being waited out now](docs/recovery.md#the-12-hour-wait).
+
+Taking a budget back protects the guest and not the gift. What the celebrant hadn't been paid yet goes back too, unless
+somebody kept the signed totals. [Every place money can get stuck](docs/recovery.md) is listed with its way out, and with
+the four that have none.
+
+## Testnet evidence
 
 [**Every recorded party**](docs/evidence#parties) with its contract and the transactions that created, funded and settled
 it. Some of them:
@@ -197,7 +241,39 @@ it. Some of them:
 
 [What was broken and got fixed](docs/completion-checklist.md) along the way is written down too.
 
-## Run it
+## Physical-device testing
+
+The project's owner was a guest on **a real iPhone, in Safari, on mobile data, with the xBull wallet**, on the evening of
+27 December 2026. They connected the wallet, funded a budget, flicked notes, went offline and came back. The money is on the
+ledger:
+
+| | Dollars | Transaction |
+|---|---|---|
+| Free test dollars received | 250 | [7332a377](https://stellar.expert/explorer/testnet/tx/7332a37741535121a17fa00492480e99984ee52825cdcba258ec65fa36325721) |
+| Put into the budget | 20 | [25cd7c4a](https://stellar.expert/explorer/testnet/tx/25cd7c4a57dbba296a119dd4cc5ff155508ba8f2887ef81260d403d25b645842) |
+| Sprayed, and paid to the celebrant | 17 | [87b34892](https://stellar.expert/explorer/testnet/tx/87b348928b5f76c8e066fa30cbc9923ae425257435af54b5a9b4c4b501b84891) |
+| Refunded | 3 | The same transaction |
+| **In the wallet afterwards** | **233** | |
+
+So connecting a wallet, funding, spraying, going offline and the refund have worked on a real phone. That was the version
+before passkeys. **Not tried on a real phone:** a passkey, the hall's music, and anything on Android. Everything else we call a
+phone is a desktop browser pretending. [What happened, step by step, and what is left to try](docs/device-checklist.md).
+
+## Commercial potential
+
+Largesse is a prototype. It has no customers and earns nothing. This is how it could:
+
+- **A price for the night.** The host pays, as for the hall, the band and the canopies.
+- **Through event planners and MCs.** They already sell the evening and stand at the microphone. One of them can bring
+  Largesse to many parties, for a share.
+- **A better hall.** Screens in the family's colours, their own notes, photos and a film of the night.
+- **An optional fee** on what is sprayed, shown before a guest funds a budget.
+
+Real money would first need ways to pay in from a card abroad and pay out to a bank in Nigeria, a dollar people can
+really buy and sell, licences and identity checks in each country, an audit of both contracts, and somebody to
+pay the fees testnet gives away.
+
+## Installation and deployment
 
 You need Node 22.13 or later and pnpm 11. Rust is only for the contracts.
 
@@ -252,7 +328,7 @@ a database path and the sites that may use it. Real values never go into git.
 
 [AGENTS.md](AGENTS.md) has the conventions for changing the code.
 
-## What you have to trust
+## Security assumptions
 
 **Nobody can redirect the money.** A channel pays the party contract or refunds its guest. The party contract pays
 the celebrant. Neither knows another address, and the server can't change either.
@@ -260,10 +336,13 @@ the celebrant. Neither knows another address, and the server can't change either
 **Nobody can take more than a guest signed for.** The channel checks the guest's signature, and refuses anything
 above the deposit.
 
-**The server can underpay the celebrant.** This is the one thing you trust it with. Every older total a guest signed stays
+**The server can underpay the celebrant.** This is the biggest thing you trust it with. Every older total a guest signed stays
 valid, and closing a channel is final. A dishonest or broken server could close with an old total. The celebrant
 would get less than was sprayed, and the difference would go back to the guest, never to the server. That is why
 only the settler may close: otherwise a guest who sprayed $100 could close with their own first $1.
+
+**You trust this website.** Signatures and approvals are made by the page it serves. A dishonest copy of the page could ask a
+passkey for something else, and a passkey prompt shows only the website's name.
 
 So Largesse isn't trustless. And taking a budget back protects the guest, not the gift: if the server disappears
 and nobody kept the last signed totals, the celebrant doesn't get what wasn't collected yet.
@@ -272,7 +351,7 @@ What limits this: the server writes every note to disk before acknowledging it a
 the guest's browser keeps its last signed total, and the register shows the total accepted at the party next to what
 Stellar confirmed. [Who may do what, and every limit](docs/security.md).
 
-## Limits
+## Known limits
 
 - Testnet only, with a dollar issued by this project. It has no value.
 - Neither contract has been audited. A clean code scanner and package check aren't an audit.
@@ -280,7 +359,8 @@ Stellar confirmed. [Who may do what, and every limit](docs/security.md).
 - The key that signs notes lives in the browser's storage. Losing it stops the spraying, not the refund.
 - Passkeys are experimental. Losing one loses the account. [All of its limits](docs/passkeys.md#what-it-cant-do).
 - One real phone has held a party, with an earlier version. Android and passkeys on a phone are untested.
-- Up to 240 guests at a party. How many notes a second the deployed server can take hasn't been measured. The
+- Up to 240 guests at a party. If several fund a budget for the last place at once, one gets in and the others take their
+  budgets back after about 12 hours. The page checks first, but [can't rule it out](docs/recovery.md#a-party-that-fills-up). How many notes a second the deployed server can take hasn't been measured. The
   [crowd test](docs/evidence/crowd.json) ran on a laptop with a pretend ledger.
 - One party server, on one machine, with [no automatic backup](docs/security.md#backups). If it goes down
   mid-party, phones keep their notes and send them when it is back.
@@ -290,18 +370,7 @@ Stellar confirmed. [Who may do what, and every limit](docs/security.md).
   have worked.
 - A guest can't top up a budget yet.
 
-## What could come next
-
-Largesse is a prototype. It has no customers and earns nothing. It could charge a host for the night, as the hall
-and the band do, sell a hall screen in the family's colours, and reach parties through the planners and MCs who already sell
-the evening.
-
-Real money would first need ways to pay in from a card abroad and pay out to a bank in Nigeria, a dollar people can really
-buy and sell, licences and identity checks in each country, an audit of both contracts, and somebody to
-pay the fees testnet gives away. After that: topping up a budget, more than one server, and recovery for a lost
-passkey.
-
-## Licence and credits
+## Licence and attribution
 
 Largesse is under the [MIT licence](LICENSE), except for three things that came from others:
 

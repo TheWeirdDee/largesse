@@ -165,7 +165,7 @@ ${longRow}| [\`totals/\`](totals) | Totals signed by guests | Downloads from the
 | [\`crowd.json\`](crowd.json) | A full party on a laptop with a pretend ledger | \`apps/relay/test/crowd.ts\` |
 
 Real phones are in the [device checklist](../device-checklist.md). How the parts fit together is in the
-[README](../../README.md#architecture), and what has to be trusted is in [security.md](../security.md).
+[README](../../README.md#interactive-architecture), and what has to be trusted is in [security.md](../security.md).
 `;
 
 writeFileSync(new URL("README.md", folder), text);
