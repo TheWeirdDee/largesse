@@ -12,6 +12,8 @@ export type SetupProblem =
   | "shut"
   | "noPasskey"
   | "noAccount"
+  | "notYours"
+  | "unproven"
   | "wrongNetwork"
   | "walletFailed"
   | "issuer"
@@ -106,6 +108,9 @@ export async function prepareAccount(
       onAccount(account);
     }
     if (account.state !== "ready") throw new SetupError("setupFailed");
+    onStage("checking");
+    const { proveOwned } = await import("../stellar/passkeys");
+    await proveOwned(address);
     return { account, hash: null };
   }
   if (account.state === "issuer" || account.state === "unauthorized") {

@@ -81,6 +81,24 @@ const hostFunctionOf = ({ body }: xdr.Operation): xdr.HostFunction => {
   return body.invokeHostFunctionOp.hostFunction;
 };
 
+/**
+ * Whether a transaction opened exactly this account: the same code, the same address and nobody but
+ * the passkey as its signer. An address can only be opened once. So when such a transaction went
+ * through, whoever sent it can't have given themselves a key to the account as well.
+ */
+export function opensOnlyFor(
+  envelope: xdr.TransactionEnvelope,
+  deployer: string,
+  passkey: Passkey,
+  salt: Uint8Array,
+): boolean {
+  if (envelope.type !== "envelopeTypeTx") return false;
+  const [operation, ...others] = envelope.v1.tx.operations;
+  if (operation?.body.type !== "invokeHostFunction" || others.length > 0) return false;
+  const wanted = hostFunctionOf(openPasskeyAccount(deployer, passkey, salt));
+  return hostFunctionOf(operation).toXDR("base64") === wanted.toXDR("base64");
+}
+
 const call = (contract: string, name: string, args: xdr.ScVal[]) =>
   xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
     new xdr.InvokeContractArgs({

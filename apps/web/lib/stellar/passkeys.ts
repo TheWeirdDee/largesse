@@ -13,6 +13,7 @@ import {
   contractAddress,
   hexToBytes,
   openBudget,
+  opensOnlyFor,
   type Passkey,
   PUBLIC_KEY_BYTES,
   WAIT_LEDGERS,
@@ -31,7 +32,7 @@ import {
 } from "@stellar/stellar-sdk";
 import { FRIENDBOT_URL, NETWORK } from "../network";
 import { relay } from "../party/relay";
-import { latestLedger, prepareContract, simulateFor, submit } from "./budgets";
+import { latestLedger, prepareContract, simulateFor, submit, transactionsOf } from "./budgets";
 import { StellarError, WalletError } from "./errors";
 import type { PasskeyChoice, Wallet } from "./wallets";
 
@@ -40,6 +41,8 @@ export interface PasskeyAccount extends Passkey {
   address: string;
   /** What the server needs to open it. Missing when it was found again and is open already. */
   opening: { sponsor: string; salt: string } | null;
+  /** Set once Stellar showed that nobody else can open it. */
+  proven?: boolean;
 }
 
 const STORED = "largesse.passkey";
@@ -165,6 +168,35 @@ async function find(): Promise<PasskeyAccount> {
   return account;
 }
 
+/** Stellar's record of what happened runs a few seconds behind the ledger. */
+const PROOF_TRIES = 8;
+const PROOF_EVERY_MS = 1500;
+
+/**
+ * Makes sure that nobody but the passkey can open its account, before any money goes there. The
+ * party server sends the transaction that opens it, so it could have added a key of its own. The
+ * account's address wouldn't show that, but the transaction does.
+ *
+ * An account found again with its passkey went through this where it was made.
+ */
+export async function proveOwned(address: string): Promise<void> {
+  const account = accountAt(address);
+  const { opening, proven } = account;
+  if (proven || !opening) return;
+  for (let tries = 1; ; tries++) {
+    let seen = false;
+    for await (const envelope of transactionsOf(address)) {
+      if (opensOnlyFor(envelope, opening.sponsor, account, hexToBytes(opening.salt))) {
+        return remember({ ...account, proven: true });
+      }
+      seen = true;
+    }
+    if (seen) throw new WalletError("notYours", "Opened in another way than we asked for");
+    if (tries === PROOF_TRIES) throw new WalletError("unproven", "Its opening isn't to be found");
+    await new Promise((resolve) => setTimeout(resolve, PROOF_EVERY_MS));
+  }
+}
+
 /** The public key the account itself has stored for this passkey, or null when it has none. */
 async function keyOnLedger(address: string, credentialId: string): Promise<string | null> {
   const asked = Operation.invokeContractFunction({
@@ -248,6 +280,7 @@ export async function prepareBudget({
   deposit: bigint;
 }): Promise<PreparedBudget> {
   const account = accountAt(funder);
+  await proveOwned(funder);
   const salt = random(32);
   const channel = contractAddress(NETWORK.passphrase, funder, salt);
   const terms = {

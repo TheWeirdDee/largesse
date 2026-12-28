@@ -181,30 +181,56 @@ const EVENTS_MARGIN = 100;
  * remember the dollar's transfers for about a week, which outlasts the wait of any budget.
  */
 async function paidByPasskey(wallet: string): Promise<Set<string>> {
-  const { oldestLedger, latestLedger: newest } = await server.getHealth();
   const sent = [xdr.ScVal.scvSymbol("transfer"), Address.fromString(wallet).toScVal()];
   const topics = [[...sent.map((topic) => topic.toXDR("base64")), "**"]];
-  const filters: rpc.Api.EventFilter[] = [
-    { type: "contract", contractIds: [NETWORK.token], topics },
-  ];
-  const from = oldestLedger + EVENTS_MARGIN;
-  const starts = Array.from(
-    { length: Math.ceil((newest + 1 - from) / EVENTS_REACH) },
-    (_, i) => from + i * EVENTS_REACH,
-  );
   const paid = new Set<string>();
-  const ask = async (startLedger: number) => {
-    const endLedger = Math.min(startLedger + EVENTS_REACH, newest + 1);
-    const { events } = await again(() =>
-      server.getEvents({ startLedger, endLedger, filters, limit: PAGE }),
-    );
+  const filter: rpc.Api.EventFilter = { type: "contract", contractIds: [NETWORK.token], topics };
+  for await (const events of eventsOf(filter)) {
     for (const { topic } of events) {
       const to: unknown = topic[2] && scValToNative(topic[2]);
       if (typeof to === "string" && to.startsWith("C")) paid.add(to);
     }
-  };
-  while (starts.length > 0) await Promise.all(starts.splice(0, EVENTS_AT_ONCE).map(ask));
+  }
   return paid;
+}
+
+/** Everything Stellar's servers still remember, the newest first. */
+async function* eventsOf(filter: rpc.Api.EventFilter): AsyncGenerator<rpc.Api.EventResponse[]> {
+  const { oldestLedger, latestLedger: newest } = await again(() => server.getHealth());
+  const from = oldestLedger + EVENTS_MARGIN;
+  const starts = Array.from({ length: Math.ceil((newest + 1 - from) / EVENTS_REACH) }, (_, i) =>
+    Math.max(from, newest + 1 - (i + 1) * EVENTS_REACH),
+  );
+  let endLedger = newest + 1;
+  const ask = async (startLedger: number, until: number) => {
+    const range = { startLedger, endLedger: until, filters: [filter], limit: PAGE };
+    return (await again(() => server.getEvents(range))).events;
+  };
+  while (starts.length > 0) {
+    const questions = starts.splice(0, EVENTS_AT_ONCE).map((start) => {
+      const until = endLedger;
+      endLedger = start;
+      return ask(start, until);
+    });
+    yield (await Promise.all(questions)).flat();
+  }
+}
+
+/**
+ * The transactions a new contract took part in, for as long as Stellar remembers them. The one that
+ * opened it is among them. Only those that went through are given.
+ */
+export async function* transactionsOf(contract: string): AsyncGenerator<xdr.TransactionEnvelope> {
+  try {
+    for await (const events of eventsOf({ type: "contract", contractIds: [contract] })) {
+      for (const hash of new Set(events.map(({ txHash }) => txHash))) {
+        const found = await again(() => server.getTransaction(hash));
+        if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) yield found.envelopeXdr;
+      }
+    }
+  } catch (error) {
+    throw new StellarError("network", String(error));
+  }
 }
 
 /** The public server stumbles over a question now and then, and answers it the next time. */

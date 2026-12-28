@@ -728,6 +728,10 @@ export const copy = {
       noPasskey:
         "No passkey was used, so nothing happened. Try again, or pick a wallet if this device has no passkeys.",
       noAccount: "That passkey has no account here. Make a new one, or pick a wallet.",
+      notYours:
+        "The account at this address wasn't opened for your passkey alone, so somebody else could empty it. Don't use it. Make a new passkey, or pick a wallet.",
+      unproven:
+        "Stellar doesn't show us yet that only your passkey opens this account. Try again in a moment. If it stays like this, make a new passkey.",
       walletFailed: "Your wallet stopped before it was done. Nothing left your account. Try again.",
       wrongNetwork:
         "Your wallet is on another network, so nothing was asked of it. Open Freighter, pick Test Net from the network list at the top, then try again here.",

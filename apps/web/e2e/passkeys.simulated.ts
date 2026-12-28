@@ -1,6 +1,8 @@
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { contractAddress, hexToBytes, openPasskeyAccount } from "@largesse/core";
 import { type Browser, expect, type Page, type Route, test } from "@playwright/test";
+import { Account, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { NETWORK } from "../lib/network";
 import { look } from "./look";
 import { TestPasskeys } from "./passkey";
@@ -27,20 +29,87 @@ test.afterEach(async ({ browser }) => {
   for (const context of browser.contexts()) await context.close();
 });
 
-/** The browser asks Stellar itself which ledger it is at, and what a budget holds. */
-const stellar = (page: Page) =>
-  page.route(NETWORK.rpcUrl, async (route) => {
-    const { id, method } = route.request().postDataJSON();
-    const result =
-      method === "getHealth"
-        ? { status: "healthy", latestLedger: ledger, oldestLedger: 1, ledgerRetentionWindow: 1000 }
-        : { entries: [], latestLedger: ledger };
+type Opening = Record<"sponsor" | "salt" | "credentialId" | "publicKey", string>;
+/** What the pretend server sends to open an account. A dishonest one sends something else. */
+type Sends = (asked: Opening) => xdr.Operation | null;
+const honest: Sends = ({ sponsor, salt, ...passkey }) =>
+  openPasskeyAccount(sponsor, passkey, hexToBytes(salt));
+
+const applied = () =>
+  new xdr.TransactionResult({
+    feeCharged: 100n,
+    result: xdr.TransactionResultResult.txSuccess([]),
+    ext: xdr.TransactionResultExt.v0(),
+  }).toXDR("base64");
+const changes = () => xdr.TransactionMeta.operations([]).toXDR("base64");
+
+/**
+ * The browser asks Stellar itself which ledger it is at, what a budget holds, and which transaction
+ * opened a passkey's account.
+ */
+async function stellar(page: Page, sends: Sends) {
+  const sent = new Map<string, { contractId: string; envelopeXdr: string }>();
+  page.on("request", (request) => {
+    if (request.url() !== `${RELAY}/passkeys` || request.method() !== "POST") return;
+    const asked: Opening = request.postDataJSON();
+    const operation = sends(asked);
+    if (!operation) return;
+    const contractId = contractAddress(NETWORK.passphrase, asked.sponsor, hexToBytes(asked.salt));
+    const options = { fee: "100", networkPassphrase: NETWORK.passphrase };
+    const tx = new TransactionBuilder(new Account(asked.sponsor, "1"), options)
+      .addOperation(operation)
+      .setTimeout(300)
+      .build();
+    const hash = Buffer.from(tx.hash()).toString("hex");
+    sent.set(hash, { contractId, envelopeXdr: tx.toXDR() });
+  });
+  const events = (contract: unknown) =>
+    [...sent].flatMap(([txHash, { contractId }], i) =>
+      contractId === contract
+        ? {
+            type: "contract",
+            ledger,
+            ledgerClosedAt: new Date(0).toISOString(),
+            id: String(i),
+            operationIndex: 0,
+            transactionIndex: 0,
+            contractId,
+            txHash,
+            topic: [xdr.ScVal.scvSymbol("signer_registered").toXDR("base64")],
+            value: xdr.ScVal.scvVoid().toXDR("base64"),
+          }
+        : [],
+    );
+  await page.route(NETWORK.rpcUrl, async (route) => {
+    const { id, method, params } = route.request().postDataJSON();
+    const answers: Record<string, () => object> = {
+      getHealth: () => ({
+        status: "healthy",
+        latestLedger: ledger,
+        oldestLedger: 1,
+        ledgerRetentionWindow: 1000,
+      }),
+      getEvents: () => ({
+        events: events(params.filters[0].contractIds[0]),
+        cursor: "",
+        latestLedger: ledger,
+      }),
+      getTransaction: () => ({
+        status: "SUCCESS",
+        latestLedger: ledger,
+        envelopeXdr: sent.get(params.hash)?.envelopeXdr,
+        resultXdr: applied(),
+        resultMetaXdr: changes(),
+      }),
+    };
+    const result = answers[method]?.() ?? { entries: [], latestLedger: ledger };
     await route.fulfill({ json: { jsonrpc: "2.0", id, result } });
   });
+}
 
-async function phoneOf(browser: Browser) {
+async function phoneOf(browser: Browser, sends = honest) {
   const phone = await device(browser, PHONE);
-  await stellar(phone);
+  await stellar(phone, sends);
   return { phone, passkeys: await TestPasskeys.on(phone) };
 }
 
@@ -112,6 +181,43 @@ test("a guest with nothing at all sprays after two taps and two passkey prompts"
   );
   expect(key).toMatch(/^S/);
   expect(text).not.toContain(key);
+});
+
+test("a server that keeps a key to the account for itself gets no money into it", async ({
+  browser,
+}) => {
+  const itsOwn = { credentialId: "0102", publicKey: `04${"11".repeat(64)}` };
+  const { phone } = await phoneOf(browser, (asked) => honest({ ...asked, ...itsOwn }));
+  await atTheBudget(phone, await newParty());
+  await newPasskey(phone).click();
+  const warning = phone.getByText("wasn't opened for your passkey alone");
+  await expect(warning).toBeInViewport();
+  await look(phone, "passkey-not-yours");
+  // The account looks fine and holds money, so the page has to refuse at every way in.
+  await fund(phone).click();
+  await expect(warning).toBeVisible();
+  await expect(phone.getByText("Flick it up, or tap")).toHaveCount(0);
+  await phone.reload();
+  await atTheBudget(phone, await newParty());
+  await phone.getByRole("button", { name: "Your passkey" }).click();
+  await fund(phone).click();
+  await expect(warning).toBeVisible();
+  expect(await opened()).toBe("1 accounts, 0 budgets");
+
+  // A celebrant isn't told that such an account is ready either.
+  await phone.goto("/receive");
+  await phone.getByRole("button", { name: "Your passkey" }).click();
+  await expect(warning).toBeVisible();
+  await expect(phone.getByText("Your account can receive dollars.")).toHaveCount(0);
+});
+
+test("an account whose opening Stellar doesn't show isn't used", async ({ browser }) => {
+  test.slow();
+  const { phone } = await phoneOf(browser, () => null);
+  await phone.goto("/receive");
+  await newPasskey(phone).click();
+  await expect(phone.getByText("Stellar doesn't show us yet")).toBeVisible({ timeout: 30_000 });
+  await expect(phone.getByText("Your account can receive dollars.")).toHaveCount(0);
 });
 
 test("a refused passkey opens nothing, and the guest can try again", async ({ browser }) => {

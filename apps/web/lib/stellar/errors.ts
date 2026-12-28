@@ -14,7 +14,11 @@ export type WalletProblem =
   /** Nobody used the passkey, or this device has none. Browsers don't tell which. */
   | "noPasskey"
   /** The passkey has no account at Largesse. */
-  | "noAccount";
+  | "noAccount"
+  /** The account at its address wasn't opened for the passkey alone. */
+  | "notYours"
+  /** Stellar doesn't show how the account was opened, so nobody can tell whose it is. */
+  | "unproven";
 
 export class WalletError extends Error {
   override readonly name = "WalletError";

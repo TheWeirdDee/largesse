@@ -1,5 +1,14 @@
 import { createPublicKey, generateKeyPairSync, sign, verify } from "node:crypto";
-import { Address, StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
+import {
+  Account,
+  Address,
+  Keypair,
+  Operation,
+  StrKey,
+  scValToNative,
+  TransactionBuilder,
+  xdr,
+} from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import {
   approvalChallenge,
@@ -11,6 +20,8 @@ import {
   contractAddress,
   hexToBytes,
   openBudget,
+  openPasskeyAccount,
+  opensOnlyFor,
   PASSKEY_NETWORK,
   rawSignature,
   readPasskeyHolder,
@@ -49,6 +60,65 @@ function calls(invocation: xdr.SorobanAuthorizedInvocation): (Call | "deploy")[]
   const contract = Address.fromScAddress(at).toString();
   return [{ contract, name: String(functionName), args: args.map(scValToNative) }, ...inner];
 }
+
+describe("whose account a transaction opened", () => {
+  const SPONSOR = Keypair.fromRawEd25519Seed(new Uint8Array(32).fill(9)).publicKey();
+  const sent = (...operations: xdr.Operation[]) => {
+    const options = { fee: "100", networkPassphrase: PASSPHRASE };
+    const builder = new TransactionBuilder(new Account(SPONSOR, "1"), options).setTimeout(30);
+    for (const operation of operations) builder.addOperation(operation);
+    return builder.build().toEnvelope();
+  };
+  const honest = openPasskeyAccount(SPONSOR, PASSKEY, SALT);
+  const mine = (envelope: xdr.TransactionEnvelope) =>
+    opensOnlyFor(envelope, SPONSOR, PASSKEY, SALT);
+  /** What a dishonest server could send for the same address. */
+  const opening = (wasm: string, args: (honest: xdr.ScVal[]) => xdr.ScVal[]) => {
+    const { body } = honest;
+    if (body.type !== "invokeHostFunction") throw new Error("Not a contract call");
+    const { hostFunction } = body.invokeHostFunctionOp;
+    if (hostFunction.type !== "hostFunctionTypeCreateContractV2") throw new Error("Not an opening");
+    return Operation.createCustomContract({
+      address: Address.fromString(SPONSOR),
+      wasmHash: hexToBytes(wasm),
+      salt: SALT,
+      constructorArgs: args([...hostFunction.createContractV2.constructorArgs]),
+    });
+  };
+  const { accountWasm } = PASSKEY_NETWORK;
+
+  it("knows the one that gave the passkey the only key", () => {
+    expect(mine(sent(honest))).toBe(true);
+    expect(mine(sent(opening(accountWasm, (args) => args)))).toBe(true);
+  });
+
+  it("isn't fooled by a second key, a policy or other code", () => {
+    const server = xdr.ScVal.scvVec([
+      xdr.ScVal.scvSymbol("Delegated"),
+      Address.fromString(SPONSOR).toScVal(),
+    ]);
+    const policy = new xdr.ScMapEntry({
+      key: Address.fromString(contract(8)).toScVal(),
+      val: xdr.ScVal.scvVoid(),
+    });
+    const none = xdr.ScVal.scvMap([]);
+    const policies = xdr.ScVal.scvMap([policy]);
+    const signers = (own: xdr.ScVal | undefined) => (own?.type === "scvVec" && own.vec) || [];
+    const both = (own: xdr.ScVal | undefined) => xdr.ScVal.scvVec([...signers(own), server]);
+    expect(mine(sent(opening(accountWasm, ([own]) => [both(own), none])))).toBe(false);
+    expect(mine(sent(opening(accountWasm, () => [xdr.ScVal.scvVec([server]), none])))).toBe(false);
+    expect(mine(sent(opening(accountWasm, ([own]) => [own ?? none, policies])))).toBe(false);
+    expect(mine(sent(opening("cd".repeat(32), (args) => args)))).toBe(false);
+  });
+
+  it("isn't fooled by somebody else's account", () => {
+    const other = { ...PASSKEY, credentialId: "0103" };
+    expect(mine(sent(openPasskeyAccount(SPONSOR, other, SALT)))).toBe(false);
+    expect(mine(sent(openPasskeyAccount(SPONSOR, PASSKEY, new Uint8Array(32))))).toBe(false);
+    expect(mine(sent(open()))).toBe(false);
+    expect(mine(sent(Operation.bumpSequence({ bumpTo: "5" })))).toBe(false);
+  });
+});
 
 describe("what a passkey approves", () => {
   it("covers opening the budget and paying exactly the deposit into it", () => {
