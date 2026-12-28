@@ -14,6 +14,7 @@ export type SetupProblem =
   | "noAccount"
   | "notYours"
   | "unproven"
+  | "forgotten"
   | "wrongNetwork"
   | "walletFailed"
   | "issuer"

@@ -1,8 +1,15 @@
-import { generateKeyPairSync, randomBytes } from "node:crypto";
+import { createECDH, generateKeyPairSync, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { contractAddress, hexToBytes, openPasskeyAccount } from "@largesse/core";
+import { contractAddress, hexToBytes, openPasskeyAccount, PASSKEY_NETWORK } from "@largesse/core";
 import { type Browser, expect, type Page, type Route, test } from "@playwright/test";
-import { Account, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import {
+  Account,
+  Address,
+  Operation,
+  scValToNative,
+  TransactionBuilder,
+  xdr,
+} from "@stellar/stellar-sdk";
 import { NETWORK } from "../lib/network";
 import { look } from "./look";
 import { TestPasskeys } from "./passkey";
@@ -23,6 +30,8 @@ let ledger = 1000;
 
 test.beforeEach(async () => {
   ledger = 1000;
+  sent = new Map();
+  signers = new Map();
   await make("reset");
 });
 test.afterEach(async ({ browser }) => {
@@ -43,18 +52,93 @@ const applied = () =>
   }).toXDR("base64");
 const changes = () => xdr.TransactionMeta.operations([]).toXDR("base64");
 
+/** What Stellar holds in these tests. Every phone sees the same, as it would. */
+let sent = new Map<string, { contractId: string; envelopeXdr: string }>();
+/** Who the accounts answer to, by address. */
+let signers = new Map<string, xdr.ScVal[]>();
+
+const symbol = (name: string) => xdr.ScVal.scvSymbol(name);
+const u32 = (value: number) => xdr.ScVal.scvU32(value);
+const struct = (fields: Record<string, xdr.ScVal>) =>
+  xdr.ScVal.scvMap(
+    Object.entries(fields).map(([name, val]) => new xdr.ScMapEntry({ key: symbol(name), val })),
+  );
+const signerOf = ({ publicKey, credentialId }: Pick<Opening, "publicKey" | "credentialId">) =>
+  xdr.ScVal.scvVec([
+    symbol("External"),
+    Address.fromString(PASSKEY_NETWORK.verifier).toScVal(),
+    xdr.ScVal.scvBytes(hexToBytes(publicKey + credentialId)),
+  ]);
+
+/** An honest opening with something changed in who the account answers to. */
+const opensFor =
+  (change: (own: xdr.ScVal) => xdr.ScVal[]): Sends =>
+  ({ sponsor, salt, ...passkey }) =>
+    Operation.createCustomContract({
+      address: Address.fromString(sponsor),
+      wasmHash: hexToBytes(PASSKEY_NETWORK.accountWasm),
+      salt: hexToBytes(salt),
+      constructorArgs: [xdr.ScVal.scvVec(change(signerOf(passkey))), xdr.ScVal.scvMap([])],
+    });
+
+function stored(key: xdr.LedgerKey): xdr.ScVal | null {
+  if (key.type !== "contractData") return null;
+  const mine = signers.get(Address.fromScAddress(key.contractData.contract).toString());
+  if (!mine) return null;
+  if (key.contractData.key.type === "scvLedgerKeyContractInstance") {
+    return xdr.ScVal.scvContractInstance(
+      new xdr.ScContractInstance({
+        executable: xdr.ContractExecutable.contractExecutableWasm(
+          hexToBytes(PASSKEY_NETWORK.accountWasm),
+        ),
+        storage: [new xdr.ScMapEntry({ key: xdr.ScVal.scvVec([symbol("Count")]), val: u32(1) })],
+      }),
+    );
+  }
+  const [name, id]: unknown[] = scValToNative(key.contractData.key);
+  if (name === "ContextRuleData" && id === 0) {
+    return struct({
+      context_type: xdr.ScVal.scvVec([symbol("Default")]),
+      name: xdr.ScVal.scvString("multisig"),
+      policy_ids: xdr.ScVal.scvVec([]),
+      signer_ids: xdr.ScVal.scvVec(mine.map((_, i) => u32(i))),
+      valid_until: xdr.ScVal.scvVoid(),
+    });
+  }
+  const signer = name === "SignerData" ? mine[Number(id)] : undefined;
+  return signer ? struct({ count: u32(1), signer }) : null;
+}
+
+const entryOf = (text: string) => {
+  const key = xdr.LedgerKey.fromXDR(text, "base64");
+  const val = stored(key);
+  if (!val || key.type !== "contractData") return [];
+  const { contract, key: name, durability } = key.contractData;
+  const data = { ext: xdr.ExtensionPoint.v0(), contract, key: name, durability, val };
+  const entry = xdr.LedgerEntryData.contractData(new xdr.ContractDataEntry(data));
+  return [{ key: text, xdr: entry.toXDR("base64"), lastModifiedLedgerSeq: 1 }];
+};
+
 /**
- * The browser asks Stellar itself which ledger it is at, what a budget holds, and which transaction
- * opened a passkey's account.
+ * The browser asks Stellar itself which ledger it is at, what a budget holds, which transaction
+ * opened a passkey's account and who the account answers to.
  */
 async function stellar(page: Page, sends: Sends) {
-  const sent = new Map<string, { contractId: string; envelopeXdr: string }>();
   page.on("request", (request) => {
     if (request.url() !== `${RELAY}/passkeys` || request.method() !== "POST") return;
     const asked: Opening = request.postDataJSON();
-    const operation = sends(asked);
-    if (!operation) return;
     const contractId = contractAddress(NETWORK.passphrase, asked.sponsor, hexToBytes(asked.salt));
+    if (signers.has(contractId)) return;
+    const operation = sends(asked);
+    signers.set(contractId, [signerOf(asked)]);
+    if (!operation) return;
+    if (operation.body.type === "invokeHostFunction") {
+      const { hostFunction } = operation.body.invokeHostFunctionOp;
+      if (hostFunction.type === "hostFunctionTypeCreateContractV2") {
+        const [own] = hostFunction.createContractV2.constructorArgs;
+        if (own?.type === "scvVec") signers.set(contractId, [...(own.vec ?? [])]);
+      }
+    }
     const options = { fee: "100", networkPassphrase: NETWORK.passphrase };
     const tx = new TransactionBuilder(new Account(asked.sponsor, "1"), options)
       .addOperation(operation)
@@ -101,6 +185,7 @@ async function stellar(page: Page, sends: Sends) {
         resultXdr: applied(),
         resultMetaXdr: changes(),
       }),
+      getLedgerEntries: () => ({ entries: params.keys.flatMap(entryOf), latestLedger: ledger }),
     };
     const result = answers[method]?.() ?? { entries: [], latestLedger: ledger };
     await route.fulfill({ json: { jsonrpc: "2.0", id, result } });
@@ -190,7 +275,7 @@ test("a server that keeps a key to the account for itself gets no money into it"
   const { phone } = await phoneOf(browser, (asked) => honest({ ...asked, ...itsOwn }));
   await atTheBudget(phone, await newParty());
   await newPasskey(phone).click();
-  const warning = phone.getByText("wasn't opened for your passkey alone");
+  const warning = phone.getByText("doesn't answer to your passkey alone");
   await expect(warning).toBeInViewport();
   await look(phone, "passkey-not-yours");
   // The account looks fine and holds money, so the page has to refuse at every way in.
@@ -209,6 +294,183 @@ test("a server that keeps a key to the account for itself gets no money into it"
   await phone.getByRole("button", { name: "Your passkey" }).click();
   await expect(warning).toBeVisible();
   await expect(phone.getByText("Your account can receive dollars.")).toHaveCount(0);
+});
+
+/** Somebody else's passkey, with a key that could really sign. */
+const STRANGER = {
+  credentialId: "0102",
+  publicKey: createECDH("prime256v1").generateKeys("hex"),
+};
+const again = (page: Page) => page.getByRole("button", { name: "A passkey you made here before" });
+const refusal = (page: Page) => page.getByText("doesn't answer to your passkey alone");
+const spraying = (page: Page) => page.getByText("Flick it up, or tap");
+const rememberedIn = (page: Page) =>
+  page.evaluate((name) => JSON.parse(localStorage.getItem(name) ?? "null"), STORED);
+const forgetIn = (page: Page) => page.evaluate((name) => localStorage.removeItem(name), STORED);
+
+/** A second phone or laptop with the same passkeys, and nothing else from the first. */
+async function elsewhere(browser: Browser, passkeys: TestPasskeys) {
+  const other = await phoneOf(browser);
+  await passkeys.copyTo(other.passkeys);
+  return other.phone;
+}
+
+test.describe("an account with a second key in it", () => {
+  /** The guest's passkey is there, and so is somebody else's. */
+  const both = opensFor((own) => [own, signerOf(STRANGER)]);
+
+  test("gets no money where it was made", async ({ browser }) => {
+    const { phone } = await phoneOf(browser, both);
+    await atTheBudget(phone, await newParty());
+    await newPasskey(phone).click();
+    await expect(refusal(phone)).toBeInViewport();
+    await fund(phone).click();
+    await expect(refusal(phone)).toBeVisible();
+    expect(await opened()).toBe("1 accounts, 0 budgets");
+  });
+
+  test("gets no money on another device either, where the opening was never seen", async ({
+    browser,
+  }) => {
+    const { phone, passkeys } = await phoneOf(browser, both);
+    await atTheBudget(phone, await newParty());
+    await newPasskey(phone).click();
+    await expect(refusal(phone)).toBeVisible();
+
+    const other = await elsewhere(browser, passkeys);
+    await atTheBudget(other, await newParty());
+    await again(other).click();
+    await expect(other.getByText("$250 available")).toBeVisible();
+    await fund(other).click();
+    await expect(refusal(other)).toBeInViewport();
+    await look(other, "passkey-second-key");
+    await expect(spraying(other)).toHaveCount(0);
+    expect(await opened()).toBe("1 accounts, 0 budgets");
+    // A celebrant who comes back isn't told to be paid into it.
+    await other.goto("/receive");
+    await other.getByRole("button", { name: "Your passkey" }).click();
+    await expect(refusal(other)).toBeVisible();
+    await expect(other.getByText("Your account can receive dollars.")).toHaveCount(0);
+  });
+
+  test("gets no money after the browser forgot everything", async ({ browser }) => {
+    const { phone } = await phoneOf(browser, both);
+    await atTheBudget(phone, await newParty());
+    await newPasskey(phone).click();
+    await expect(refusal(phone)).toBeVisible();
+    await forgetIn(phone);
+    await atTheBudget(phone, await newParty());
+    await again(phone).click();
+    await fund(phone).click();
+    await expect(refusal(phone)).toBeVisible();
+    expect(await opened()).toBe("1 accounts, 0 budgets");
+  });
+
+  test("gets no more money when the key came later, even if it was proven before", async ({
+    browser,
+  }) => {
+    const { phone } = await phoneOf(browser);
+    await atTheBudget(phone, await newParty());
+    await newPasskey(phone).click();
+    await fund(phone).click();
+    await expect(spraying(phone)).toBeVisible();
+    const { address, proven } = await rememberedIn(phone);
+    expect(proven).toBe(true);
+    signers.set(address, [...(signers.get(address) ?? []), signerOf(STRANGER)]);
+    await atTheBudget(phone, await newParty());
+    await phone.getByRole("button", { name: "Your passkey" }).click();
+    await fund(phone).click();
+    await expect(refusal(phone)).toBeVisible();
+    expect(await opened()).toBe("1 accounts, 1 budgets");
+  });
+});
+
+test("the owner's passkey works on another device, once and from then on", async ({ browser }) => {
+  const { phone, passkeys } = await phoneOf(browser);
+  await atTheBudget(phone, await newParty());
+  await newPasskey(phone).click();
+  await expect(phone.getByText("$250 available")).toBeVisible();
+
+  const other = await elsewhere(browser, passkeys);
+  await atTheBudget(other, await newParty());
+  await again(other).click();
+  await fund(other).click();
+  await expect(spraying(other)).toBeVisible();
+  expect(await rememberedIn(other)).toMatchObject({ opening: null, shown: true, proven: true });
+
+  await forgetIn(phone);
+  await atTheBudget(phone, await newParty());
+  await again(phone).click();
+  await fund(phone).click();
+  await expect(spraying(phone)).toBeVisible();
+  expect(await opened()).toBe("1 accounts, 2 budgets");
+});
+
+test("what older versions of the page remembered is checked like everything else", async ({
+  browser,
+}) => {
+  const { phone } = await phoneOf(browser);
+  await atTheBudget(phone, await newParty());
+  await newPasskey(phone).click();
+  await expect(phone.getByText("$250 available")).toBeVisible();
+  const { address, credentialId, publicKey, opening } = await rememberedIn(phone);
+  const old = (more: object) =>
+    phone.evaluate(([name, text]) => localStorage.setItem(name, text), [
+      STORED,
+      JSON.stringify({ address, credentialId, publicKey, ...more }),
+    ] as const);
+  // Made here before openings were checked, and found again before found ones were.
+  for (const more of [{ opening }, { opening: null }]) {
+    await old(more);
+    await atTheBudget(phone, await newParty());
+    await phone.getByRole("button", { name: "Your passkey" }).click();
+    await fund(phone).click();
+    await expect(spraying(phone)).toBeVisible();
+    expect(await rememberedIn(phone)).toMatchObject({ proven: true });
+  }
+  signers.set(address, [...(signers.get(address) ?? []), signerOf(STRANGER)]);
+  await old({ opening: null });
+  await atTheBudget(phone, await newParty());
+  await phone.getByRole("button", { name: "Your passkey" }).click();
+  await fund(phone).click();
+  await expect(refusal(phone)).toBeVisible();
+  expect(await opened()).toBe("1 accounts, 2 budgets");
+});
+
+test("another key under the passkey's own name isn't taken for the passkey", async ({
+  browser,
+}) => {
+  // The ledger would then say that the account answers to one passkey, with the right name.
+  const { phone, passkeys } = await phoneOf(browser, ({ credentialId, ...asked }) =>
+    honest({ ...asked, credentialId, publicKey: STRANGER.publicKey }),
+  );
+  await atTheBudget(phone, await newParty());
+  await newPasskey(phone).click();
+  await expect(refusal(phone)).toBeVisible();
+  const other = await elsewhere(browser, passkeys);
+  await atTheBudget(other, await newParty());
+  await again(other).click();
+  await expect(other.getByText("That passkey has no account here.")).toBeVisible();
+  expect(await opened()).toBe("1 accounts, 0 budgets");
+});
+
+test("an account that is older than Stellar's memory gets no new money", async ({ browser }) => {
+  test.slow();
+  const { phone, passkeys } = await phoneOf(browser);
+  await atTheBudget(phone, await newParty());
+  await newPasskey(phone).click();
+  await expect.poll(async () => (await rememberedIn(phone))?.proven).toBe(true);
+  sent = new Map();
+  // Where it was checked in time, it goes on working.
+  await fund(phone).click();
+  await expect(spraying(phone)).toBeVisible();
+  const other = await elsewhere(browser, passkeys);
+  await atTheBudget(other, await newParty());
+  await again(other).click();
+  await fund(other).click();
+  await expect(other.getByText("Stellar no longer shows how")).toBeVisible({ timeout: 30_000 });
+  await look(other, "passkey-forgotten");
+  expect(await opened()).toBe("1 accounts, 1 budgets");
 });
 
 test("an account whose opening Stellar doesn't show isn't used", async ({ browser }) => {

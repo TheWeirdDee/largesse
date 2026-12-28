@@ -16,23 +16,15 @@ import {
   opensOnlyFor,
   type Passkey,
   PUBLIC_KEY_BYTES,
+  rawSignature,
   WAIT_LEDGERS,
   withApproval,
 } from "@largesse/core";
 import type { SponsoredBudgetBody } from "@largesse/core/wire";
-import {
-  Account,
-  Keypair,
-  Operation,
-  rpc,
-  StrKey,
-  scValToNative,
-  TransactionBuilder,
-  xdr,
-} from "@stellar/stellar-sdk";
+import { Keypair, StrKey, TransactionBuilder, type xdr } from "@stellar/stellar-sdk";
 import { FRIENDBOT_URL, NETWORK } from "../network";
 import { relay } from "../party/relay";
-import { latestLedger, prepareContract, simulateFor, submit, transactionsOf } from "./budgets";
+import { controlOf, latestLedger, prepareContract, submit, transactionsOf } from "./budgets";
 import { StellarError, WalletError } from "./errors";
 import type { PasskeyChoice, Wallet } from "./wallets";
 
@@ -41,7 +33,9 @@ export interface PasskeyAccount extends Passkey {
   address: string;
   /** What the server needs to open it. Missing when it was found again and is open already. */
   opening: { sponsor: string; salt: string } | null;
-  /** Set once Stellar showed that nobody else can open it. */
+  /** Set once the passkey signed something this public key fits. One found again has to. */
+  shown?: boolean;
+  /** Set once Stellar showed that it was opened for the passkey alone. */
   proven?: boolean;
 }
 
@@ -52,6 +46,8 @@ const PROMPT_MS = 120_000;
 const ES256 = -7;
 
 const random = (length: number) => crypto.getRandomValues(new Uint8Array(length));
+/** The browser's own functions insist on bytes that nothing else can share. */
+const ours = (hex: string) => new Uint8Array(hexToBytes(hex));
 
 /** Whether this browser knows passkeys at all. Whether the person has a way to use one shows later. */
 export const hasPasskeys = (): boolean =>
@@ -140,7 +136,25 @@ async function create(): Promise<PasskeyAccount> {
   return account;
 }
 
-/** Finds an account made earlier, on this device or on one that shares its passkeys. */
+/** Whether the passkey that just answered is the one with this public key. */
+async function signedWith(publicKey: string, answer: AuthenticatorAssertionResponse) {
+  const curve = { name: "ECDSA", namedCurve: "P-256" };
+  const key = await crypto.subtle.importKey("raw", ours(publicKey), curve, false, ["verify"]);
+  const clientData = await crypto.subtle.digest("SHA-256", answer.clientDataJSON);
+  const signed = new Uint8Array([
+    ...new Uint8Array(answer.authenticatorData),
+    ...new Uint8Array(clientData),
+  ]);
+  const signature = new Uint8Array(rawSignature(new Uint8Array(answer.signature)));
+  return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, signature, signed);
+}
+
+/**
+ * Finds an account made earlier, on this device or on one that shares its passkeys. The ledger says
+ * which public key goes with the passkey's id. Whoever opened the account wrote that down, so the
+ * passkey's own answer has to fit it. Whether the account is good to pay into is asked later, and
+ * its owner can take money out of it in any case.
+ */
 async function find(): Promise<PasskeyAccount> {
   let given: Credential | null;
   try {
@@ -150,20 +164,32 @@ async function find(): Promise<PasskeyAccount> {
   } catch (error) {
     throw explain(error);
   }
-  const handle =
+  const answer =
     isPublicKeyCredential(given) && given.response instanceof AuthenticatorAssertionResponse
-      ? given.response.userHandle
+      ? given.response
       : null;
-  if (!isPublicKeyCredential(given) || handle?.byteLength !== 32) {
+  const handle = answer?.userHandle;
+  if (!isPublicKeyCredential(given) || !answer || handle?.byteLength !== 32) {
     throw new WalletError("noAccount", "The passkey isn't one of ours");
   }
   const address = StrKey.encodeContract(new Uint8Array(handle));
   const credentialId = bytesToHex(new Uint8Array(given.rawId));
-  const publicKey = await keyOnLedger(address, credentialId);
-  const known = storedAccount();
-  if (known?.address === address) return known;
-  if (publicKey === null) throw new WalletError("noAccount", "Nothing was opened for that passkey");
-  const account = { address, credentialId, publicKey, opening: null };
+  const control = await controlOf(address);
+  const passkey = control?.passkeys.find((one) => one.credentialId === credentialId);
+  const stored = storedAccount();
+  const known = stored?.address === address && stored.credentialId === credentialId ? stored : null;
+  if (!passkey) {
+    // Made here a moment ago, and its account isn't open yet.
+    if (known?.opening) return known;
+    throw new WalletError("noAccount", "Nothing was opened for that passkey");
+  }
+  if (!(await signedWith(passkey.publicKey, answer))) {
+    throw new WalletError("noAccount", "Its account names another key for the passkey");
+  }
+  const account =
+    known?.publicKey === passkey.publicKey
+      ? { ...known, shown: true }
+      : { ...passkey, address, opening: null, shown: true };
   remember(account);
   return account;
 }
@@ -173,50 +199,38 @@ const PROOF_TRIES = 8;
 const PROOF_EVERY_MS = 1500;
 
 /**
- * Makes sure that nobody but the passkey can open its account, before any money goes there. The
- * party server sends the transaction that opens it, so it could have added a key of its own. The
- * account's address wouldn't show that, but the transaction does.
+ * Makes sure that nobody but the passkey can move what is in its account, before any money goes
+ * there. Two things have to hold, wherever the account was made and however it was found:
  *
- * An account found again with its passkey went through this where it was made.
+ * - The account answers to the passkey alone right now. This is asked every time.
+ * - It was opened that way. The party server sends the transaction that opens it, and could have
+ *   used code of its own to leave a key where nobody looks. That has one answer for good, so it's
+ *   asked once. Stellar forgets transactions after about a week, and then there is no answer.
  */
 export async function proveOwned(address: string): Promise<void> {
   const account = accountAt(address);
-  const { opening, proven } = account;
-  if (proven || !opening) return;
+  const { opening, shown, proven, publicKey, credentialId } = account;
+  if (!opening && !shown) throw new WalletError("noAccount", "The passkey has to show itself");
   for (let tries = 1; ; tries++) {
-    let seen = false;
-    for await (const envelope of transactionsOf(address)) {
-      if (opensOnlyFor(envelope, opening.sponsor, account, hexToBytes(opening.salt))) {
-        return remember({ ...account, proven: true });
+    const control = await controlOf(address);
+    if (control) {
+      const [passkey] = control.passkeys;
+      const isOurs = passkey?.publicKey === publicKey && passkey.credentialId === credentialId;
+      if (!control.isAlone || !isOurs) {
+        throw new WalletError("notYours", "Somebody else has a say in this account");
       }
-      seen = true;
+      if (proven) return;
+      for await (const envelope of transactionsOf(address)) {
+        const verdict = opensOnlyFor(envelope, NETWORK.passphrase, address, account);
+        if (verdict) return remember({ ...account, proven: true });
+        if (verdict === false) throw new WalletError("notYours", "It was opened in another way");
+      }
     }
-    if (seen) throw new WalletError("notYours", "Opened in another way than we asked for");
-    if (tries === PROOF_TRIES) throw new WalletError("unproven", "Its opening isn't to be found");
+    if (tries === PROOF_TRIES) {
+      throw new WalletError(opening ? "unproven" : "forgotten", "Its opening isn't to be found");
+    }
     await new Promise((resolve) => setTimeout(resolve, PROOF_EVERY_MS));
   }
-}
-
-/** The public key the account itself has stored for this passkey, or null when it has none. */
-async function keyOnLedger(address: string, credentialId: string): Promise<string | null> {
-  const asked = Operation.invokeContractFunction({
-    contract: address,
-    function: "get_context_rule",
-    args: [xdr.ScVal.scvU32(0)],
-  });
-  const simulation = await simulateFor(new Account(NETWORK.testCelebrant, "0"), asked);
-  if (rpc.Api.isSimulationError(simulation) || !simulation.result) return null;
-  const rule: unknown = scValToNative(simulation.result.retval);
-  const signers: unknown =
-    typeof rule === "object" && rule !== null && Reflect.get(rule, "signers");
-  for (const signer of Array.isArray(signers) ? signers : []) {
-    const data: unknown = Array.isArray(signer) ? signer[2] : null;
-    if (!(data instanceof Uint8Array)) continue;
-    const text = bytesToHex(data);
-    if (text.slice(2 * PUBLIC_KEY_BYTES) === credentialId)
-      return text.slice(0, 2 * PUBLIC_KEY_BYTES);
-  }
-  return null;
 }
 
 /** Has the passkey approve exactly this. Its owner sees a prompt from the phone or the browser. */
@@ -230,9 +244,7 @@ async function approvedBy(
     given = await navigator.credentials.get({
       publicKey: {
         challenge: new Uint8Array(approvalChallenge(NETWORK.passphrase, wanted, until)),
-        allowCredentials: [
-          { type: "public-key", id: new Uint8Array(hexToBytes(account.credentialId)) },
-        ],
+        allowCredentials: [{ type: "public-key", id: ours(account.credentialId) }],
         userVerification: "required",
         timeout: PROMPT_MS,
       },
@@ -366,5 +378,8 @@ export function passkeyChoices(): Wallet[] {
   if (!hasPasskeys()) return [];
   const stored = storedAccount();
   const fresh = wallet("newPasskey", create);
-  return stored ? [wallet("yourPasskey", async () => stored), fresh] : [fresh, foundPasskey];
+  if (!stored) return [fresh, foundPasskey];
+  // One that was found again before passkeys had to show themselves is asked for once more.
+  const isSure = stored.opening !== null || stored.shown === true;
+  return [wallet("yourPasskey", isSure ? async () => stored : find), fresh];
 }

@@ -11,7 +11,7 @@ import {
   Operation,
   xdr,
 } from "@stellar/stellar-sdk";
-import type { BudgetTerms } from "./budget.js";
+import { type BudgetTerms, contractAddress } from "./budget.js";
 import { bytesToHex, hexToBytes } from "./hex.js";
 
 /** Code that Stellar's own Smart Account Kit put on testnet. We deployed neither of them. */
@@ -38,7 +38,7 @@ export interface Approval {
 
 export const PUBLIC_KEY_BYTES = 65;
 /** The only rule a new account has: whoever holds the passkey may do anything. */
-const OWNER_RULE = 0;
+export const OWNER_RULE = 0;
 
 const callsIn = (invocation: xdr.SorobanAuthorizedInvocation): number =>
   invocation.subInvocations.reduce((sum, inner) => sum + callsIn(inner), 1);
@@ -82,21 +82,30 @@ const hostFunctionOf = ({ body }: xdr.Operation): xdr.HostFunction => {
 };
 
 /**
- * Whether a transaction opened exactly this account: the same code, the same address and nobody but
- * the passkey as its signer. An address can only be opened once. So when such a transaction went
- * through, whoever sent it can't have given themselves a key to the account as well.
+ * Whether a transaction opened this account for the passkey and nobody else: with the code we know,
+ * one signer and no policy. False when it opened the account in any other way, and null when it did
+ * something else. An address can only be opened once. So after a true one that went through, whoever
+ * sent it can't have given themselves a key to the account as well.
  */
 export function opensOnlyFor(
   envelope: xdr.TransactionEnvelope,
-  deployer: string,
+  passphrase: string,
+  account: string,
   passkey: Passkey,
-  salt: Uint8Array,
-): boolean {
-  if (envelope.type !== "envelopeTypeTx") return false;
-  const [operation, ...others] = envelope.v1.tx.operations;
-  if (operation?.body.type !== "invokeHostFunction" || others.length > 0) return false;
+): boolean | null {
+  if (envelope.type !== "envelopeTypeTx") return null;
+  // A transaction that calls a contract does nothing besides.
+  const operation = envelope.v1.tx.operations[0];
+  if (operation?.body.type !== "invokeHostFunction") return null;
+  const sent = hostFunctionOf(operation);
+  if (sent.type !== "hostFunctionTypeCreateContractV2") return null;
+  const { contractIdPreimage: from } = sent.createContractV2;
+  if (from.type !== "contractIdPreimageFromAddress") return null;
+  const deployer = Address.fromScAddress(from.fromAddress.address).toString();
+  const salt = from.fromAddress.salt.toXDR();
+  if (contractAddress(passphrase, deployer, salt) !== account) return null;
   const wanted = hostFunctionOf(openPasskeyAccount(deployer, passkey, salt));
-  return hostFunctionOf(operation).toXDR("base64") === wanted.toXDR("base64");
+  return sent.toXDR("base64") === wanted.toXDR("base64");
 }
 
 const call = (contract: string, name: string, args: xdr.ScVal[]) =>

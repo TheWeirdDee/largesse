@@ -1,6 +1,6 @@
 import { Address, type Asset, Keypair, type rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { bytesToHex } from "./hex.js";
-import { PASSKEY_NETWORK } from "./passkey.js";
+import { OWNER_RULE, PASSKEY_NETWORK, type Passkey, PUBLIC_KEY_BYTES } from "./passkey.js";
 import { type AccountState, FEES } from "./wire.js";
 
 /** A budget contract as Stellar has it now, read from the ledger and not from the contract's word. */
@@ -189,6 +189,71 @@ export async function readPasskeyHolder(
   }
   if (!isOurs) return { state: "missing", exists: false, dollars: null, lumens: 0n };
   return { state: "ready", exists: true, dollars, lumens: 0n };
+}
+
+/** Who can act for a passkey's account right now. */
+export interface Control {
+  /** The passkeys the account's first rule names. */
+  passkeys: Passkey[];
+  /** True when the first of them is all there is: no other signer, rule, policy or code. */
+  isAlone: boolean;
+}
+
+const accountKey = (account: string, name: string, id: number) =>
+  contractData(account, xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(name), xdr.ScVal.scvU32(id)]));
+
+/**
+ * Reads who a passkey's account answers to, from what it has stored and not from the contract's
+ * word. Null when the ledger doesn't show it. Every key that could move its money is named by one of
+ * its rules, and the account counts those. This says how things are now. That they were never
+ * otherwise only follows from how the account was opened, see `opensOnlyFor`.
+ */
+export async function readControl(server: Reader, account: string): Promise<Control | null> {
+  const { entries } = await server.getLedgerEntries(
+    instanceKey(account),
+    accountKey(account, "ContextRuleData", OWNER_RULE),
+  );
+  let isKnownCode = false;
+  let rules: unknown;
+  let rule: Record<string, unknown> | null = null;
+  for (const { val } of entries) {
+    if (val.type !== "contractData") continue;
+    const { val: value } = val.contractData;
+    if (value.type === "scvContractInstance") {
+      isKnownCode = codeOf(value.instance) === PASSKEY_NETWORK.accountWasm;
+      const count = value.instance.storage?.find(
+        ({ key }) => String(scValToNative(key)) === "Count",
+      );
+      rules = count && scValToNative(count.val);
+    } else rule = scValToNative(value);
+  }
+  const ids = rule?.signer_ids;
+  if (!rule || !Array.isArray(ids)) return null;
+  const { entries: signers } = await server.getLedgerEntries(
+    ...ids.map((id) => accountKey(account, "SignerData", Number(id))),
+  );
+  if (signers.length !== ids.length) return null;
+  const passkeys = signers.flatMap(({ val }) =>
+    val.type === "contractData" ? (passkeyFrom(scValToNative(val.contractData.val)) ?? []) : [],
+  );
+  const isPlain =
+    String(rule.context_type) === "Default" &&
+    rule.valid_until === null &&
+    Array.isArray(rule.policy_ids) &&
+    rule.policy_ids.length === 0;
+  const isAlone =
+    isKnownCode && rules === 1 && isPlain && ids.length === 1 && passkeys.length === 1;
+  return { passkeys, isAlone };
+}
+
+function passkeyFrom(entry: { signer?: unknown }): Passkey | null {
+  const [kind, verifier, data]: unknown[] = Array.isArray(entry.signer) ? entry.signer : [];
+  if (kind !== "External" || verifier !== PASSKEY_NETWORK.verifier) return null;
+  if (!(data instanceof Uint8Array)) return null;
+  return {
+    publicKey: bytesToHex(data.slice(0, PUBLIC_KEY_BYTES)),
+    credentialId: bytesToHex(data.slice(PUBLIC_KEY_BYTES)),
+  };
 }
 
 function spendable({ balance, numSubEntries, ext }: xdr.AccountEntry): bigint {

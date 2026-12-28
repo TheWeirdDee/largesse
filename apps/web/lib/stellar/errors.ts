@@ -15,10 +15,12 @@ export type WalletProblem =
   | "noPasskey"
   /** The passkey has no account at Largesse. */
   | "noAccount"
-  /** The account at its address wasn't opened for the passkey alone. */
+  /** Somebody else could move the money in its account, or was given the chance to. */
   | "notYours"
-  /** Stellar doesn't show how the account was opened, so nobody can tell whose it is. */
-  | "unproven";
+  /** Stellar doesn't show yet how the new account was opened, so nobody can tell whose it is. */
+  | "unproven"
+  /** The same for an account that was found again, and may be older than Stellar's memory. */
+  | "forgotten";
 
 export class WalletError extends Error {
   override readonly name = "WalletError";

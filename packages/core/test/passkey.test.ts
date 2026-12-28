@@ -24,6 +24,7 @@ import {
   opensOnlyFor,
   PASSKEY_NETWORK,
   rawSignature,
+  readControl,
   readPasskeyHolder,
   WAIT_LEDGERS,
   withApproval,
@@ -70,8 +71,9 @@ describe("whose account a transaction opened", () => {
     return builder.build().toEnvelope();
   };
   const honest = openPasskeyAccount(SPONSOR, PASSKEY, SALT);
+  const OPENED = contractAddress(PASSPHRASE, SPONSOR, SALT);
   const mine = (envelope: xdr.TransactionEnvelope) =>
-    opensOnlyFor(envelope, SPONSOR, PASSKEY, SALT);
+    opensOnlyFor(envelope, PASSPHRASE, OPENED, PASSKEY);
   /** What a dishonest server could send for the same address. */
   const opening = (wasm: string, args: (honest: xdr.ScVal[]) => xdr.ScVal[]) => {
     const { body } = honest;
@@ -114,9 +116,141 @@ describe("whose account a transaction opened", () => {
   it("isn't fooled by somebody else's account", () => {
     const other = { ...PASSKEY, credentialId: "0103" };
     expect(mine(sent(openPasskeyAccount(SPONSOR, other, SALT)))).toBe(false);
-    expect(mine(sent(openPasskeyAccount(SPONSOR, PASSKEY, new Uint8Array(32))))).toBe(false);
-    expect(mine(sent(open()))).toBe(false);
-    expect(mine(sent(Operation.bumpSequence({ bumpTo: "5" })))).toBe(false);
+  });
+
+  it("tells a transaction that opened it otherwise from one that did something else", () => {
+    // Its opening may be forgotten by now. What came later says nothing about it.
+    expect(mine(sent(openPasskeyAccount(SPONSOR, PASSKEY, new Uint8Array(32))))).toBe(null);
+    expect(mine(sent(open()))).toBe(null);
+    expect(mine(sent(Operation.bumpSequence({ bumpTo: "5" })))).toBe(null);
+    const call = { contract: OPENED, function: "add_signer", args: [] };
+    expect(mine(sent(Operation.invokeContractFunction(call)))).toBe(null);
+  });
+});
+
+describe("who can act for an account now", () => {
+  const { accountWasm, verifier } = PASSKEY_NETWORK;
+  const u32 = (value: number) => xdr.ScVal.scvU32(value);
+  const symbol = (name: string) => xdr.ScVal.scvSymbol(name);
+  const struct = (fields: Record<string, xdr.ScVal>) =>
+    xdr.ScVal.scvMap(
+      Object.entries(fields).map(([name, val]) => new xdr.ScMapEntry({ key: symbol(name), val })),
+    );
+  const external = ({ publicKey, credentialId }: typeof PASSKEY, by: string = verifier) =>
+    xdr.ScVal.scvVec([
+      symbol("External"),
+      Address.fromString(by).toScVal(),
+      xdr.ScVal.scvBytes(hexToBytes(publicKey + credentialId)),
+    ]);
+  const delegated = xdr.ScVal.scvVec([symbol("Delegated"), Address.fromString(PARTY).toScVal()]);
+  const instance = (wasm: string, rules: number) =>
+    xdr.ScVal.scvContractInstance(
+      new xdr.ScContractInstance({
+        executable: xdr.ContractExecutable.contractExecutableWasm(hexToBytes(wasm)),
+        storage: [
+          new xdr.ScMapEntry({ key: xdr.ScVal.scvVec([symbol("Count")]), val: u32(rules) }),
+        ],
+      }),
+    );
+  /** An account as it lies on the ledger, with as little in it as the real ones have. */
+  const control = ({
+    wasm = accountWasm as string,
+    rules = 1,
+    signers = [external(PASSKEY)],
+    named = signers.length,
+    rule = {},
+  }: {
+    wasm?: string;
+    rules?: number;
+    signers?: xdr.ScVal[];
+    named?: number;
+    rule?: Record<string, xdr.ScVal>;
+  } = {}) => {
+    const stored = new Map<string, xdr.ScVal>([
+      [xdr.ScVal.scvLedgerKeyContractInstance().toXDR("base64"), instance(wasm, rules)],
+      [
+        xdr.ScVal.scvVec([symbol("ContextRuleData"), u32(0)]).toXDR("base64"),
+        struct({
+          context_type: xdr.ScVal.scvVec([symbol("Default")]),
+          name: xdr.ScVal.scvString("multisig"),
+          policy_ids: xdr.ScVal.scvVec([]),
+          signer_ids: xdr.ScVal.scvVec(Array.from({ length: named }, (_, i) => u32(i))),
+          valid_until: xdr.ScVal.scvVoid(),
+          ...rule,
+        }),
+      ],
+      ...signers.map(
+        (signer, i) =>
+          [
+            xdr.ScVal.scvVec([symbol("SignerData"), u32(i)]).toXDR("base64"),
+            struct({ count: u32(1), signer }),
+          ] as const,
+      ),
+    ]);
+    const getLedgerEntries = async (...keys: xdr.LedgerKey[]) => ({
+      latestLedger: 7,
+      entries: keys.flatMap((key) => {
+        if (key.type !== "contractData") return [];
+        const val = stored.get(key.contractData.key.toXDR("base64"));
+        if (!val) return [];
+        const data = new xdr.ContractDataEntry({
+          ext: xdr.ExtensionPoint.v0(),
+          contract: key.contractData.contract,
+          key: key.contractData.key,
+          durability: key.contractData.durability,
+          val,
+        });
+        return [{ key, val: xdr.LedgerEntryData.contractData(data) }];
+      }),
+    });
+    return readControl({ getLedgerEntries }, ACCOUNT);
+  };
+
+  it("is one passkey, for an account as we open them", async () => {
+    expect(await control()).toEqual({ passkeys: [PASSKEY], isAlone: true });
+  });
+
+  it.each<[string, Parameters<typeof control>[0]]>([
+    [
+      "a second passkey",
+      { signers: [external(PASSKEY), external({ ...PASSKEY, credentialId: "03" })] },
+    ],
+    ["another account as a signer", { signers: [external(PASSKEY), delegated] }],
+    ["a second rule", { rules: 2 }],
+    ["a policy", { rule: { policy_ids: xdr.ScVal.scvVec([u32(0)]) } }],
+    ["a rule that runs out", { rule: { valid_until: u32(9) } }],
+    ["other code", { wasm: "cd".repeat(32) }],
+    [
+      "a rule for one contract only",
+      {
+        rule: {
+          context_type: xdr.ScVal.scvVec([
+            symbol("CallContract"),
+            Address.fromString(TOKEN).toScVal(),
+          ]),
+        },
+      },
+    ],
+  ])("isn't the passkey alone with %s", async (_, more) => {
+    const seen = await control(more);
+    expect(seen?.isAlone).toBe(false);
+    // Its owner is still known, and can take out what is in there.
+    expect(seen?.passkeys).toContainEqual(PASSKEY);
+  });
+
+  it("isn't a passkey that somebody else's code checks", async () => {
+    const seen = await control({ signers: [external(PASSKEY, contract(9))] });
+    expect(seen).toEqual({ passkeys: [], isAlone: false });
+  });
+
+  it("is unknown when the ledger shows only a part of it", async () => {
+    expect(await control({ named: 2 })).toBe(null);
+    expect(
+      await readControl(
+        { getLedgerEntries: async () => ({ entries: [], latestLedger: 7 }) },
+        ACCOUNT,
+      ),
+    ).toBe(null);
   });
 });
 

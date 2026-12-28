@@ -2,9 +2,11 @@
 import {
   type Budget,
   bytesToHex,
+  type Control,
   contractAddress,
   openBudget,
   readBudgets,
+  readControl,
   readHolder,
   readPasskeyHolder,
   signCommitment,
@@ -261,6 +263,15 @@ export async function neverOpened(hash: string, signedAt: number): Promise<boole
   return isOver && found.oldestLedgerCloseTime < signed - VALID_SECONDS;
 }
 
+/** Who can act for a passkey's account. Null when the ledger doesn't show it. */
+export async function controlOf(account: string): Promise<Control | null> {
+  try {
+    return await readControl(server, account);
+  } catch (error) {
+    throw new StellarError("network", String(error));
+  }
+}
+
 /** The dollars an account holds. Null when it can't take any, and then a refund to it bounces. */
 export async function dollarsOf(address: string): Promise<bigint | null> {
   try {
@@ -318,12 +329,6 @@ const transaction = (source: Account, operation: xdr.Operation): Transaction =>
 
 const build = async (source: string, operation: xdr.Operation): Promise<Transaction> =>
   transaction(await accountOf(source), operation);
-
-/** Asks what a call would do. Nothing is signed or sent, so any source will do. */
-export const simulateFor = (source: Account, operation: xdr.Operation) =>
-  server.simulateTransaction(transaction(source, operation)).catch((error: unknown) => {
-    throw new StellarError("network", String(error));
-  });
 
 /** The SDK's own `getAccount` calls a lost connection "Account not found", so this asks itself. */
 async function accountOf(address: string): Promise<Account> {

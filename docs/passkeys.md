@@ -27,8 +27,8 @@ counts them. Making a passkey for the first time can show a second screen of the
 1. The browser makes a passkey and keeps its public key. The private key stays in the device.
 2. Our server opens a small contract on Stellar that obeys only that passkey, and pays in $250 of test
    dollars if its owner means to spray. That contract is the account. Its address starts with C.
-3. The browser reads from Stellar which transaction opened the account, and goes on only if that transaction
-   gave it to this passkey alone. [Why](#whose-account-it-is).
+3. The browser reads from Stellar how the account was opened and who it answers to, and goes on only if that is
+   this passkey alone. [Why](#whose-account-it-is).
 4. To fund a budget, the browser builds the approval itself: this deposit, this party, this spraying key,
    the 12 hour wait. The passkey signs exactly that. The server puts it in a transaction and pays the fee.
 5. Everything after that is the same as with a wallet. Notes are signed by the key in the browser, the
@@ -61,16 +61,44 @@ another matter: the browser runs what this website serves, and the passkey's pro
 ### Whose account it is
 
 Our server sends the transaction that opens the account. The account's address follows from who sent it and a random
-number, and **says nothing about who holds the keys**. A dishonest server could have opened it with a second key of its own,
-and emptied it later. Until 28 December 2026 the browser didn't check that.
+number, and **says nothing about who holds the keys**. A dishonest server could open it with a second key of its own, and
+empty it later. That the guest's passkey is one of the keys proves nothing.
 
-Now it does, for a guest before a budget is funded and for a celebrant before the page says the account is ready. It finds the opening
-through Stellar's own server and compares it byte for byte with the one it asked for: the same code, one
-signer and no extra rules. An address can only be opened once, so if that is how it happened, nobody else has a key. If it
-isn't, the page says so and doesn't use the account. If Stellar doesn't show the opening, the page doesn't use it either
-([`proveOwned`](../apps/web/lib/stellar/passkeys.ts), `passkeys.simulated.ts`, "a server that keeps a key to the account for itself").
+What can move an account's money was read from [its code](https://github.com/OpenZeppelin/stellar-contracts/blob/v0.8.0/packages/accounts/src/smart_account/storage.rs)
+and from accounts on testnet: a signer named in one of its rules, a policy of such a rule, or new code. Adding any of them needs
+the approval of a signer it already has. The contract that checks passkeys has no owner, no storage and no way to be changed.
 
-An account found again on another device isn't checked a second time. That was done where it was made.
+So before money goes in, the browser asks Stellar's own server two things. It does so for a guest before every budget, and for
+a celebrant before the page says the account is ready. It makes no difference whether the account was made there a second ago or found again on
+another device ([`proveOwned`](../apps/web/lib/stellar/passkeys.ts)).
+
+| Question | Asked | Answer needed |
+|---|---|---|
+| Who does the account answer to now? | Every time | The known code, one rule for everything, no policy, and one signer: this passkey ([`readControl`](../packages/core/src/ledger.ts)) |
+| How was it opened? | Once, and the browser remembers a yes | By a transaction with the known code, this passkey and nobody else ([`opensOnlyFor`](../packages/core/src/passkey.ts)). An address can only be opened once |
+
+The second question is needed because the first one alone could be fooled: code made for it could leave a key in a place nobody
+looks, and then change itself into the known code.
+
+When an account is found again, the ledger says which public key belongs to the passkey. Whoever opened the account
+wrote that down, so the passkey's own signature has to fit that key as well.
+
+| Case | What happens | Test in `passkeys.simulated.ts` |
+|---|---|---|
+| New account, only the passkey | Used | "a guest with nothing at all" |
+| New account with a second key, or somebody else's key | Refused before any money moves | "gets no money where it was made", "a server that keeps a key" |
+| Found on another device or after clearing the browser, only the passkey | Used | "the owner's passkey works on another device" |
+| The same with a second key | Refused | "gets no money on another device either", "after the browser forgot everything" |
+| A key that was added later | Refused, even where the account was checked before | "when the key came later" |
+| Another key under the passkey's name | Not taken for the passkey's account | "another key under the passkey's own name" |
+| Remembered by an older version of the page | Checked like any other | "what older versions of the page remembered" |
+
+Until 28 December 2026 an account found again wasn't checked at all, and before that day no account was. An independent review of the source
+found the first gap.
+
+**What is left.** Stellar's public server forgets transactions after about seven days. A browser that checked an account in time goes on using it.
+On a device that sees it for the first time after that, the page can't answer the second question. It says so and asks for a new passkey. In
+every refused case the owner can still move out what is in the account, on `/recover`.
 
 ## The experiment that came first
 
@@ -146,6 +174,7 @@ With real money four things would be different, and none is built:
 - **The server can sit on an approval.** It could say a budget wasn't opened and still open it within about
   three minutes. The money is then in the guest's own budget at the right party. The guest finds it on
   `/recover` and takes it back.
+- **An account older than about seven days can't be paid into from a new device.** [Why](#whose-account-it-is).
 - **Finding a forgotten budget goes back about seven days**, because Stellar's public server forgets events.
   The browser's own list and the budget's address have no such limit.
 - **The account can be archived** after about seven days without use, like a budget. It should come back when
@@ -197,7 +226,7 @@ With software passkeys in a desktop browser. None of this has been seen on a rea
 | Returning on the same browser | "Your passkey" is first in the list, and no prompt is needed to look | Pretend ledger |
 | The page is loaded again during the party | Straight back to spraying, with the total they had | Testnet |
 | The browser's storage was cleared | "A passkey you made here before" finds the account again. The spraying key of an open budget is gone, so that budget can only be settled or taken back | Pretend ledger, and testnet for finding the account |
-| Another device that shares the passkey | The same account, and its budgets on `/recover` | Testnet, with a copied software passkey |
+| Another device that shares the passkey | The same account, once Stellar shows that nobody else has a key to it, and its budgets on `/recover` | Testnet, with a copied software passkey |
 | A passkey that was deleted, or isn't on this device | "No passkey was used, so nothing happened." A new one or a wallet can be chosen | Pretend ledger |
 | A passkey that was never used here | "That passkey has no account here" | Pretend ledger |
 | Nobody can pay the fees any more | "We can't pay the fee for another budget right now. Nothing was funded", and when to try again | Pretend ledger |
