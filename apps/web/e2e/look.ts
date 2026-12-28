@@ -3,6 +3,16 @@ import { expect, type Page } from "@playwright/test";
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 
+/**
+ * The checker can't judge contrast over a texture, so it gets the plain colour underneath. It gets
+ * every part of a long page drawn, and the tabs at the end of the page instead of over a button that
+ * a thumb would scroll free.
+ */
+const PLAIN = `
+  * { background-image: none !important; content-visibility: visible !important; }
+  [data-tabs] { position: static !important; }
+`;
+
 /** Text that is still fading in has no colour of its own yet, so what comes to an end is let finish. */
 const settled = (page: Page) =>
   page.evaluate(async () => {
@@ -26,8 +36,7 @@ export async function look(page: Page, name: string) {
     window.innerWidth,
   ]);
   expect(wide, `${name} is too wide`).toBeLessThanOrEqual(width ?? 0);
-  // The checker can't judge contrast over a texture, so it gets the plain colour underneath.
-  const plain = await page.addStyleTag({ content: "* { background-image: none !important; }" });
+  const plain = await page.addStyleTag({ content: PLAIN });
   const { violations } = await new AxeBuilder({ page }).withTags(RULES).analyze();
   await plain.evaluate((style) => style.parentNode?.removeChild(style));
   expect(

@@ -47,10 +47,16 @@ export default function UnderTheHoodPage() {
         </div>
       </header>
       <Architecture />
-      <WhyStellar />
-      {each ? <Original secondsEach={each / 1000} /> : null}
-      <Proof />
-      <Business />
+      <div className="later">
+        <WhyStellar />
+      </div>
+      <div className="later">{each ? <Original secondsEach={each / 1000} /> : null}</div>
+      <div className="later">
+        <Proof />
+      </div>
+      <div className="later">
+        <Business />
+      </div>
     </PageShell>
   );
 }

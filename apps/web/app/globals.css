@@ -102,6 +102,18 @@
     cursor: not-allowed;
   }
 
+  /* The docs keep two rows at the top of the window. */
+  html:has([data-docs]) {
+    scroll-padding-top: 8.5rem;
+  }
+
+  /* Nothing a keyboard reaches ends up behind the tabs of a phone. */
+  @media (max-width: 767px) {
+    html:has([data-tabs]) {
+      scroll-padding-bottom: 5.5rem;
+    }
+  }
+
   /* A note dragged down must not reload the party. */
   html:has([data-page]) {
     overscroll-behavior-y: none;
@@ -200,6 +212,15 @@
 @utility typed {
   font-family: var(--font-typed);
   letter-spacing: -0.01em;
+}
+
+/*
+ * For what lies below the first screen. Browsers leave it alone until somebody is near, so a slow
+ * phone shows the top of a long page without measuring every word underneath.
+ */
+@utility later {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 100svh;
 }
 
 @utility shell {

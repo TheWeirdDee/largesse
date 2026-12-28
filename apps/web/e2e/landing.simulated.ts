@@ -27,6 +27,8 @@ for (const [kind, size, most] of [
       "Why Stellar?",
       "Make every celebration feel closer.",
     ]);
+    // Parts nobody has scrolled to yet only have a guessed height.
+    await page.addStyleTag({ content: "* { content-visibility: visible !important; }" });
     const tall = await page.evaluate(() => document.documentElement.scrollHeight);
     expect(tall / size.height).toBeLessThanOrEqual(most);
     await look(page, `front-${kind}`);
