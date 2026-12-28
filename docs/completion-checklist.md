@@ -9,11 +9,11 @@ somebody else.
 |---|---|
 | 1. Financial correctness | Approved on 27 December 2026, with what is listed under "What stays true after this gate" |
 | 2. Security and reliability | Approved on 27 December 2026, after the reconciliation and with what is listed under "What stays true after this gate" |
-| 3. Independent verification and recovery | Conditionally approved on 27 December 2026, pending the result of the 12 hour recovery, which is still running. Archived contracts are simulated only |
+| 3. Independent verification and recovery | Conditionally approved on 27 December 2026, pending the 12 hour recovery. **That passed on 28 December at 06:32 UTC.** Archived contracts are simulated only |
 | 4. Stellar smart accounts and sponsored transactions | Passed with limitations. Built, deployed and tried on testnet. Not tried on a real phone |
 | 5. Landing page | Passed |
 | 6. The whole experience | Passed with limitations. Nobody outside the project has tried it, and the newest version hasn't been on a real phone |
-| 7. Final technical audit and submission readiness | Passed with limitations. The 12 hour recovery of gate 3 is still running, and there is no backup of the live database |
+| 7. Final technical audit and submission readiness | Passed with limitations. There is no backup of the live database |
 
 An audit of commit `9f33714` found the problems this list starts from. Some work on later gates was
 already committed before the gates were set. It is listed under each gate as "already in the code".
@@ -309,7 +309,7 @@ and named when they never arrived (`96f8faa`), browser tests for funding that is
 | x | A guest takes a budget back while the party goes on, on testnet | `af23d49` | [`leaves-4`](evidence/live/leaves-4.json). Noticed after 75 s, settled alone, and the party went on |
 | x | Recovery without the party server | `7854131` | [`recovery.e2e.ts`](../apps/web/e2e/recovery.e2e.ts): a real wallet and real transactions, an empty browser, every request to the party server blocked, none made. The server itself kept running for everybody else |
 | x | A link to Horizon next to every link to StellarExpert | `35ca28f` | The register, the demo, the host page, `/recover` and `/evidence` |
-| **waiting** | The whole recovery with the real 12 hour wait | `3b0a908` | Started on 27 December at 18:31 UTC, can finish from about 06:35 UTC on 28 December. [What is being tried](recovery.md#the-12-hour-wait) |
+| x | The whole recovery with the real 12 hour wait | `3b0a908` | Asked on 27 December at 18:31 UTC, taken back on 28 December at 06:32 UTC. $50, $13 and $30 came back, as they should. [Every transaction](recovery.md#the-12-hour-wait) |
 | **simulated only** | Settle and take back an archived budget | `d8270ad` | None of ours is old enough before 2 January 2027. [What there is instead](recovery.md#archived-contracts) |
 
 ### Found and fixed in this gate
@@ -471,7 +471,7 @@ device. No new features in this gate.
 | x | A sceptical review of the contracts, server, web app and settings | `f765c8c` | One defect found, below |
 | x | The two sums for every recorded party, from what the server says and from the ledger | `dfcd176` | [`evidence/README.md`](evidence/README.md) is only written when they add up for all 11 |
 | x | The independent check: honest, a changed amount, a changed register, a missing guest, an old total | | [`verification.md`](verification.md#what-we-ran-it-on) |
-| **waiting** | The real 12 hour recovery | | See gate 3 |
+| x | The real 12 hour recovery | | Passed. See [gate 3](#gate-3-independent-verification-and-recovery) |
 | x | Services, disk, accounts, limits and logs of the deployed version | | On 28 December both services were up, the disk held 55 of 500 MB, all 21 accounts were full, and the only errors in the log were our own attempts to cheat |
 | **owner** | A backup of the live database | | [What it needs](security.md#backups): an SSH key only the owner can add, or a paid plan. The copy, the check and the way back were tried on a laptop |
 | x | Every suite against the deployed version | `0d48ff5` | [`tests.json`](evidence/tests.json), and the table below |
@@ -542,3 +542,36 @@ All on 28 December 2026, on site and server `f765c8c`. Lint, types, build and th
 no test had to be repeated. The one change after that, the last line of the hall screen, was followed by another run
 of the pretend-ledger browser tests, and of whole parties and every page on the new deployment.
 
+## The review before the film
+
+A last pass on 28 December 2026, asked for by the owner after the seven gates. It corrects and checks, and adds nothing new to the
+product.
+
+| | Task | Commit | Evidence |
+|---|---|---|---|
+| x | The score follows the four criteria of the hackathon and nothing else | | [`final-audit.md`](final-audit.md#i-our-own-score). It had taken points off for testnet, customers and an audit, which nobody asks for |
+| x | The README has a section for every question, and GitHub shows it | `7662923` | [`README.md`](../README.md) |
+| x | The iPhone test is told the same everywhere, with the version it was done on | `652e83f` | Four documents still said that no real phone had been used |
+| x | Nobody but the passkey can open a passkey's account | `4472135` | A defect, below |
+| x | When a passkey's account is lost for good | `74472f1` | [`passkeys.md`](passkeys.md#when-an-account-is-lost) |
+| x | What a lost disk would take with it, and a copy put back during a real party | `74472f1` | [`security.md`](security.md#backups). On a separate server on testnet. The deployed one still waits for its owner's key |
+| x | Guests who fund the last place at the same moment | `74472f1` | [`recovery.md`](recovery.md#a-party-that-fills-up). It can't be closed, and no money is lost |
+| x | The real 12 hour recovery, checked budget by budget on Horizon | | [`recovery.md`](recovery.md#the-12-hour-wait), [`long-finish.json`](evidence/recovery/long-finish.json) |
+| x | The music | `1e2da5e` | [`photo-credits.md`](photo-credits.md#music). The wedding band is out, because nobody can show what it played or that it agreed. The talking drum is alone now |
+| x | The deployed site in Safari's engine | | 21 tests in WebKit, a whole demo party among them. Not a real phone |
+
+**Found and fixed.** Our server opens a passkey's account, and the browser never looked at how. A dishonest server could have opened it
+with a second key of its own and taken the refund or the payout later, although `security.md` said it couldn't. The browser now
+reads the opening from Stellar and compares it byte for byte before any money goes in. Two browser tests and three
+unit tests cover it. It works on the deployed site: both passkey tests passed there afterwards.
+
+**Two tests that didn't pass.** Of the 19 funding and wallet setup tests on the deployed site, 17 passed on the new version. The last two ended with
+"We can't give this wallet any more free test money", and so did a second try. Our own tests had used up the
+[day's total of new wallets](security.md#money-the-server-can-spend), for everybody. Both passed on the version before, in the
+night of 28 December, and the same steps pass with a pretend ledger on this one. They weren't tried a third time, to leave the wallets
+to people. From the faucet's transactions, room comes back from 12:00 UTC on 28 December, and all of it by 05:00 UTC the next day.
+
+**On the version deployed last**, site `6ddaa1c` and server `f765c8c`: every page 18 of 18, and the demo from the front page to the settlement and
+the register in 47 seconds without an error. The site before it differs only in recorded evidence and a few words. On that one, whole parties and recovery 5,
+passkeys 2 and funding 4 passed, and 13 of 15 wallet setups. On a computer: 535 unit and contract tests, of which the 275 that this
+review touched ran again, and 71 in browsers with a pretend ledger. The server and both contracts haven't changed since gate 7.

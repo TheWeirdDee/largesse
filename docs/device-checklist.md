@@ -50,12 +50,17 @@ done again. That was the version deployed on the evening of 27 December. The one
 
 Nothing has been tried on Android.
 
+To leave less for a phone, the deployed site was also run in WebKit, the engine Safari uses, set up as an iPhone 15 on a
+computer: every page, a whole demo party on testnet, and notes kept while offline. All 21 tests passed on 28 December 2026. That is
+still a computer. It can't ask for a face, use a real thumb or switch to a wallet app.
+
 The steps further down weren't followed one by one, so their boxes stay empty.
 
 ## Start here: 10 minutes with one iPhone
 
 This is all that is still needed from a real phone. It leaves out what already worked. Steps 1, 2, 3 and 5 are the ones that
-matter. The long lists below are for later.
+matter. The long lists below are for later. Not before 12:00 UTC on 28 December 2026, because our tests used up that day's
+[free wallets](security.md#money-the-server-can-spend).
 
 | | Do | It should | Result |
 |---|---|---|---|

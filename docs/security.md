@@ -189,6 +189,12 @@ So the balances cover every daily limit, for at least three days in a row.
 [`relay-accounts.ts`](../scripts/relay-accounts.ts) fills up whatever is low. Nothing warns us when an
 account runs low.
 
+**The daily total of new wallets has been reached once, by our own tests.** On 28 December 2026 at about 05:40 UTC the 600
+were gone, and for some hours nobody could set up a new wallet or passkey on the deployed site. The page said so, no money was
+involved, and the demo went on, because it has a limit of its own. A new wallet counts twice, once for the account and once for its
+dollars, so 600 stands for about 300 people a day. The total covers the last 24 hours. Tests that make wallets count like anybody else, so
+they mustn't be repeated on the deployed server.
+
 ## What can still go wrong
 
 - **The server can underpay the celebrant.** It is trusted to settle with the last total it accepted.
