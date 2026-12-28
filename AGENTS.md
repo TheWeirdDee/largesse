@@ -18,11 +18,13 @@ code, person or agent.
 | `contracts/party` | The contract that pays the celebrant |
 | `contracts/channel` | One-way channel, vendored without edits. Don't change it |
 | `scripts` | Headless parties, attempts to cheat, evidence |
-| `docs/evidence*` | Recorded evidence. Scripts write it, nobody types numbers into it |
+| `docs/evidence*` | Recorded evidence. Scripts write it, nobody types numbers into it. `pnpm --filter @largesse/scripts evidence` rebuilds the evidence page and the index |
 | `docs/security.md` | Who may do what, every limit, and what is still trusted. Change it with the limits |
 | `docs/recovery.md` | Every place money can be left behind, and the way out. A new state needs a row |
 | `docs/passkeys.md` | How passkey accounts work, what was tried, who pays and what they can't do |
 | `docs/verification.md` | How anyone checks a party without us, and what no check can see |
+| `docs/deployment.md` | How to run a server and a site of your own. Change it with the variables |
+| `docs/user-test.md` | How to try it with people, and what they did |
 | `docs/device-checklist.md` | What only a person with real phones can test, and what they found |
 | `docs/completion-checklist.md` | The gates this project is finished in, with the evidence for each task |
 
@@ -38,7 +40,7 @@ pnpm --filter @largesse/web dev       # http://localhost:3000
 ```
 
 The app looks for a party server at `NEXT_PUBLIC_RELAY_URL`, or `http://localhost:8787`. To run your
-own, copy `.env.example` to `.env`, fill it with testnet accounts and run
+own, follow [docs/deployment.md](docs/deployment.md), then run
 `pnpm --filter @largesse/relay dev`. A server needs accounts of its own. Two servers sharing a
 settler reject each other's transactions, and settlements then wait a minute to retry.
 

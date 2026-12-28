@@ -1,11 +1,11 @@
 /**
- * Creates and fills the relay's testnet accounts. Safe to run again: it only tops up what's low.
- * With `--env` it writes the secrets to stdout instead, to be piped into a host or an .env file.
+ * Issues the test dollar if there is none yet, then creates and fills the relay's testnet accounts.
+ * Safe to run again: it only does what's missing and tops up what's low. With `--env` it writes the
+ * secrets to stdout instead, to be piped into a host or an .env file. See docs/deployment.md.
  */
-import { dollars, formatAmount } from "@largesse/core";
+import { dollars, formatAmount, instanceKey } from "@largesse/core";
 import { Asset, type Keypair, Operation } from "@stellar/stellar-sdk";
 import { artifact, wasmHash } from "./lib/channel.js";
-import { earlier } from "./lib/report.js";
 import {
   assetOf,
   cliKey,
@@ -13,7 +13,9 @@ import {
   findAccount,
   PASSPHRASE,
   RPC_URL,
+  server,
   submitClassic,
+  submitContract,
 } from "./lib/stellar.js";
 
 /**
@@ -27,7 +29,8 @@ const deployer = derivedKey(parent, "relay-deployer");
 const settler = derivedKey(parent, "relay-settler");
 const faucet = derivedKey(parent, "relay-faucet");
 const pool = Array.from({ length: POOL_SIZE }, (_, i) => derivedKey(parent, `relay-pool-${i}`));
-const issuerAddress = earlier("g03-dollar", "issuer");
+const issuer = cliKey("issuer");
+const celebrant = cliKey("recipient");
 
 if (process.argv.includes("--env")) {
   if (process.stdout.isTTY) throw new Error("Pipe this somewhere, don't print it");
@@ -36,20 +39,20 @@ if (process.argv.includes("--env")) {
     STELLAR_NETWORK_PASSPHRASE: PASSPHRASE,
     STELLAR_RPC_URL: RPC_URL,
     ASSET_CODE: "USD",
-    ASSET_ISSUER: issuerAddress,
+    ASSET_ISSUER: issuer.publicKey(),
     CHANNEL_WASM_HASH: hex(wasmHash(artifact("channel"))),
     PARTY_WASM_HASH: hex(wasmHash(artifact("party"))),
     RELAY_DEPLOYER_SECRET: deployer.secret(),
     RELAY_SETTLER_SECRET: settler.secret(),
     RELAY_FAUCET_SECRET: faucet.secret(),
     DEMO_POOL_SECRETS: pool.map((key) => key.secret()).join(","),
-    DEMO_CELEBRANT_ADDRESS: cliKey("recipient").publicKey(),
+    DEMO_CELEBRANT_ADDRESS: celebrant.publicKey(),
   };
   for (const [name, value] of Object.entries(values)) console.log(`${name}="${value}"`);
 } else {
-  const issuer = cliKey("issuer");
-  const asset = assetOf(issuerAddress);
-  const fill = async (label: string, key: Keypair, lumens: number, usd: bigint) => {
+  const asset = assetOf(issuer.publicKey());
+  /** Without an amount of dollars the account doesn't hold them at all. */
+  const fill = async (label: string, key: Keypair, lumens: number, usd: bigint | null) => {
     const account = await findAccount(key.publicKey());
     const balance = (code: string) =>
       Number(
@@ -57,23 +60,26 @@ if (process.argv.includes("--env")) {
           "asset_code" in one ? one.asset_code === code : code === "XLM",
         )?.balance ?? 0,
       );
+    const holdsDollars = account?.balances.some(
+      (one) => "asset_issuer" in one && one.asset_issuer === issuer.publicKey(),
+    );
     const operations = [];
     const signers: Keypair[] = [];
     if (!account) {
       operations.push(
         Operation.createAccount({ destination: key.publicKey(), startingBalance: String(lumens) }),
       );
-      if (usd > 0n) {
-        operations.push(Operation.changeTrust({ asset, source: key.publicKey() }));
-        signers.push(key);
-      }
     } else if (balance("XLM") < lumens / 2) {
       const amount = String(lumens / 2);
       operations.push(
         Operation.payment({ destination: key.publicKey(), asset: Asset.native(), amount }),
       );
     }
-    if (usd > 0n && balance("USD") < Number(usd / 2n)) {
+    if (usd !== null && !holdsDollars) {
+      operations.push(Operation.changeTrust({ asset, source: key.publicKey() }));
+      signers.push(key);
+    }
+    if (usd !== null && balance("USD") < Number(usd / 2n)) {
       signers.push(issuer);
       operations.push(
         Operation.payment({
@@ -89,8 +95,15 @@ if (process.argv.includes("--env")) {
     }
     console.log(label, key.publicKey(), operations.length > 0 ? "filled" : "fine");
   };
-  await fill("deployer", deployer, 1500, 0n);
-  await fill("settler", settler, 800, 0n);
+  await fill("issuer", issuer, 10, null);
+  const token = asset.contractId(PASSPHRASE);
+  if ((await server.getLedgerEntries(instanceKey(token))).entries.length === 0) {
+    await submitContract(parent, Operation.createStellarAssetContract({ asset }));
+    console.log("dollar", token, "made");
+  }
+  await fill("celebrant", celebrant, 100, 0n);
+  await fill("deployer", deployer, 1500, null);
+  await fill("settler", settler, 800, null);
   // The dollars cost nothing to issue. These last three weeks when every daily limit is used up.
   await fill("faucet", faucet, 2000, 4_000_000n);
   for (const [i, key] of pool.entries()) await fill(`pool ${i}`, key, 100, 1_000_000n);
