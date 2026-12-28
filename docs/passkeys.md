@@ -137,3 +137,19 @@ With real money four things would be different, and none is built:
 | The browser has no passkeys | The choice isn't shown. The wallets are |
 
 All of these are in [`passkeys.simulated.ts`](../apps/web/e2e/passkeys.simulated.ts).
+
+## The less convenient cases
+
+With software passkeys in a desktop browser. None of this has been seen on a real phone.
+
+| Case | What the guest gets | Tried |
+|---|---|---|
+| Returning on the same browser | "Your passkey" is first in the list, and no prompt is needed to look | Pretend ledger |
+| The page is loaded again during the party | Straight back to spraying, with the total they had | Testnet |
+| The browser's storage was cleared | "A passkey you made here before" finds the account again. The spraying key of an open budget is gone, so that budget can only be settled or taken back | Pretend ledger, and testnet for finding the account |
+| Another device that shares the passkey | The same account, and its budgets on `/recover` | Testnet, with a copied software passkey |
+| A passkey that was deleted, or isn't on this device | "No passkey was used, so nothing happened." A new one or a wallet can be chosen | Pretend ledger |
+| A passkey that was never used here | "That passkey has no account here" | Pretend ledger |
+| Nobody can pay the fees any more | "We can't pay the fee for another budget right now. Nothing was funded", and when to try again | Pretend ledger |
+| No passkeys in this browser | The wallets, without a word about passkeys | Pretend ledger |
+| The passkey is lost for good | Nothing can be done, for the guest or for us. A budget that is still open settles as usual, and the refund goes to an account nobody can use | Not a test. It follows from the account having one signer |

@@ -22,9 +22,42 @@ Only what somebody did on a device in their hands. Nothing here comes from our o
 
 | When | Who, on what | What happened |
 |---|---|---|
-| 27 December 2026 | The owner, on a phone and a laptop. Models, browsers and wallet not written down | A whole party of their own: $20 in, $17 to the celebrant, $3 back, [settled](https://stellar.expert/explorer/testnet/tx/87b348928b5f76c8e066fa30cbc9923ae425257435af54b5a9b4c4b501b84891). **Failed:** the hall said "Sound on" and nothing was heard. There was no music then, only a quiet rustle for each note. There is a band now, and nobody has listened to it on a phone yet |
+| 27 December 2026, 18:55 to 20:28 UTC | The owner, iPhone, Safari, on LTE, xBull wallet | **Got stuck.** The account ending in `LWA74H` was [opened](https://stellar.expert/explorer/testnet/tx/949a40918db9fdd011169a58265c400dd4ea0c33a7dd9481346ca5ccbc3bf86a) and nothing followed for an hour and a half. The app kept saying the account wasn't open, never said what the wallet had to approve, and showed budget errors during the setup |
+| 27 December 2026, 20:28 to 20:39 UTC | The same phone and wallet, after the [wallet setup was corrected](wallet-onboarding.md) at 19:50 UTC | **Worked.** From approving the test dollar to a funded budget took 30 seconds. Notes were flicked, kept while the phone was offline, and sent when it was back. $20 in, $17 to the celebrant, $3 back |
+| The same party | The hall, on a phone and a laptop | **Failed.** It said "Sound on" and nothing was heard. There was no music then, only a quiet rustle for each note. There is a band now, and nobody has listened to it on a phone yet |
 
-The steps below weren't followed one by one, so their boxes stay empty.
+The iPhone version, the network and the wallet are what the owner reported. The ledger can't show them.
+It does show the money. The wallet app said 233 USD afterwards, and this is every dollar that account
+has ever moved:
+
+| Time (UTC) | What | Dollars | Transaction |
+|---|---|---|---|
+| 20:28:35 | The wallet allowed the test dollar | | [`535b7d8e`](https://stellar.expert/explorer/testnet/tx/535b7d8ed8fe6a600eb378c38634f379311f7d5bb45d6acdbee53f74c6729c50) |
+| 20:28:40 | Free test dollars | + 250 | [`7332a377`](https://stellar.expert/explorer/testnet/tx/7332a37741535121a17fa00492480e99984ee52825cdcba258ec65fa36325721) |
+| 20:29:05 | Into the budget | − 20 | [`25cd7c4a`](https://stellar.expert/explorer/testnet/tx/25cd7c4a57dbba296a119dd4cc5ff155508ba8f2887ef81260d403d25b645842) |
+| 20:39:20 | Refund, in the transaction that paid the celebrant $17 | + 3 | [`87b34892`](https://stellar.expert/explorer/testnet/tx/87b348928b5f76c8e066fa30cbc9923ae425257435af54b5a9b4c4b501b84891) |
+| | **What the wallet should hold, and does** | **233** | |
+
+So the refund on a real phone is confirmed. This was before passkeys, the volume control and the new
+receipt existed. Nothing newer than 20:41 UTC that day has been tried on a real phone, and nothing at
+all on Android.
+
+The steps further down weren't followed one by one, so their boxes stay empty.
+
+## Start here: 15 minutes with one iPhone
+
+The six things that matter most, in this order. The long lists below are for later.
+
+| | Do | It should | Result |
+|---|---|---|---|
+| 1 | On a laptop, `/host`, "Use our test celebrant", create the party, open the hall screen. On the iPhone, scan the code, join, "New passkey" | Ask for your face or finger once, then show "$250 available" within about 20 seconds | |
+| 2 | "Fund $20", and approve | Ask once more, then show the note to flick | |
+| 3 | Flick $5, then tap $5 | Show both in the hall with your name, at once. No scrolling and no zoom | |
+| 4 | Airplane mode on, flick $1 twice, airplane mode off | Say "Not sent yet", then send both, once each. The total is $12 | |
+| 5 | On the laptop, "End the party" | The iPhone shows $20 in, $12 sprayed, $8 back, $0 left, and "Your wallet holds $238 now" | |
+| 6 | Open the hall screen of a new party on the iPhone and on the laptop. "Sound off", then the volume | A wedding band on both. The slider makes it louder and softer | |
+
+Write **pass** or **fail** and what you saw. If step 1 fails, take a picture and do the rest with xBull.
 
 ## 1. The demo, on mobile data
 
@@ -32,7 +65,7 @@ The steps below weren't followed one by one, so their boxes stay empty.
 |---|---|---|---|
 | Open `/demo` and tap "Open the demo party" | Show each step, and open within about 20 seconds | | |
 | Flick 10 notes upwards, slowly, then 10 fast | Send one note per flick. The page doesn't scroll, zoom or go back | | |
-| Change the note between $1, $5, $20 and $100 | Send the note that is shown. The total adds up | | |
+| Change the note between $1, $5, $20 and $100 | Send the note that is shown. $100 needs a throw or a second tap. The total adds up | | |
 | End the party and open the register | Show the same total as the phone, and "Settled" | | |
 
 ## 2. A party of your own, with a real wallet
@@ -84,6 +117,7 @@ wallet, and write down its address.
 | "Resume spraying" | Let the guest go on | | |
 | "Hide name" | Show "A guest" in the hall | | |
 | Hall screen on the phone, tap "Sound off", with the silent switch on and off | Play a wedding band until you tap again. Say "Sound on" only while it plays | | |
+| Somebody calls the phone while it plays | Say "No sound. Tap to try again", or carry on by itself | | |
 | The same on the laptop that is plugged into the speakers | The same, and a note can be heard over it | | |
 | "Download signed totals" | Save a file on the phone | | |
 
