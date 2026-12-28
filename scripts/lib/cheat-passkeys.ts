@@ -62,6 +62,8 @@ export async function cheatWithPasskeys(
   expect("A new passkey's account holds its test dollars", await holds(), String(dollars(250n)));
 
   const guest = Keypair.random();
+  const nothingYet = (channel: string) =>
+    bytesToHex(signCommitment(guest, network.passphrase, channel, 0n));
   /** What the passkey is shown, and what the server is told. They only fit when nothing changes. */
   async function budget(changed: { party?: string; by?: PasskeyAccount; deposit?: bigint } = {}) {
     const own = randomBytes(32);
@@ -76,46 +78,70 @@ export async function cheatWithPasskeys(
     const channel = contractAddress(network.passphrase, account.address, own);
     const wanted = budgetApproval(terms, openBudget(terms, network.channelWasm, own), channel);
     const approval = await approved(changed.by ?? account, wanted);
-    return {
+    const told = {
       funder: account.address,
       commitmentKey: publicHex(guest),
-      salt: own.toString("hex"),
       deposit: String(changed.deposit ?? terms.deposit),
-      approval: approval.toXDR("base64"),
+    };
+    return {
+      place: {
+        ...told,
+        channel,
+        name: "Passkey",
+        place: null,
+        openHash: null,
+        signature: nothingYet(channel),
+      },
+      payment: { ...told, salt: own.toString("hex"), approval: approval.toXDR("base64") },
     };
   }
+  type Budget = Awaited<ReturnType<typeof budget>>;
   const open = (body: object, at = code) =>
     relay.call<{ channel: string }>(`/parties/${at}/budgets`, body);
+  /** The way a browser does it: a place first, then the payment. */
+  async function openWithPlace({ place, payment }: Budget) {
+    await relay.call(`/parties/${code}/places`, place);
+    return open(payment);
+  }
 
   expect(
+    "Pay without a place at the party",
+    await failure(open((await budget()).payment)),
+    "place",
+  );
+  expect(
     "Take more than the passkey approved",
-    await failure(open(await budget({ deposit: dollars(200n) }))),
+    await failure(openWithPlace(await budget({ deposit: dollars(200n) }))),
     "signature",
   );
   expect(
     "Approve with somebody else's passkey",
-    await failure(open(await budget({ by: { ...account, key: new SoftPasskey() } }))),
+    await failure(openWithPlace(await budget({ by: { ...account, key: new SoftPasskey() } }))),
     "signature",
   );
   expect(
     "Take an approval to a different party",
-    await failure(open(await budget({ party: demoParty }))),
+    await failure(openWithPlace(await budget({ party: demoParty }))),
     "signature",
   );
   const honest = await budget();
-  expect("Have us pay the fee at a demo party", await failure(open(honest, demoCode)), "budget");
+  expect(
+    "Have us pay the fee at a demo party",
+    await failure(open(honest.payment, demoCode)),
+    "budget",
+  );
   expect(
     "Pay from a contract that isn't a passkey's account",
-    await failure(open({ ...honest, funder: network.token })),
+    await failure(open({ ...honest.payment, funder: network.token })),
     "receive",
   );
   expect("Nothing has left the account so far", await holds(), String(dollars(250n)));
 
-  const { channel } = await open(honest);
+  const { channel } = await openWithPlace(honest);
   expect("An honest budget of $10", await holds(), String(dollars(240n)));
   expect(
     "The same approval again",
-    (await open(honest)).channel === channel ? "same" : "new",
+    (await open(honest.payment)).channel === channel ? "same" : "new",
     "same",
   );
   expect("It takes nothing a second time", await holds(), String(dollars(240n)));
@@ -125,7 +151,7 @@ export async function cheatWithPasskeys(
     name: "Passkey",
     place: null,
     openHash: null,
-    signature: bytesToHex(signCommitment(guest, network.passphrase, channel, 0n)),
+    signature: nothingYet(channel),
   });
   const tab = await relay.connect(code);
   const over = tab.until((m) => m.t === "party" && m.party.status === "settled");
