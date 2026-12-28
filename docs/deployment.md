@@ -30,6 +30,10 @@ echo 'RELAY_DATABASE_PATH=party.db' >> .env
 echo 'RELAY_ALLOWED_ORIGINS=http://localhost:3000' >> .env
 ```
 
+The site has its dollar built in, so that a budget can be taken back without any server. Put yours into
+[`network.ts`](../apps/web/lib/network.ts): `token`, `assetIssuer` and `testCelebrant`. Once your server runs, `/network` shows
+all three.
+
 Both contracts are already on testnet, and the script uses the hashes of the files in
 [`contracts/artifacts`](../contracts/artifacts). Each party and each budget then gets a contract of its own.
 
