@@ -8,6 +8,7 @@ import { StellarError, WalletError } from "../stellar/errors";
 import type { Wallet } from "../stellar/wallets";
 import { prepareAccount, type SetupProblem, type SetupStage, setupProblemOf } from "./account";
 import { blankSlip, fundDemoSeat, type Person, registerSlip } from "./opening";
+import { leavePlace, type Place, type PlaceProblem, placeProblemOf, takePlace } from "./places";
 import { RelayError, relay } from "./relay";
 import { type Slip, slips } from "./slips";
 import type { Party } from "./types";
@@ -22,8 +23,8 @@ export type FundingProblem =
   | "unconfirmed"
   | "unchecked"
   | "tooLate"
-  /** Nobody else fits in. Found out before any money moved. */
-  | "full"
+  /** These are found out before any money moves, and "full" as well. */
+  | PlaceProblem
   /** The same, found out when the budget was already open. */
   | "filled"
   | "demoBusy"
@@ -95,15 +96,25 @@ function problemOf(error: unknown): FundingProblem {
 /** The same for a budget the server pays the fee for. It says no before it sends anything. */
 function passkeyProblemOf(error: unknown): FundingProblem {
   if (!(error instanceof RelayError)) return problemOf(error);
-  if (error.reason === "full") return "full";
   if (error.reason === "busy") return "feesBusy";
-  return REFUSALS[error.reason] ?? "failed";
+  return placeProblemOf(error) ?? "failed";
 }
 
 /** Known before anybody pays, so no budget is opened that can't join. Demos have their own limit. */
 export const isFull = ({ demo, guests }: Party) => !demo && guests.length >= MAX_GUESTS;
 
 const loadStellar = () => import("../stellar/budgets");
+
+/** What the server says about a place is never about a budget that is open. */
+async function aboutPlace<T>(ask: () => Promise<T>): Promise<T> {
+  try {
+    return await ask();
+  } catch (error) {
+    const problem = placeProblemOf(error);
+    if (problem === null) throw error;
+    throw { problem } satisfies Problem;
+  }
+}
 
 /** The server didn't say no, so the budget may be open or may still open. */
 const mayHaveOpened = (error: unknown) =>
@@ -170,6 +181,17 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
     [onReady],
   );
 
+  /**
+   * The server looks for budgets whose answer got lost, and brings their guests in by itself. This
+   * page sees it like everybody else at the party, and carries on without being asked.
+   */
+  const arrived = unfinished
+    ? party.guests.some(({ channel }) => channel === unfinished.channel)
+    : false;
+  useEffect(() => {
+    if (arrived && unfinished) void run(() => register(unfinished));
+  }, [arrived, unfinished, run, register]);
+
   /** Shows each step as soon as it is done, so what went well isn't forgotten when the next fails. */
   const prepare = async (wallet: Wallet, address: string) => {
     const show = (account: AccountReply) => setConnected({ wallet, address, account });
@@ -206,6 +228,36 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
       (failure: unknown) => console.warn("Couldn't check the wallet", failure),
     );
 
+  /** Nobody is asked to approve anything before the party has kept a place for it. */
+  const reserve = async (
+    funder: string,
+    deposit: bigint,
+    key: { secret: string; publicKey: string },
+    { channel, hash }: { channel: string; hash: string | null },
+  ) => {
+    const { totalSigner } = await loadStellar();
+    const wish = {
+      ...person,
+      channel,
+      funder,
+      deposit: String(deposit),
+      commitmentKey: key.publicKey,
+      openHash: hash,
+      signature: totalSigner(key.secret, channel)(0n),
+    };
+    return aboutPlace(() => takePlace(party.code, wish));
+  };
+
+  /** Runs a step that ends the whole thing when it fails, and then nobody needs the place. */
+  const holding = async <T>(place: Place, step: () => Promise<T>): Promise<T> => {
+    try {
+      return await step();
+    } catch (error) {
+      await place.release();
+      throw error;
+    }
+  };
+
   /** Without the slip the guest couldn't spray from this budget, so it isn't opened either. */
   const keep = (slip: Slip) => {
     if (slips.save(slip)) return;
@@ -227,18 +279,20 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
       party: party.contract,
       deposit,
     });
+    const { channel } = prepared;
+    const place = await reserve(from.address, deposit, key, { channel, hash: null });
     setBusy("sign");
-    const budget = await askPasskey(prepared.approve);
+    const budget = await holding(place, () => askPasskey(prepared.approve));
     const slip: Slip = {
       ...blankSlip(party, "me", person, key.secret),
-      channel: prepared.channel,
+      channel,
       deposit: String(deposit),
       funder: from.address,
       demo: false,
       openHash: null,
       approvedUntil: prepared.until,
     };
-    keep(slip);
+    await holding(place, async () => keep(slip));
     setBusy("confirm");
     const opened = await relay.openBudget(party.code, budget).catch(async (error: unknown) => {
       if (mayHaveOpened(error)) {
@@ -246,7 +300,7 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
         throw { problem: "unconfirmed" } satisfies Problem;
       }
       slips.remove(slip);
-      await lookAgain(from);
+      await Promise.all([place.release(), lookAgain(from)]);
       throw error;
     });
     await register({ ...slip, openHash: opened.hash });
@@ -263,8 +317,9 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
       party: party.contract,
       deposit,
     });
+    const place = await reserve(address, deposit, key, unsigned);
     setBusy("sign");
-    const signed = await sign(wallet, address, unsigned);
+    const signed = await holding(place, () => sign(wallet, address, unsigned));
     const slip: Slip = {
       ...blankSlip(party, "me", person, key.secret),
       channel: unsigned.channel,
@@ -273,13 +328,22 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
       demo: false,
       openHash: unsigned.hash,
     };
-    keep(slip);
+    await holding(place, async () => keep(slip));
     setBusy("confirm");
+    try {
+      // The wallet may have taken minutes. The party may be over, or the place somebody else's.
+      await holding(place, () => aboutPlace(place.send));
+    } catch (error) {
+      slips.remove(slip);
+      throw error;
+    }
     try {
       await stellar.submit(signed);
     } catch (error) {
-      if (error instanceof StellarError && error.problem === "failed") slips.remove(slip);
-      else setUnfinished(slip);
+      if (error instanceof StellarError && error.problem === "failed") {
+        slips.remove(slip);
+        await place.release();
+      } else setUnfinished(slip);
       // Stellar may have refused because the wallet changed since it was looked at.
       await lookAgain(from);
       throw error;
@@ -322,6 +386,7 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
       ) {
         slips.remove(unfinished);
         setUnfinished(null);
+        await leavePlace(unfinished);
         throw { problem: "failed" } satisfies Problem;
       } else {
         throw { problem: "unconfirmed" } satisfies Problem;

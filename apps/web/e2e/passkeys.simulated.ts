@@ -736,19 +736,122 @@ test("nobody pays into a party that has no room for them", async ({ browser }) =
   await expect(phone.getByText("This party is full")).toBeVisible();
   await expect(newPasskey(phone)).toHaveCount(0);
   await expect(phone.getByRole("button", { name: "Albedo" })).toHaveCount(0);
+});
 
-  // One place is left when this guest starts, and gone when their budget is open.
-  const { phone: late } = await phoneOf(browser);
-  const other = await newParty();
-  await make(`fill/${other}-1`);
-  await atTheBudget(late, other);
-  await newPasskey(late).click();
-  await expect(late.getByText("$250 available")).toBeVisible();
-  await late.route(`${RELAY}/parties/*/guests`, async (route) => {
-    await make(`fill/${other}`);
+/** Two or more people with a passkey each, one tap away from funding $50. */
+async function readyToPay(browser: Browser, code: string) {
+  const guest = await phoneOf(browser);
+  await atTheBudget(guest.phone, code);
+  await newPasskey(guest.phone).click();
+  await expect.poll(async () => (await rememberedIn(guest.phone))?.proven).toBe(true);
+  return guest;
+}
+const end = async (code: string, token: string) => {
+  const ended = await fetch(`${RELAY}/parties/${code}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: JSON.stringify({ do: "end" }),
+  });
+  expect(ended.ok).toBe(true);
+};
+const BUDGETS = `${RELAY}/parties/*/budgets`;
+/** How often the passkey has been used, which is how often its owner was asked. */
+const asked = async (passkeys: TestPasskeys) => (await passkeys.all())[0]?.signCount;
+
+test("of two guests and one place, only one is asked to pay", async ({ browser }) => {
+  const code = await newParty();
+  await make(`fill/${code}-1`);
+  const [first, second] = [await readyToPay(browser, code), await readyToPay(browser, code)];
+  // The first one has approved, and it hasn't reached Stellar yet.
+  let goOn = () => {};
+  const waiting = new Promise<void>((resolve) => {
+    goOn = resolve;
+  });
+  await first.phone.route(BUDGETS, async (route) => {
+    await waiting;
     await route.continue();
   });
-  await fund(late).click();
-  await expect(late.getByText("The last place went to somebody else")).toBeVisible();
-  await expect(late.getByRole("link", { name: "Take the budget back" })).toBeVisible();
+  const sending = first.phone.waitForRequest(BUDGETS);
+  await fund(first.phone).click();
+  await sending;
+  const before = await asked(second.passkeys);
+  await fund(second.phone).click();
+  await expect(second.phone.getByText("This party is full")).toBeInViewport();
+  await look(second.phone, "place-full");
+  expect(await asked(second.passkeys)).toBe(before);
+  expect(await opened()).toBe("2 accounts, 0 budgets");
+  goOn();
+  await expect(spraying(first.phone)).toBeVisible();
+  expect(await opened()).toBe("2 accounts, 1 budgets");
+});
+
+test("a guest who declines leaves the last place to somebody else", async ({ browser }) => {
+  const code = await newParty();
+  await make(`fill/${code}-1`);
+  const [first, second] = [await readyToPay(browser, code), await readyToPay(browser, code)];
+  await first.passkeys.refuse();
+  await fund(first.phone).click();
+  await expect(first.phone.getByText("No passkey was used, so nothing happened.")).toBeVisible();
+  await fund(second.phone).click();
+  await expect(spraying(second.phone)).toBeVisible();
+  await expect(first.phone.getByText("This party is full")).toBeVisible();
+  expect(await opened()).toBe("2 accounts, 1 budgets");
+});
+
+test("a party that ends while a guest approves takes nothing from them", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const code = await newParty(undefined, token);
+  const { phone } = await readyToPay(browser, code);
+  await phone.route(BUDGETS, async (route) => {
+    await end(code, token);
+    await route.continue();
+  });
+  await fund(phone).click();
+  await expect(phone.getByText("The party ended before you paid.")).toBeVisible();
+  await look(phone, "place-ended");
+  await expect(phone.getByText("$250 available")).toBeVisible();
+  expect(await opened()).toBe("1 accounts, 0 budgets");
+});
+
+test.describe("a payment whose answer never reaches the guest", () => {
+  /** The budget opens, and the phone only sees a lost connection. */
+  const loseAnswer = (phone: Page) =>
+    phone.route(BUDGETS, async (route) => {
+      await route.fetch();
+      await route.abort();
+    });
+
+  test("brings them to the party without another tap", async ({ browser }) => {
+    const { phone } = await readyToPay(browser, await newParty());
+    await loseAnswer(phone);
+    await fund(phone).click();
+    await expect(phone.getByText("Don't fund again.")).toBeVisible();
+    await make("places");
+    await expect(spraying(phone)).toBeVisible();
+    await flick(phone, 5);
+    await sprayed(phone, "$5");
+    expect(await opened()).toBe("1 accounts, 1 budgets");
+  });
+
+  test("comes straight back when the party has ended by then", async ({ browser }) => {
+    const token = randomBytes(32).toString("hex");
+    const code = await newParty(undefined, token);
+    const { phone } = await readyToPay(browser, code);
+    await loseAnswer(phone);
+    await fund(phone).click();
+    await expect(phone.getByText("Don't fund again.")).toBeVisible();
+    await end(code, token);
+    await make("places");
+    await expect(phone.getByText("Settled. We read these amounts from Stellar.")).toBeVisible();
+    for (const [name, amount] of [
+      ["You put in", "$50"],
+      ["You sprayed", "$0"],
+      ["Came back to you", "$50"],
+    ] as const) {
+      await expect(
+        phone.locator("dt", { hasText: name }).locator("xpath=following-sibling::dd"),
+      ).toHaveText(amount);
+    }
+    await look(phone, "place-refunded");
+  });
 });

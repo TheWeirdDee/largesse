@@ -82,6 +82,8 @@ export function BudgetStep({
   /** Kept here, so a declined wallet comes back to the amount the guest chose. */
   const [choice, setChoice] = useState<Choice>({ picked: 50, typed: "" });
   const { busy, problem, wait, unfinished } = funding;
+  /** The page above says these two in place of the button. */
+  const isSaid = problem === "forgetful" || (problem === "full" && isFull(party));
   const stage = busy === "sign" || busy === "confirm" || busy === "verify" ? busy : null;
 
   return (
@@ -105,7 +107,7 @@ export function BudgetStep({
           )}
         </>
       )}
-      {problem && problem !== "forgetful" && problem !== "full" && !stage ? (
+      {problem && !isSaid && !stage ? (
         <Problem key={problem} text={sentence(problem, wait)} sudden />
       ) : null}
     </StepSheet>

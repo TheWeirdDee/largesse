@@ -500,6 +500,12 @@ export const copy = {
       unchecked: "Your budget is open on Stellar, but the party server hasn't checked it yet.",
       tooLate: "The party ended before your budget was checked. You can take it back yourself.",
       full: "This party is full, so nobody else can spray at it. Nothing was funded.",
+      ended:
+        "The party ended before you paid. Nothing was funded, and your dollars are still yours.",
+      lapsed:
+        "That took a while, so your place at the party was given up. Nothing was funded. Try again.",
+      pending:
+        "This wallet is already paying for a budget at this party, in another window or on another device. Finish it there, or wait a few minutes and try again. Nothing was funded here.",
       filled:
         "The last place went to somebody else while your budget was opening. Nothing was sprayed. You can take the budget back yourself.",
       demoBusy: (wait: number | null) =>

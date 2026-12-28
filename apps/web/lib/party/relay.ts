@@ -5,6 +5,8 @@ import type {
   JoinBody,
   NewPartyBody,
   PasskeyBody,
+  PlaceBody,
+  PlaceNews,
   SignedTotals,
   SponsoredBudgetBody,
   SponsorReply,
@@ -56,6 +58,9 @@ export const relay = {
   startDemo: (token: string) => call<{ code: string }>("/demo", { token }),
   fundDemoGuest: (code: string, commitmentKey: string) =>
     call<BudgetReply>(`/parties/${code}/demo-budget`, { commitmentKey }),
+  reserve: (code: string, place: PlaceBody) => call(`/parties/${code}/places`, place),
+  placeNews: (code: string, channel: string, news: PlaceNews) =>
+    call(`/parties/${code}/places/${channel}`, news),
   join: (code: string, guest: JoinBody) => call<{ id: string }>(`/parties/${code}/guests`, guest),
   act: (code: string, token: string, action: HostAction) =>
     call(`/parties/${code}`, { do: action }, token),

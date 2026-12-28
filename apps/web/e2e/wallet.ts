@@ -16,6 +16,8 @@ export class TestWallet {
   /** Transactions it was asked to sign. */
   asked = 0;
   declines = false;
+  /** What happens in the world while its owner is still reading. */
+  meanwhile: () => Promise<void> = async () => {};
   /** What its owner picked in its menu. */
   network: string = NETWORK.passphrase;
 
@@ -29,7 +31,7 @@ export class TestWallet {
     return tx.toXDR();
   }
 
-  #answer({ type, transactionXdr }: WalletMessage): object {
+  async #answer({ type, transactionXdr }: WalletMessage): Promise<object> {
     switch (type) {
       case "REQUEST_CONNECTION_STATUS":
         return { isConnected: true };
@@ -44,6 +46,7 @@ export class TestWallet {
         };
       case "SUBMIT_TRANSACTION":
         this.asked++;
+        await this.meanwhile();
         if (this.declines) return { apiError: { code: -4, message: "User declined access" } };
         return { signedTransaction: this.sign(transactionXdr ?? ""), signerAddress: this.address };
       default:

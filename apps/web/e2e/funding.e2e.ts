@@ -115,7 +115,7 @@ test("a server that's away after the funding is asked again, without paying twic
   expect(wallet.asked).toBe(signatures);
 });
 
-test("a budget that comes too late leads to where it can be taken back", async ({
+test("a payment whose answer was lost comes back in full when the party has ended", async ({
   browser,
   baseURL,
 }) => {
@@ -123,13 +123,36 @@ test("a budget that comes too late leads to where it can be taken back", async (
   const joining = /\/parties\/\w+\/guests$/;
   await phone.route(joining, (route) => route.abort());
   await fund(phone);
+  // The server is told that the party is over before the phone gets through to it.
   await expect(phone.getByRole("button", { name: "Check again" })).toBeVisible();
   await post(`/parties/${code}`, { do: "end" }, baseURL ?? "", token);
   await phone.unroute(joining);
   await phone.reload();
-  await phone.getByRole("button", { name: "Carry on spraying" }).click();
-  await expect(phone.getByText(/The party ended before your budget was checked/)).toBeVisible();
+  await expect(phone.getByText("Came back to you")).toBeVisible({ timeout: 120_000 });
   await look(phone, "funding-too-late");
-  await phone.getByRole("link", { name: "Take the budget back" }).click();
-  await expect(phone.getByText("Open. You can ask for it back now.")).toBeVisible();
+});
+
+test("a party that ends while the wallet is open takes nobody's money", async ({
+  browser,
+  baseURL,
+}) => {
+  const { code, token, wallet, phone } = await readyToFund(browser, baseURL ?? "");
+  let sent = 0;
+  phone.on("request", (request) => {
+    if (request.postData()?.includes('"sendTransaction"')) sent++;
+  });
+  // First the guest changes their mind, and their place is free again.
+  wallet.declines = true;
+  await fund(phone);
+  await expect(phone.getByText("You declined it in the wallet")).toBeVisible();
+  wallet.declines = false;
+  const signatures = wallet.asked;
+  wallet.meanwhile = async () => {
+    await post(`/parties/${code}`, { do: "end" }, baseURL ?? "", token);
+  };
+  await fund(phone);
+  await expect.poll(() => wallet.asked).toBe(signatures + 1);
+  await expect(phone.getByRole("button", { name: "Fund $20" })).toHaveCount(0);
+  await look(phone, "funding-ended-meanwhile");
+  expect(sent).toBe(0);
 });
