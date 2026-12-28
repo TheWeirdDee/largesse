@@ -88,7 +88,7 @@ sees what was paid and what came back.
 
 ![An invitation, the spraying screen and the receipt on a phone](docs/images/phones.webp)
 
-These are pictures of a party on testnet, [BY59XG](https://web-production-d32b1011.up.railway.app/r/BY59XG), with an
+These are pictures of a party on testnet, [WWUGYT](https://web-production-d32b1011.up.railway.app/r/WWUGYT), with an
 emulated phone. [How it works](https://web-production-d32b1011.up.railway.app/how)
 explains the rest without technical words.
 
@@ -242,11 +242,11 @@ it. Some of them:
 
 | Where | What | Tests |
 |---|---|---|
-| One computer, pretend ledger | Contracts 49, server 211, shared code 110, web app 165 | 535 |
-| One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, passkeys, keyboard, reduced motion | 71 |
+| One computer, pretend ledger | Contracts 49, server 233, shared code 122, web app 169 | 573 |
+| One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, the last place at a party, passkeys, the hall on a phone, scripts that aren't ours, keyboard, reduced motion | 103 |
 | The deployed site, real browsers, testnet | Whole parties and recovery 5, funding 4, setting up a wallet 15, passkeys 2, every page 18 | 44 |
 | The deployed site in WebKit, the engine of Safari | Every page, and a whole demo party | 21 |
-| The deployed server, testnet | Attempts to cheat | 48 |
+| The deployed server, testnet | Attempts to cheat | 49 |
 | A real phone | [One party](docs/device-checklist.md#what-people-have-found-so-far) by the project's owner, on an iPhone over mobile data with the xBull wallet, down to the refund | 1 party |
 
 [What was broken and got fixed](docs/completion-checklist.md) along the way is written down too.
