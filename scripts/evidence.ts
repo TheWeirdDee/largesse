@@ -55,6 +55,9 @@ const recovery = load<{
 }>("g06-recovery");
 const stale: { at: string; collected: string; budgets: object[]; transactions: Checked[] } =
   JSON.parse(readFileSync(new URL("evidence/verified/stale.json", root), "utf8"));
+/** A passkey guest and a wallet guest in one settlement, on the deployed version. */
+const mixed: { at: string; collected: string; budgets: object[]; transactions: Checked[] } =
+  JSON.parse(readFileSync(new URL("evidence/verified/JT8PJQ.json", root), "utf8"));
 const baseline = load<{
   startedAt: string;
   medianConfirmMs: number;
@@ -146,6 +149,19 @@ const runs: Run[] = [
       { label: "Open", hash: passkeys.transactions.openBudget.hash },
       { label: "Settlement", hash: passkeys.transactions.settle.hash },
     ],
+  },
+  {
+    ...none,
+    id: "mixed",
+    date: mixed.at,
+    kind: "lifecycle",
+    what: "A guest with a passkey and a guest with a wallet at one party on the deployed site, JT8PJQ. One settlement pays both to a celebrant who has only a passkey.",
+    channels: mixed.budgets.length,
+    total: formatAmount(BigInt(mixed.collected)),
+    result: "pass",
+    transactions: mixed.transactions
+      .slice(-1)
+      .map(({ explorer }) => ({ label: "Settlement", hash: explorer.split("/").at(-1) ?? "" })),
   },
   {
     ...none,

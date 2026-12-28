@@ -192,6 +192,23 @@
       ]
     },
     {
+      "channels": 2,
+      "total": "42.0000000",
+      "openMs": null,
+      "settleMs": null,
+      "id": "mixed",
+      "date": "2026-12-27T23:04:54.811Z",
+      "kind": "lifecycle",
+      "what": "A guest with a passkey and a guest with a wallet at one party on the deployed site, JT8PJQ. One settlement pays both to a celebrant who has only a passkey.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "Settlement",
+          "hash": "162e44d23037b801edb1486c9f6d1bf30901ca69e79868a9a4f4afb23e57a7c3"
+        }
+      ]
+    },
+    {
       "channels": 1,
       "total": null,
       "openMs": null,
