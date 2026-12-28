@@ -3,11 +3,22 @@ import { expect, type Page } from "@playwright/test";
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 
+/** Text that is still fading in has no colour of its own yet, so what comes to an end is let finish. */
+const settled = (page: Page) =>
+  page.evaluate(async () => {
+    const ending = document
+      .getAnimations()
+      .filter(({ playState }) => playState === "running")
+      .filter(({ effect }) => Number.isFinite(effect?.getComputedTiming().endTime));
+    await Promise.allSettled(ending.map(({ finished }) => finished));
+  });
+
 /**
- * Checks the screen as it is now: nothing sticks out sideways and nothing breaks the accessibility
+ * Checks the screen once it has come to rest: nothing sticks out sideways and nothing breaks the accessibility
  * rules. With E2E_SHOTS set to a folder it keeps a picture as well.
  */
 export async function look(page: Page, name: string) {
+  await settled(page);
   const folder = process.env.E2E_SHOTS;
   if (folder) await page.screenshot({ path: `${folder}/${name}.png` });
   const [wide, width] = await page.evaluate(() => [
