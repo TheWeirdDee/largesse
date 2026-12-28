@@ -14,6 +14,7 @@ export function NoteStack({
   disabled = false,
   carried = false,
   large = false,
+  canTap = () => true,
   onFlick,
 }: {
   denomination: Denomination;
@@ -23,13 +24,15 @@ export function NoteStack({
   /** True when the parent draws the flight, for example into a hall beside the stack. */
   carried?: boolean;
   large?: boolean;
+  /** Asked about every tap. False puts the note back. */
+  canTap?: () => boolean;
   onFlick: (denomination: Denomination, release: Release) => void;
 }) {
   const button = useRef<HTMLButtonElement>(null);
   const top = useRef<HTMLSpanElement>(null);
   const off = disabled || affordable < 1;
-  const live = useRef({ off, denomination, onFlick, carried });
-  live.current = { off, denomination, onFlick, carried };
+  const live = useRef({ off, denomination, onFlick, carried, canTap });
+  live.current = { off, denomination, onFlick, carried, canTap };
 
   const send = (release: Release) => {
     const { denomination: value, carried: elsewhere, onFlick: report } = live.current;
@@ -53,6 +56,7 @@ export function NoteStack({
     if (!button.current || !top.current) return;
     return attachFlick(button.current, top.current, {
       canFlick: () => !live.current.off,
+      canTap: () => live.current.canTap(),
       onFlick: (release) => sending.current(release),
     });
   }, []);

@@ -103,7 +103,9 @@ test("a refund that bounces keeps the party open until the money is back", async
   await expect(hall.getByText("Thank you from Bisi")).toBeVisible();
   await phone.goto(`/p/${code}`);
   await expect(phone.getByText("$180")).toBeVisible();
-  await expect(phone.getByText("Still in your budget")).toBeHidden();
+  await expect(
+    phone.locator("dt", { hasText: "Still in your budget" }).locator("xpath=following-sibling::dd"),
+  ).toHaveText("$0");
 });
 
 test("money the celebrant's account can't take isn't shown as received", async ({ browser }) => {
@@ -349,4 +351,79 @@ test("the host can keep what every guest signed", async ({ browser }) => {
       signature: expect.stringMatching(/^[0-9a-f]{128}$/),
     },
   ]);
+});
+
+test("one careless tap never sprays the biggest note", async ({ browser }) => {
+  const phone = await device(browser, PHONE);
+  await openDemo(phone);
+  await phone.getByRole("radio", { name: "$100", exact: true }).check({ force: true });
+  const stack = phone.getByRole("button", { name: "Flick $100", exact: true });
+  await stack.click();
+  await expect(phone.getByText("That's a $100 note. Tap again to spray it")).toBeVisible();
+  // Left alone, it forgets about the tap.
+  await expect(phone.getByText("That's a $100 note.")).toBeHidden();
+  await stack.click();
+  await expect(phone.getByText("That's a $100 note.")).toBeVisible();
+  await sprayed(phone, "$0");
+  await stack.click();
+  await sprayed(phone, "$100");
+  // Small notes go with one tap, and a throw is never questioned.
+  await phone.getByRole("radio", { name: "$20", exact: true }).check({ force: true });
+  await phone.getByRole("button", { name: "Flick $20", exact: true }).click();
+  await sprayed(phone, "$120");
+});
+
+/** Presses Tab until this has the focus, as somebody without a mouse has to. */
+async function tabTo(page: Page, name: string) {
+  const wanted = page.getByRole("button", { name, exact: true });
+  await expect(async () => {
+    await page.keyboard.press("Tab");
+    await expect(wanted).toBeFocused({ timeout: 50 });
+  }).toPass({ timeout: 10_000, intervals: [0] });
+}
+
+test("a whole party with nothing but a keyboard, and without motion", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.goto("/demo");
+  await tabTo(page, "Open the demo party");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Spraying as")).toBeVisible();
+  await tabTo(page, "Flick $5");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await sprayed(page, "$10");
+  // Arrow keys choose another note.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowRight");
+  await tabTo(page, "Flick $20");
+  await page.keyboard.press("Enter");
+  await sprayed(page, "$30");
+  await tabTo(page, "End the party");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("The party is settled")).toBeVisible();
+  await context.close();
+});
+
+test("the question before a party ends keeps the keyboard, and Escape leaves", async ({
+  browser,
+}) => {
+  const host = await device(browser);
+  const code = await openDemo(host);
+  await host.goto(`/host/${code}`);
+  const end = host.getByRole("button", { name: "End the party" });
+  await end.focus();
+  await host.keyboard.press("Enter");
+  const dialog = host.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  for (let i = 0; i < 6; i++) {
+    await host.keyboard.press("Tab");
+    const behind = await host.evaluate(
+      () => document.activeElement !== document.body && !document.activeElement?.closest("dialog"),
+    );
+    expect(behind).toBe(false);
+  }
+  await host.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(end).toBeFocused();
 });

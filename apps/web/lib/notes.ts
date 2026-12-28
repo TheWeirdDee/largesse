@@ -2,6 +2,9 @@
 export const denominations = [1, 5, 20, 100] as const;
 export type Denomination = (typeof denominations)[number];
 
+/** A tap can be an accident. One this big has to be thrown, or tapped twice. */
+export const isDear = (denomination: Denomination) => denomination >= 100;
+
 export interface NoteArt {
   /** For the page and big screens. */
   src: string;

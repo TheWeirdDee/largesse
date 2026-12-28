@@ -29,6 +29,8 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
 
 export interface FlickHandlers {
   canFlick: () => boolean;
+  /** False when this tap shouldn't send the note. A throw always does. */
+  canTap?: () => boolean;
   onFlick: (release: Release) => void;
 }
 
@@ -122,7 +124,8 @@ export function attachFlick(
     const { vx, vy } = speed(samples, event.timeStamp);
     const tap = Math.hypot(dx, dy) < TAP_DISTANCE && event.timeStamp - start.at < TAP_TIME;
     const thrown = (vy < -FLICK_SPEED && dy < -FLICK_DISTANCE) || dy < -CARRY_DISTANCE;
-    if (cancelled || !(tap || thrown) || !handlers.canFlick()) {
+    const meant = thrown || (tap && (handlers.canTap?.() ?? true));
+    if (cancelled || !handlers.canFlick() || !meant) {
       settle();
       return;
     }

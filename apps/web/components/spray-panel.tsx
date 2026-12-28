@@ -2,10 +2,10 @@
 
 import { dollars, formatDollars } from "@largesse/core/money";
 import { Check, CloudOff, LoaderCircle, Pause, TriangleAlert } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { copy } from "@/content/copy";
 import type { Release } from "@/lib/flick";
-import { type Denomination, denominations } from "@/lib/notes";
+import { type Denomination, denominations, isDear } from "@/lib/notes";
 import { NotePicker } from "./note-picker";
 import { NoteStack } from "./note-stack";
 import { RollingTotal } from "./rolling-total";
@@ -43,6 +43,9 @@ const lines = {
 } as const;
 
 const unsavedLines = { waiting: "waitingUnsaved", held: "heldUnsaved" } as const;
+
+/** How long the second tap on a big note may take. */
+const SECOND_TAP_MS = 4000;
 
 const affordable = (denomination: Denomination, left: bigint) =>
   Number(left / dollars(BigInt(denomination)));
@@ -93,6 +96,20 @@ export function SprayPanel({
   const shown = kept ? status : (blocked ?? status);
   const { text, icon: Icon } = lines[unsaved && kept ? unsavedLines[status] : shown];
 
+  /** Set by the first tap on a big note. The hint asks for another. */
+  const [tapped, setTapped] = useState<Denomination | null>(null);
+  useEffect(() => {
+    if (tapped === null) return;
+    const timer = setTimeout(() => setTapped(null), SECOND_TAP_MS);
+    return () => clearTimeout(timer);
+  }, [tapped]);
+  const asking = tapped === denomination && blocked === null;
+  const canTap = () => {
+    const sure = asking || !isDear(denomination);
+    setTapped(sure ? null : denomination);
+    return sure;
+  };
+
   return (
     <div data-page={page || undefined} className={`${styles.panel} ground-olive`}>
       <div aria-hidden="true" className={`${styles.disc} worn`} />
@@ -119,13 +136,14 @@ export function SprayPanel({
           affordable={affordable(denomination, left)}
           disabled={blocked !== null}
           carried={carried}
+          canTap={canTap}
           onFlick={onFlick}
         />
       </div>
       <p aria-live="polite" data-status={shown} className={styles.status}>
         <span>
-          {Icon ? <Icon aria-hidden="true" /> : null}
-          {text}
+          {Icon && !asking ? <Icon aria-hidden="true" /> : null}
+          {asking ? copy.notes.again(`$${denomination}`) : text}
         </span>
       </p>
       <NotePicker

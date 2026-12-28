@@ -9,7 +9,11 @@ export async function device(browser: Browser, options = {}): Promise<Page> {
 
 export async function flick(page: Page, note: number) {
   await page.getByRole("radio", { name: `$${note}`, exact: true }).check({ force: true });
-  await page.getByRole("button", { name: `Flick $${note}`, exact: true }).click();
+  const stack = page.getByRole("button", { name: `Flick $${note}`, exact: true });
+  await stack.click();
+  if (note < 100) return;
+  await expect(page.getByText(`That's a $${note} note.`)).toBeVisible();
+  await stack.click();
 }
 
 /** What the party has accepted from this phone. Notes that are still waiting don't count. */
