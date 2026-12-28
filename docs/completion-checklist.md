@@ -15,6 +15,8 @@ somebody else.
 | 6. The whole experience | Passed with limitations. Nobody outside the project has tried it, and the newest version hasn't been on a real phone |
 | 7. Final technical audit and submission readiness | Passed with limitations. There is no backup of the live database |
 
+After the gates came [a review](#the-review-before-the-film) and [corrections after the source was read](#corrections-after-the-source-was-read).
+
 An audit of commit `9f33714` found the problems this list starts from. Some work on later gates was
 already committed before the gates were set. It is listed under each gate as "already in the code".
 That isn't a pass: it gets checked when its gate comes up. Gates 5 and 6 were first called "Frontend
@@ -575,3 +577,35 @@ to people. From the faucet's transactions, room comes back from 12:00 UTC on 28 
 the register in 47 seconds without an error. The site before it differs only in recorded evidence and a few words. On that one, whole parties and recovery 5,
 passkeys 2 and funding 4 passed, and 13 of 15 wallet setups. On a computer: 535 unit and contract tests, of which the 275 that this
 review touched ran again, and 71 in browsers with a pretend ledger. The server and both contracts haven't changed since gate 7.
+
+## Corrections after the source was read
+
+On 28 December 2026 somebody read the source at commit `1de4bf7` and listed what was wrong. The list was right. The contracts weren't changed.
+
+| | What was found | What it is now | Commit | Evidence |
+|---|---|---|---|---|
+| x | A passkey account was only checked for a second key when it was new. One found again on another device wasn't | Every account is checked on Stellar before money goes in, old or new. One that opens for anybody else is refused, and the page says where money already in it can go | `b5d5d0d`, `1bbd941` | [`passkeys.md`](passkeys.md#whose-account-it-is). Eight tests. On `1de4bf7` seven of them fail |
+| x | A guest could pay for the last place while somebody else took it, or while the party ended | The server writes down a place for one budget before anybody is asked to pay. It survives a restart, and a payment whose answer was lost is found on Stellar | `e85e748`, `330a4c6`, `639c647` | [`recovery.md`](recovery.md#a-party-that-fills-up-or-ends-while-somebody-pays). Live: [a lost answer, all of it back](https://stellar.expert/explorer/testnet/tx/60471e34ad8da050f592ab41ea57dfe496ac076aba7628fde21de952084e5fbc) |
+| x | Our own tests could use up the day's free wallets for everybody | Wallets and passkeys can't use up each other's share. The total can be set and read by anybody. Live tests don't start on a server that has little left | `a8a7ecd`, `a62fafb` | [`security.md`](security.md#new-wallets-and-passkeys), [what is left now](https://relay-production-e4fe647a.up.railway.app/allowances) |
+| x | A guest abroad sent notes into a hall they couldn't see | The live hall is above their notes: the total, who sprayed last, the notes falling, the thanks at the end. It opens to the whole screen, and the sound is up to them | `d1a4c46`, `121ebb6` | `guest-hall.simulated.ts`, 17 tests |
+| | No copy of the live database | Still none. The way is written down and was tried on a separate server. It needs the owner's key on Railway | | [`security.md`](security.md#backups) |
+| x | A guest's signature was described as if it proved that the server had accepted the note | The signature proves what the guest signed. What the server accepted is only what it says itself. If less was collected, the check says "disputed", unless the server's own register shows it had accepted more | `0f1d0ea` | [`verification.md`](verification.md#what-a-signed-total-proves), [`stale.json`](evidence/verified/stale.json) |
+| x | Keys in the browser's storage weren't explained, scripts were allowed too much, and pull requests weren't checked | What the browser keeps, and why, is written down. Only scripts made for that one answer run. CI checks pull requests like pushes | `d69fb35`, `f753aaa`, `ffe9150` | [`security.md`](security.md#what-the-browser-keeps), `policy.simulated.ts` |
+
+**What stays true.** The server can still settle with an old total, and nothing on Stellar prevents it. Somebody who opens a budget without our page
+has no place kept for it. A few busy addresses together can still use up a day's new wallets.
+
+**Checked on the final code**
+
+| Where | What | Result |
+|---|---|---|
+| One computer, pretend ledger | Contracts 49, server 233, shared code 122, web app 169 | 573 pass |
+| One computer, real browsers, pretend ledger | Everything in `*.simulated.ts` | 103 pass |
+| The deployed site and server, testnet | Every page 18, a demo party, a phone that is offline and a wrong code 3, passkeys 2, two parties with a wallet | 25 pass |
+| The deployed site in WebKit, the engine of Safari. Not a real phone | Every page, a demo party | 21 pass |
+| The deployed server, testnet | Attempts to cheat, with a new one: paying without a place | 49 as they should be |
+| A separate server and site with the same code, testnet | Whole parties and recovery without our server 5, funding 5, setting up a wallet 15, passkeys 2 | 27 pass |
+
+The long suites ran on a separate server to leave the deployed one's wallets to people. Two things went wrong on the way. One new test looked for "Reconnecting", which is on the page twice now that the
+hall is there too. The attempts to cheat didn't ask for a place, so the server refused them for that reason and not for the one they were
+meant to test. Both scripts were corrected, and nothing in the product had to change for it.

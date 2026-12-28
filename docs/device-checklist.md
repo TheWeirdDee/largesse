@@ -47,6 +47,7 @@ done again. That was the version deployed on the evening of 27 December. The one
 | Joining with a passkey | Didn't exist | Not tried on a real phone |
 | Music in the hall, with volume | Didn't exist | Not heard on a phone |
 | Receipt with every dollar | Didn't exist | Not seen on a phone |
+| Live hall above the notes, which opens to the whole screen | Didn't exist | Not seen on a phone |
 
 Nothing has been tried on Android.
 
@@ -59,14 +60,13 @@ The steps further down weren't followed one by one, so their boxes stay empty.
 ## Start here: 10 minutes with one iPhone
 
 This is all that is still needed from a real phone. It leaves out what already worked. Steps 1, 2, 3 and 5 are the ones that
-matter. The long lists below are for later. Not before 12:00 UTC on 28 December 2026, because our tests used up that day's
-[free wallets](security.md#money-the-server-can-spend).
+matter. The long lists below are for later.
 
 | | Do | It should | Result |
 |---|---|---|---|
 | 1 | On a laptop, `/host`, "Use our test celebrant", create the party, open the hall screen. On the iPhone, scan the code, join, "New passkey" | Ask for your face or finger once, then show "$250 available" within about 20 seconds | |
 | 2 | "Fund $20", and approve | Ask once more, then show the note to flick | |
-| 3 | Flick $5, then tap $5 | Show both in the hall with your name, at once. No scrolling and no zoom | |
+| 3 | Flick $5, then tap $5 | Show both in the hall, at once: on the laptop with your name, and in the small hall above the notes as "You". A tap on its corner opens it to the whole phone and closes it again. No scrolling and no zoom | |
 | 4 | Close the tab and open the invitation again | Know you, and still show $10 sprayed | |
 | 5 | On the laptop, "End the party" | The iPhone shows $20 in, $10 sprayed, $10 back, $0 left, and "Your wallet holds $240 now" | |
 | 6 | Open the hall screen of a new party on the iPhone and on the laptop. "Sound off", then the volume | A talking drum on both. The slider makes it louder and softer | |

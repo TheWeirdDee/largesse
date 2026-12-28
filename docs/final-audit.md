@@ -1,6 +1,7 @@
 # Final audit
 
-28 December 2026. This covers all seven gates of the [checklist](completion-checklist.md). It was written by the people who built
+28 December 2026. This covers all seven gates of the [checklist](completion-checklist.md), and the
+[corrections after an outside reading of the source](completion-checklist.md#corrections-after-the-source-was-read). It was written by the people who built
 Largesse, so it isn't an independent audit, and the scores in it are our own guess.
 
 **Statuses:** Passed, Passed with limitations, Pending, Failed, Not tested.
@@ -52,6 +53,7 @@ No gate failed.
 | Flicking or tapping notes of $1, $5, $20 and $100, with a second tap for $100 | Browsers. One real iPhone |
 | Notes kept while the phone is offline, and sent later | Browsers. One real iPhone |
 | Hall screen: falling notes, names, total, music, volume, full screen | Browsers. The music has not been heard on a phone |
+| The same hall, live, above a guest's notes, and over the whole phone when they want it | Browsers |
 | Host pauses, hides a name, ends, tries again | Browsers |
 | Settlement and refunds, 12 budgets to a transaction | Testnet, up to 20 guests |
 | Bounced refund or payout kept open, and finished later | Testnet |
@@ -70,11 +72,12 @@ Each line proves something else, so they aren't added up.
 
 | Where | What | Result |
 |---|---|---|
-| One computer, pretend ledger | Contracts 49, server 211, shared code 110, web app 165 | 535 pass |
-| One computer, real browsers, pretend ledger | Things going wrong, passkeys, sound, every size, keyboard and reduced motion | 71 pass |
-| The deployed site, real browsers, testnet | Whole parties and recovery without our server 5, funding 4, setting up a wallet 15, passkeys 2, every page with an accessibility scan 18 | 44 pass. Two of the wallet tests passed on the version before and [were stopped by a daily limit](completion-checklist.md#the-review-before-the-film) on this one |
+| One computer, pretend ledger | Contracts 49, server 233, shared code 122, web app 169 | 573 pass |
+| One computer, real browsers, pretend ledger | Things going wrong, the last place at a party, passkeys, the hall on a phone, sound, scripts that aren't ours, every size, keyboard and reduced motion | 103 pass |
+| The deployed site, version `7e92eb2`, real browsers, testnet. Pages and demo again on `b68ec30` | Every page with an accessibility scan 18, a demo party, a phone that is offline and a wrong code 3, passkeys 2, and two parties with a wallet, one of which lost the answer to its payment | 25 pass |
+| A separate server and site with the same code, real browsers, testnet | Whole parties and recovery without our server 5, funding 5, setting up a wallet 15, passkeys 2 | 27 pass |
 | The deployed site in WebKit, the engine of Safari, as an iPhone 15 | Every page at every size with an accessibility scan, a whole demo party on testnet, notes kept while offline. Not a real phone | 21 pass |
-| The deployed server, testnet | Attempts to cheat, 12 of them with passkeys | 48 refused or answered as they should be |
+| The deployed server, testnet | Attempts to cheat, 13 of them with passkeys | 49 refused or answered as they should be |
 
 Outside testers: **none**. Real phones: **one party**, by the owner, on an iPhone, with an earlier version.
 
@@ -86,6 +89,10 @@ All test dollars, on testnet. Every other transaction of these parties is in [`e
 |---|---|---|---|
 | Normal settlement with exact refunds | [GK2UF2](https://web-production-d32b1011.up.railway.app/r/GK2UF2) | $400 in, $127 paid, $273 back | [33b7937c](https://stellar.expert/explorer/testnet/tx/33b7937c84f5cf0f17dd743f162348d092d6294a06aac758921cfa1fb8ad1ca9) |
 | A passkey and a wallet together | [JT8PJQ](https://web-production-d32b1011.up.railway.app/r/JT8PJQ) | $100 in, $42 paid, $58 back | [162e44d2](https://stellar.expert/explorer/testnet/tx/162e44d23037b801edb1486c9f6d1bf30901ca69e79868a9a4f4afb23e57a7c3) |
+| The version deployed now: a passkey and a wallet, and a celebrant with a passkey, checked without us | [4S57PX](https://web-production-d32b1011.up.railway.app/r/4S57PX) | $100 in, $42 paid, $58 back. Verified | [477647f8](https://stellar.expert/explorer/testnet/tx/477647f89d401cf0b368dcc74582d3ddeb9ea63a3f4ef496766ce814183e4094) |
+| The version deployed now: a wallet | [7EFDKE](https://web-production-d32b1011.up.railway.app/r/7EFDKE) | $20 in, $5 paid, $15 back | [f9522932](https://stellar.expert/explorer/testnet/tx/f95229322b9496ea48a885703fbccfc0a65a2cabc151cbb457e2cfa4f96402c2) |
+| The answer to a payment is lost, and the party ends | [ZG4CCJ](https://web-production-d32b1011.up.railway.app/r/ZG4CCJ) | $20 in, $20 back at once, without the 12 hours | [60471e34](https://stellar.expert/explorer/testnet/tx/60471e34ad8da050f592ab41ea57dfe496ac076aba7628fde21de952084e5fbc) |
+| A passkey takes its budget back without our server, after a wait of about a minute | None. Our server never knew it | $20 back | [31dba4a8](https://stellar.expert/explorer/testnet/tx/31dba4a8005e58b441042cf1f31ef16137c72901fcd2609ccf7ac658edacb9ca) |
 | Many guests | [Q3URQR](https://web-production-d32b1011.up.railway.app/r/Q3URQR) | 20 guests, $2,000 in, $1,174 paid, $826 back | [28b55e24](https://stellar.expert/explorer/testnet/tx/28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b), [de451e58](https://stellar.expert/explorer/testnet/tx/de451e58d0e7fcbb7d6ef89f966046c810d3511a3562b2f1e4f33a4ebcbae1e9) |
 | A refund and the payout both bounce | [M96EHR](https://web-production-d32b1011.up.railway.app/r/M96EHR) | $185 and $36 waited, then both arrived. $400 in, $185 paid, $215 back | [28f3e075](https://stellar.expert/explorer/testnet/tx/28f3e075fdb6b05b49ed501956eda65fef4cf04c3b63878ee38e76299e6b802e), [12b08d9d](https://stellar.expert/explorer/testnet/tx/12b08d9d4080e0be5fde23fe31be2e11bd951b4c09093d75b5c7728199518af5) |
 | Settled again on purpose, by the host, a guest and the network | [U67JZK](https://web-production-d32b1011.up.railway.app/r/U67JZK) | $1,174 paid once. Nothing moved after that | [9d2d3c06](https://stellar.expert/explorer/testnet/tx/9d2d3c063c9770076ccc6e2f754122edfe835a39c7819b41aec91cb156e4871d), [17608a7a](https://stellar.expert/explorer/testnet/tx/17608a7a2988f0a1d37df0b6a83ab882498cb976e879dc91305396c35b3f3918) |
@@ -108,7 +115,9 @@ Fixed: five defects rated high and ten rated medium in [gate 2](completion-check
 could stop the server and a settlement that could wait forever. In gate 4, a dishonest server could have had a phone sign for notes nobody
 sprayed. In gate 7, a passkey guest could fund a budget for a party that was already full.
 In the review after it, a dishonest server could have kept a key to a passkey account it opened. The browser now
-[checks that on Stellar](passkeys.md#whose-account-it-is).
+[checks that on Stellar](passkeys.md#whose-account-it-is). The outside reading of the source found
+[seven more things](completion-checklist.md#corrections-after-the-source-was-read), the worst of them a passkey account that was only
+checked when it was new, and guests who could pay for a place that was gone.
 
 **What has to be trusted:** our server hands in the latest total of every guest. If it used an older one, the celebrant would get
 less and the difference would go back to the guest. It can't send money anywhere else or take more than was signed. The check
@@ -125,8 +134,9 @@ shows an underpayment and can't undo it.
 - The signing key of a budget is in the browser's storage. Someone who can read it can spray that one budget at that one
   party, and nothing more.
 - Somebody determined can use up [a day's free test dollars](security.md#money-the-server-can-spend) and fees.
-- The server helps with about 300 new wallets a day. Our own tests [used all of them up](security.md#money-the-server-can-spend) on 28 December,
-  and nobody could start with a new wallet or passkey for some hours. The demo isn't affected.
+- The server helps with about 300 new wallets and passkeys a day. Our own tests [used all of them up](security.md#new-wallets-and-passkeys) on 28 December,
+  and nobody could start with a new one for some hours. Neither kind can use up the other now and our tests check first, but a
+  few busy addresses together still can. The demo isn't affected.
 - No alarms. Problems are in the log, and somebody has to look.
 
 ## G. Using it
@@ -164,17 +174,18 @@ guess, not a result.
 
 | | Score | What supports it | What was taken off, and why |
 |---|---|---|---|
-| Working product | **26** / 30 | It builds, runs and does what the README says. The demo goes from nothing to a settled party in under a minute, without a wallet. Bounces, restarts and lost connections were tried on testnet, and one party was held with a real iPhone | **1**: joining with a passkey, the way in for people without a wallet, has never been done on a real phone. **1**: a guest whose budget is used up can't top it up in the middle of the party. **1**: a wallet guest leaves the page to approve, which is where the only real tester got stuck before it was corrected. **1**: for some hours on 28 December nobody could start with a new wallet or passkey, because one busy visitor, us, had used up the day's total for everybody |
+| Working product | **26** / 30 | It builds, runs and does what the README says. The demo goes from nothing to a settled party in under a minute, without a wallet. Bounces, restarts and lost connections were tried on testnet, and one party was held with a real iPhone | **1**: joining with a passkey, the way in for people without a wallet, has never been done on a real phone. **1**: a guest whose budget is used up can't top it up in the middle of the party. **1**: a wallet guest leaves the page to approve, which is where the only real tester got stuck before it was corrected. **1**: about 300 people a day can start with a new wallet or passkey, and a few busy addresses together can use that up |
 | Innovation | **23** / 25 | A payment channel for a crowd, a gesture as the payment, change that comes home by itself, and a check anybody can run | **2**: what the celebrant gets depends on the server handing in the last total. The check finds an old one and can't prevent it, so the newest part of the idea still ends in trust |
-| Market fit | **21** / 25 | A custom that exists, a moment everybody knows, the people who hold and sell such parties, and a product made for exactly that | **2**: it goes one way. The guest's note reaches the hall, but the guest doesn't see or hear the hall, so half of being there is missing. **2**: that guests, hosts and MCs would use it is our reasoning. Nothing here shows one of them saying so |
-| Code quality | **18** / 20 | Small typed packages, tests at every level, contracts tested against stale, forged and oversized totals, the same contract files from a fresh clone, CI on every push, limits written down | **1**: two serious defects were found on the last two days, a phone that could be made to sign too much and a passkey account nobody checked. There may be more. **1**: the live database has never been copied, although the way to do it is rehearsed |
-| **Together** | **88** / 100 | | |
+| Market fit | **22** / 25 | A custom that exists, a moment everybody knows, the people who hold and sell such parties, and a product made for exactly that | **1**: the hall a guest sees is a drawing, with its notes, names and total live. They don't see or hear the people in the room. **2**: that guests, hosts and MCs would use it is our reasoning. Nothing here shows one of them saying so |
+| Code quality | **19** / 20 | Small typed packages, tests at every level, contracts tested against stale, forged and oversized totals, the same contract files from a fresh clone, CI on every push, limits written down | **1**: the live database has never been copied, although the way to do it is rehearsed |
+| **Together** | **90** / 100 | | |
 
 **Not taken off, because the hackathon doesn't ask for it:** testnet and test dollars, no customers, one server, no professional
 audit, no way to pay in or out with ordinary money, and building on Stellar's own channels and passkey accounts. They matter for
 a real company and are listed as limits.
 
-An earlier version of this table said 83. It took points off for some of these.
+Earlier versions of this table said 83 and 88. They took points off for some of these, for defects that had been corrected, and for
+a hall that guests couldn't see.
 
 ## J. For the submission
 
@@ -186,8 +197,8 @@ An earlier version of this table said 83. It took points off for some of these.
 | Evidence | https://web-production-d32b1011.up.railway.app/evidence and [`evidence/`](evidence) |
 | Architecture | [The front page](https://web-production-d32b1011.up.railway.app/#under-the-hood) and the [README](../README.md#interactive-architecture) |
 | Transactions to show | [20 guests](https://stellar.expert/explorer/testnet/tx/28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b), [passkey and wallet](https://stellar.expert/explorer/testnet/tx/162e44d23037b801edb1486c9f6d1bf30901ca69e79868a9a4f4afb23e57a7c3) |
-| Deployed code | Site `6ddaa1c`, server `f765c8c`. Later commits change documents only |
-| Deployments | Site `572171d0-412c-4afb-bd63-2ef64814d226`, server `0b53a66e-e6e4-4caa-aa1a-657bed4342e9` |
+| Deployed code | Site `b68ec30`, server `7e92eb2`. Nothing the server runs changed in between, and later commits change documents only |
+| Deployments | Site `044025bb-146d-489f-bdb9-9bb492c93b61`, server `7bd99569-acae-4415-be00-4f6d26a00df2` |
 | Checks | [CI](https://github.com/TheWeirdDee/largesse/actions), [SonarCloud](https://sonarcloud.io/project/overview?id=TheWeirdDee_largesse) |
 | Licences | MIT. The channel contract Apache-2.0, photographs and music CC BY-SA 4.0, [all credited](photo-credits.md) |
 
