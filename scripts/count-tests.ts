@@ -4,7 +4,9 @@
  *
  * The simulated browser tests need a fresh `pnpm build`, made without NEXT_PUBLIC_RELAY_URL.
  *
- *   E2E_URL=<site> E2E_RELAY_URL=<party server> tsx count-tests.ts
+ *   E2E_URL=<site> E2E_RELAY_URL=<party server> tsx count-tests.ts [suite...]
+ *
+ * With names, such as "Web app", only those run. The others keep the count and the day of their last run.
  */
 import { execSync } from "node:child_process";
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -64,80 +66,102 @@ if (!probes.results.every(({ pass }) => pass)) throw new Error("A probe failed")
  * Where a suite ran. "code" and "simulated" stay on this computer with a pretend ledger, "deployed"
  * is the live site and server on testnet. None of them is a real phone.
  */
-const suites = [
+const known = [
   {
     name: "Party contract",
     where: "code",
-    tests: cargo("party"),
+    count: () => cargo("party"),
     what: "Paying out in batches, skipping bad entries, and who may call what. One test runs the 18 example signatures below through the network's own check.",
   },
   {
     name: "Budget contract",
     where: "code",
-    tests: cargo("channel"),
+    count: () => cargo("channel"),
     what: "The payment channel's own tests, from the Stellar repository it comes from.",
   },
   {
     name: "Party server",
     where: "code",
-    tests: vitest("@largesse/relay"),
+    count: () => vitest("@largesse/relay"),
     what: "Joining, spraying, settling, restarting halfway, and refusing what isn't allowed.",
   },
   {
     name: "Money and signatures",
     where: "code",
-    tests: vitest("@largesse/core"),
+    count: () => vitest("@largesse/core"),
     what: "Amounts, signed totals, reading budgets from the ledger, and catching a party that was settled wrongly. 18 example signatures, one honest and 17 forged, get the same answer here and from the network's own check.",
   },
   {
     name: "Web app",
     where: "code",
-    tests: vitest("@largesse/web"),
+    count: () => vitest("@largesse/web"),
     what: "Lost connections, notes sent twice, refused notes, browsers that can't save anything, and the register download.",
   },
   {
     name: "Nights that go wrong",
     where: "simulated",
-    tests: browsers("", "playwright.simulated.config.ts"),
+    count: () => browsers("", "playwright.simulated.config.ts"),
     what: "Refunds that bounce, payouts that can't land, lost connections, funding that is interrupted, passkeys that are refused, a server that claims too much, and long names on every size of screen.",
   },
   {
     name: "Whole parties in a browser",
     where: "deployed",
-    tests: browsers("party recovery"),
+    count: () => browsers("party recovery"),
     what: "A host, a hall and two guests with wallets on separate screens, the demo on a phone, and taking a budget back with nothing but the wallet, without the party server.",
   },
   {
     name: "Funding a budget",
     where: "deployed",
-    tests: browsers("funding"),
+    count: () => browsers("funding"),
     what: "A page closed while Stellar confirms, a server that's away, a budget that comes too late, and a browser that can't save anything. Nobody pays twice.",
   },
   {
     name: "Setting up a wallet",
     where: "deployed",
-    tests: browsers("onboarding"),
+    count: () => browsers("onboarding"),
     what: "Guests and celebrants with a new, an unfinished or a ready account, on a desktop and on the size of a phone, and the link a host sends to the celebrant. A stand-in for the wallet signs with real keys.",
   },
   {
     name: "Passkeys instead of a wallet",
     where: "deployed",
-    tests: browsers("passkeys"),
+    count: () => browsers("passkeys"),
     what: "A guest and a celebrant who start with nothing, from the first tap to moving the money out, and a budget taken back on another device without the party server. The passkeys are made by software.",
   },
   {
     name: "Every page on every screen",
     where: "deployed",
-    tests: browsers("pages"),
+    count: () => browsers("pages"),
     what: "Nine pages at nine sizes from a small phone to a projector, with nothing sticking out, and checked against the WCAG 2.2 AA rules a tool can test.",
   },
   {
     name: "Attempts to cheat",
     where: "deployed",
-    tests: probes.results.length,
+    count: () => probes.results.length,
     what: "Forged signatures, borrowed budgets, old totals, fake hosts and made-up addresses, with honest notes in between, sent to the deployed party server.",
   },
 ];
+
+interface Suite {
+  name: string;
+  where: string;
+  tests: number;
+  what: string;
+  /** The day it last ran and passed. */
+  day: string;
+}
+const earlier = load<{ at: string; suites: (Omit<Suite, "day"> & { day?: string })[] }>("tests");
+const wanted = process.argv.slice(2);
+for (const name of wanted) {
+  if (!known.some((suite) => suite.name === name)) throw new Error(`There is no suite "${name}"`);
+}
+const today = new Date().toISOString().slice(0, 10);
+const suites: Suite[] = known.map(({ name, where, what, count }) => {
+  const last = earlier.suites.find((suite) => suite.name === name);
+  if (wanted.length === 0 || wanted.includes(name) || !last) {
+    return { name, where, tests: count(), what, day: today };
+  }
+  return { name, where, tests: last.tests, what, day: last.day ?? earlier.at.slice(0, 10) };
+});
 
 interface Live {
   code: string;
