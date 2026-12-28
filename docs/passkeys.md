@@ -61,22 +61,26 @@ Ten things that must not work were tried too, and all were refused: a bigger dep
 another spraying key and a shorter wait than the passkey approved, another passkey, a forged signature,
 no approval, the same approval twice, an early refund, and a stranger asking for the money.
 
+The deployed server is tried in the same way by [`probe-relay.ts`](../scripts/probe-relay.ts):
+[`probes.json`](evidence/probes.json).
+
 ## A whole party
 
 The app itself, on testnet, with a guest and a celebrant who start with nothing and a second guest with an
 ordinary wallet: [`passkeys.e2e.ts`](../apps/web/e2e/passkeys.e2e.ts). Balances are read from the ledger
-and not from our pages. Party SJ82HF ran on 27 December 2026 through a party server **on our own computer**,
-before the feature was deployed.
+and not from our pages. This is party
+[JT8PJQ](https://web-production-d32b1011.up.railway.app/r/JT8PJQ), on the deployed site and server, on the night of
+27 December 2026.
 
 | Step | Result | Transaction |
 |---|---|---|
-| Passkey guest funds $50 | $200 left in the account | [2da6a541](https://stellar.expert/explorer/testnet/tx/2da6a5417e3ffb6893fbf10e37af01d0d52a4e12f9bcbf3e4005780783bbe681) |
-| Wallet guest funds $50 | | [39db45fe](https://stellar.expert/explorer/testnet/tx/39db45fe4954699835a144c1b6136fc082b11ef0a4960c156a1686fdfc8af451) |
+| Passkey guest funds $50 | $200 left in the account | [be91985a](https://stellar.expert/explorer/testnet/tx/be91985ac251eaa4ed04cd8fb5213a5acdf6e58e62951fed4660d9316cc710df) |
+| Wallet guest funds $50 | | [bff838ae](https://stellar.expert/explorer/testnet/tx/bff838aea323dedc7fb61eefdf11c96b15a87986642d899e5a06a1f235bb6c65) |
 | They spray $37 and $5, with a page reload in between | | None. Notes don't touch the network |
-| Settlement | $42 to the celebrant's passkey account. The passkey guest has $213, which is $250 less $37 | [ecc65c13](https://stellar.expert/explorer/testnet/tx/ecc65c13893cb3a3a5ea3b935a1b8b87de96010c4a8bc96b340a757988fd1b98) |
-| The celebrant moves $42 to a wallet from another device, without the party server | $0 left | [fdd53397](https://stellar.expert/explorer/testnet/tx/fdd533976893ef64d87eeff5841a69d0f738aff8467d9ead53b1dd7307f1c939) |
-| Another budget is opened with a wait of a minute | $230 left | [6b8e7bf1](https://stellar.expert/explorer/testnet/tx/6b8e7bf1a428454d5135b38ce1bb6f4c15f91aa1ef15592efd4443b84bae4eb4) |
-| It is taken back on another device, without the party server | $250 again | [e1f9532b](https://stellar.expert/explorer/testnet/tx/e1f9532b5bff8dd26406d8993e03bac91c7a6fdd5f588b362950f3cd875478ef) |
+| Settlement | $42 to the celebrant's passkey account. The passkey guest has $213, which is $250 less $37 | [162e44d2](https://stellar.expert/explorer/testnet/tx/162e44d23037b801edb1486c9f6d1bf30901ca69e79868a9a4f4afb23e57a7c3) |
+| The celebrant moves $42 to a wallet from another device, without the party server | $0 left | [7ead7a5a](https://stellar.expert/explorer/testnet/tx/7ead7a5a5723f335c96e0fb7cd7f62ec44ee95e84416fe9a757e2a9e5eb3289d) |
+| Another budget is opened with a wait of a minute | $230 left | [a2705b55](https://stellar.expert/explorer/testnet/tx/a2705b55897a8862f34fee5002f5fa92ec5bd6e02024b3bcfac9d7bc3d8df247) |
+| It is taken back on another device, without the party server | $250 again | [187c38ff](https://stellar.expert/explorer/testnet/tx/187c38ff04c5c3795760ab48636d2da83fb58c19cd92a11a572b77fc99765104) |
 
 ## Who pays
 

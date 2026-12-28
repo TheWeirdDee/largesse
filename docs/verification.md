@@ -99,7 +99,7 @@ All on Stellar testnet, on 27 December 2026. The full output is in
 
 ### A guest's own file
 
-Party SJ82HF, with a guest who paid with a [passkey](passkeys.md#a-whole-party) and one with a wallet. The
+Party [JT8PJQ](https://web-production-d32b1011.up.railway.app/r/JT8PJQ), with a guest who paid with a [passkey](passkeys.md#a-whole-party) and one with a wallet. The
 passkey guest signed $37 and the other $5.
 
 | Evidence | Result |
@@ -109,9 +109,12 @@ passkey guest signed $37 and the other $5.
 | The guest's file, and a register changed to say $25 | **Wrong:** "The register says the guest sprayed $25. It is $37." |
 | The guest's file with the amount changed | **Wrong:** "A total of $45 isn't signed by this guest." |
 
-SJ82HF ran through a party server on our own computer, so its register isn't online. Its contracts and
-transactions are on testnet, and both files are in [`docs/evidence/totals`](evidence/totals): leave out `--code` to
-check them.
+The changed register was a copy given to the script by a stand-in server. The other three can be repeated, with
+both files in [`docs/evidence/totals`](evidence/totals):
+
+```sh
+cat docs/evidence/totals/passkeys-guest.json | pnpm verify-party --code JT8PJQ
+```
 
 The transactions, on two explorers run by different people:
 

@@ -8,7 +8,7 @@ next begins. A task is ticked only when the evidence next to it can be checked b
 | 1. Financial correctness | Approved on 27 December 2026, with what is listed under "What stays true after this gate" |
 | 2. Security and reliability | Approved on 27 December 2026, after the reconciliation and with what is listed under "What stays true after this gate" |
 | 3. Independent verification and recovery | Conditionally approved on 27 December 2026, pending the result of the 12 hour recovery, which is still running. Archived contracts are simulated only |
-| 4. Stellar smart accounts and sponsored transactions | In review. Built and tried on testnet. Not tried on a real phone |
+| 4. Stellar smart accounts and sponsored transactions | Passed with limitations. Built, deployed and tried on testnet. Not tried on a real phone |
 | 5. Frontend refinement and mobile UX | Not started |
 | 6. Real-world user validation | Not started |
 | 7. Final submission readiness | Not started |
@@ -396,8 +396,9 @@ On 27 December 2026.
 | Lint, types, build, known problems in packages | One computer | Pass |
 | Contracts 49, server 210, shared code 107, web app 160 | One computer, pretend ledger | 526 pass. 460 after gate 3 |
 | Browser tests with things going wrong | One computer, pretend ledger | 54 pass. 41 after gate 3. In the last full run one of them failed: it damaged a random address in a way that changed nothing for one address in 32. The test was corrected and passed with the rest of its file |
-| Two passkey tests: a whole party, and recovery on another device | Testnet, through a party server on one computer | 2 pass |
-| The deployed site and server | | Not deployed yet |
+| Whole parties and recovery 5, funding 4, setting up a wallet 15, passkeys 2, every page 18 | The deployed site, testnet | 44 pass on `4e6624b`. A first full run stopped when this laptop lost its connection for a moment: the page said nothing was sent and to try again, which was right, and the test expects a connection. In the second, two test runs shared a folder and deleted each other's files during the passkey tests. Those had passed on their own an hour earlier |
+| Attempts to cheat, 12 of them with passkeys | The deployed server | 48 pass. In one earlier run the made-up addresses were never stopped: a slow connection sent too little to reach the limit. Compared with honest addresses at a faster pace, both were stopped after 300 requests |
+| SonarCloud | | Passed for `4e6624b`, with no open issue |
 | Real phones | | No passkey yet. The owner's own party before this gate is in [`device-checklist.md`](device-checklist.md#what-people-have-found-so-far) |
 
 ### What stays true after this gate

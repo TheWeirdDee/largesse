@@ -1,0 +1,50 @@
+{
+  "at": "2026-12-27T23:04:54.811Z",
+  "party": "CCJPNWDKTCFZKMH3NT3Q2COPJ7W5BZTP2RVFCBF3SYVAYGHTOBOPZP2I",
+  "contract": {
+    "wasm": "f35cdc004b7bab8b87b361617170799985d97c1da361153665765dee67a09d68",
+    "celebrant": "CDYVC3IHTYUA4ELBVPZCFZCE7JBT2QUILN4A7YHWSDKUTZUAR73ITY37",
+    "token": "CA2OJKDEXUDJJYH7NM6I2VLMSDVWROYTBBEG5RDE66CAAKVXVURIURUQ",
+    "settler": "GAO7BUXSW6WWHQWXTNM4Q6DZHRT7ODAWHZOZICNG63VBPJKKBLSHYFVJ",
+    "channelWasm": "34c91b5730d88aba93ec8acf7a61447c1c42a717f44111a3bd06a4b71b0eeee7"
+  },
+  "outcome": "verified",
+  "budgets": [
+    {
+      "channel": "CBPEKAVUA4SKNJ4APIPLRCPI4S6I4EMDWKQ4EZC2ELXJ6SA2YT3O7R4B",
+      "funder": "CBH5JVYADCKZ25RKBMVQBPSTG57LEO65Y7M2VYO2HJP66UFBSKJGG2JG",
+      "signed": "370000000",
+      "collected": "370000000",
+      "remaining": "0",
+      "deposited": "500000000",
+      "returned": "130000000"
+    },
+    {
+      "channel": "CCMQVIO5ZFACF5DFE2IDDPOSIMM5R5GXNBBJ74NPEAVMZEK5N76UEPKS",
+      "funder": "GCKWFO5LSQUGO7NDO23FXM5SNMYA23B5GXF4OEE7RFCSPXIAUHFNQ4GR",
+      "signed": "50000000",
+      "collected": "50000000",
+      "remaining": "0",
+      "deposited": "500000000",
+      "returned": "450000000"
+    }
+  ],
+  "collected": "420000000",
+  "received": "420000000",
+  "held": "0",
+  "findings": [],
+  "transactions": [
+    {
+      "explorer": "https://stellar.expert/explorer/testnet/tx/be91985ac251eaa4ed04cd8fb5213a5acdf6e58e62951fed4660d9316cc710df",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/be91985ac251eaa4ed04cd8fb5213a5acdf6e58e62951fed4660d9316cc710df/operations"
+    },
+    {
+      "explorer": "https://stellar.expert/explorer/testnet/tx/bff838aea323dedc7fb61eefdf11c96b15a87986642d899e5a06a1f235bb6c65",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/bff838aea323dedc7fb61eefdf11c96b15a87986642d899e5a06a1f235bb6c65/operations"
+    },
+    {
+      "explorer": "https://stellar.expert/explorer/testnet/tx/162e44d23037b801edb1486c9f6d1bf30901ca69e79868a9a4f4afb23e57a7c3",
+      "horizon": "https://horizon-testnet.stellar.org/transactions/162e44d23037b801edb1486c9f6d1bf30901ca69e79868a9a4f4afb23e57a7c3/operations"
+    }
+  ]
+}
