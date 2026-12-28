@@ -1,7 +1,9 @@
 # Completion checklist
 
-Largesse is finished in seven gates, one at a time. Each one is reported and reviewed before the
-next begins. A task is ticked only when the evidence next to it can be checked by somebody else.
+Largesse is finished in seven gates, one at a time. Gates 1 to 4 were each reported and reviewed before
+the next began. For the last three the owner asked for one report at the end, which is
+[`final-audit.md`](final-audit.md). A task is ticked only when the evidence next to it can be checked by
+somebody else.
 
 | Gate | Status |
 |---|---|
@@ -9,14 +11,14 @@ next begins. A task is ticked only when the evidence next to it can be checked b
 | 2. Security and reliability | Approved on 27 December 2026, after the reconciliation and with what is listed under "What stays true after this gate" |
 | 3. Independent verification and recovery | Conditionally approved on 27 December 2026, pending the result of the 12 hour recovery, which is still running. Archived contracts are simulated only |
 | 4. Stellar smart accounts and sponsored transactions | Passed with limitations. Built, deployed and tried on testnet. Not tried on a real phone |
-| 5. Frontend refinement and mobile UX | Not started |
-| 6. Real-world user validation | Not started |
-| 7. Final submission readiness | Not started |
+| 5. Landing page | Passed |
+| 6. The whole experience | Passed with limitations. Nobody outside the project has tried it, and the newest version hasn't been on a real phone |
+| 7. Final technical audit and submission readiness | Passed with limitations. The 12 hour recovery of gate 3 is still running, and there is no backup of the live database |
 
 An audit of commit `9f33714` found the problems this list starts from. Some work on later gates was
 already committed before the gates were set. It is listed under each gate as "already in the code".
-That isn't a pass: it gets checked when its gate comes up. The acceptance criteria for gates 2 to 7 are
-a first version, to be agreed before each one begins.
+That isn't a pass: it gets checked when its gate comes up. Gates 5 and 6 were first called "Frontend
+refinement" and "Real-world user validation". The owner widened both on 28 December 2026.
 
 ## Gate 1. Financial correctness
 
@@ -344,7 +346,7 @@ $400 funded, $146 paid, $254 refunded, in test dollars. The ledger agrees
 ([StellarExpert](https://stellar.expert/explorer/testnet/tx/69649f7db2a6ff8af6e942043cbe7dbfe297a88f9e4b1f495a718099c7b72165),
 [Horizon](https://horizon-testnet.stellar.org/transactions/69649f7db2a6ff8af6e942043cbe7dbfe297a88f9e4b1f495a718099c7b72165/operations)).
 Nobody kept its signed totals, so what the guests signed can't be proven any more. This was a desktop
-and not a phone. [`device-checklist.md`](device-checklist.md) is still empty.
+and not a phone. [`device-checklist.md`](device-checklist.md) was still empty then.
 
 ### What stays true after this gate
 
@@ -409,36 +411,134 @@ On 27 December 2026.
 - The account contract isn't ours, and this version hasn't been audited.
 - The server can still underpay the celebrant. Passkeys change nothing about that.
 
-## Gate 5. Frontend refinement and mobile UX
+## Gate 5. Landing page
 
-**Accepted when** screenshots of every page and state, from 320 pixels wide to a projector, show nothing
-clipped or overlapping, long names included, and everything works by touch, by keyboard and with
-reduced motion.
+**Accepted when** somebody who knows nothing about blockchains understands what Largesse is for, every claim
+on the page links to something that can be checked, the architecture is a working diagram and not a
+decoration, and nothing that worked before is broken or slower.
 
-Already in the code: party names fitted by measuring them (`1b0f71f`), testnet marks and wallet help
-(`c6d154c`), landing page spacing and loading (`502078b`, `bd78fd4`), demo instructions (`3c74597`),
-wallet windows that are blocked or closed (`540e3e2`), taps and drags on phones (`83158c6`), a testnet
-mark that was too wide for the host page on small phones (`25ed771`).
+| | Task | Commit | Evidence |
+|---|---|---|---|
+| x | What was there stays: the hero, its photograph and the notes that can be flicked | | The front page |
+| x | The problem, and what a transfer leaves out | `9d0133e` | "A transfer arrives. You don't." |
+| x | Who it's for: guests abroad, families, MCs and planners, celebrants. No made-up customers or partners | `9d0133e` | The page says that none has joined yet |
+| x | Why Stellar, with six parts, where each one stops, and links to the documentation, our code and a transaction | `9d0133e` | [Why Stellar](https://web-production-d32b1011.up.railway.app/#why-stellar) |
+| x | The architecture in ten steps that can be played, stepped through and inspected. Every arrow is a real connection | `e25363c` | [Under the hood](https://web-production-d32b1011.up.railway.app/#under-the-hood). On a phone it becomes a list of steps |
+| x | What is new, shown with a slider that counts what an ordinary payment link would ask | `9d0133e` | "Fifty notes. One payment." The five seconds are [measured](evidence/gate0/g09-baseline.json) |
+| x | Proof, with each kind of test kept apart | `9d0133e` | "Where each thing was tried" |
+| x | How it could earn money, and what real money would need first | `9d0133e` | Marked as a plan, not as income |
+| x | Keyboard, screen reader, reduced motion, 320 pixels to a projector | `e25363c`, `9d0133e` | [`landing.simulated.ts`](../apps/web/e2e/landing.simulated.ts), [`pages.e2e.ts`](../apps/web/e2e/pages.e2e.ts) |
 
-- [ ] Check every page on every screen size again
-- [ ] Real phones
+Found on the way: the slider had no name for a screen reader, and a label in the diagram ran into the next
+word. Both are fixed in the same commits.
 
-## Gate 6. Real-world user validation
+A phone at half speed on a slow line, before and after:
 
-**Accepted when** people have done it on their own phones and what they said and got stuck on is
-recorded, good or bad. Emulated phones don't count.
+| Page | First paint | Largest paint | Layout shift | Scripts | Everything |
+|---|---|---|---|---|---|
+| Front page before | 2.4 s | 4.5 s | 0.024 | 276 KB | 983 KB |
+| Front page after | 2.1 s | 4.6 s | 0.001 | 285 KB | 1,011 KB |
 
-- [ ] The whole product on a real phone, on mobile data, with a testnet wallet
-- [ ] Two or three people who had no part in building it
+The largest paint is the photograph of the drummer, 60 KB. It was left alone.
 
-## Gate 7. Final submission readiness
+## Gate 6. The whole experience
 
-**Accepted when** a fresh clone builds and passes by following the README alone, and every claim in the
-README, on the evidence page and in the submission has a record behind it that says whether it was
-live, simulated or on a real device.
+**Accepted when** wallet and passkey guests can be at one party, every failure says what to do next, no page says
+anything misleading about money, and what real people and real phones did is written down truthfully,
+including that they haven't.
 
-Already in the code: the MIT licence (`ffc0580`).
+| | Task | Commit | Evidence |
+|---|---|---|---|
+| x | Hall: volume, full screen, a screen that doesn't fall asleep | `7fab447` | [`sound.simulated.ts`](../apps/web/e2e/sound.simulated.ts). An iPhone has no full screen for web pages, so the button isn't there |
+| x | Spraying: a $100 note needs a second tap within four seconds | `a1c8e58` | [`flick.ts`](../apps/web/lib/flick.ts). Every browser test that sprays $100 taps twice, through [`play.ts`](../apps/web/e2e/play.ts) |
+| x | Receipt: put in, sprayed, paid, came back, still in the budget, and what the wallet holds now, read from Stellar | `3d70994` | The owner's phone showed 233 dollars and nothing explained them. [Every dollar of that wallet](device-checklist.md#what-people-have-found-so-far) |
+| x | When money comes back: seconds after a party, minutes when leaving early, 12 hours only when the server is gone | `e76e012` | [How it works](https://web-production-d32b1011.up.railway.app/how) |
+| x | A passkey guest and a wallet guest at one party | `fae700c`, `5f81d72` | [JT8PJQ](https://web-production-d32b1011.up.railway.app/r/JT8PJQ) |
+| x | Unusual passkey cases: another device, a deleted passkey, a cancelled prompt | `e57fd3c` | [The table](passkeys.md#the-less-convenient-cases) |
+| x | Keyboard, focus in dialogs, reduced motion | `7fab447` | [`trouble.simulated.ts`](../apps/web/e2e/trouble.simulated.ts), and an accessibility scan of every page in [`pages.e2e.ts`](../apps/web/e2e/pages.e2e.ts) |
+| x | One real phone, one real party | `fa2910e` | The owner's iPhone on mobile data. It got stuck first, and worked after the correction |
+| **people** | The newest version on an iPhone, and anything on Android | | [15 minutes are enough](device-checklist.md#start-here-15-minutes-with-one-iphone) |
+| **people** | Two or three people who had no part in building it | | None yet. [The script for it](user-test.md) |
 
-- [ ] README and evidence page brought up to date with the latest runs and test counts
-- [ ] Fresh clone, every suite, final quality gate
-- [ ] Film and submission form
+## Gate 7. Final technical audit and submission readiness
+
+**Accepted when** a fresh clone builds and passes by following the README alone, every suite has run against the
+final code, and every claim has a record behind it that says whether it was live, simulated or on a real
+device. No new features in this gate.
+
+| | Task | Commit | Evidence |
+|---|---|---|---|
+| x | A sceptical review of the contracts, server, web app and settings | `f765c8c` | One defect found, below |
+| x | The two sums for every recorded party, from what the server says and from the ledger | `dfcd176` | [`evidence/README.md`](evidence/README.md) is only written when they add up for all 11 |
+| x | The independent check: honest, a changed amount, a changed register, a missing guest, an old total | | [`verification.md`](verification.md#what-we-ran-it-on) |
+| **waiting** | The real 12 hour recovery | | See gate 3 |
+| x | Services, disk, accounts, limits and logs of the deployed version | | On 28 December both services were up, the disk held 55 of 500 MB, all 21 accounts were full, and the only errors in the log were our own attempts to cheat |
+| **owner** | A backup of the live database | | [What it needs](security.md#backups): an SSH key only the owner can add, or a paid plan. The copy, the check and the way back were tried on a laptop |
+| x | Every suite against the deployed version | `0d48ff5` | [`tests.json`](evidence/tests.json), and the table below |
+| x | Evidence with codes, contracts and every transaction | `dfcd176` | [`evidence/README.md`](evidence/README.md) |
+| x | README | `ff66c44` | Every command in it was run |
+| x | Both contracts built from a fresh clone | `eed561a` | The same two hashes as on testnet. [How, and why not Stellar's registry](../contracts/README.md) |
+| x | A fresh clone, following only the documents | `1b9e398` | Below |
+| x | Repository: public, licences and credits there, no secrets, no unrelated files, CI and SonarCloud green | | [CI](https://github.com/TheWeirdDee/largesse/actions), [SonarCloud](https://sonarcloud.io/project/overview?id=TheWeirdDee_largesse) |
+| x | The path of a judge, in a fresh browser | `34de1fb` | Below |
+| **owner** | Film and submission form | | Not part of this work |
+
+### Found and fixed in this gate
+
+| Problem | Commit |
+|---|---|
+| A guest with a passkey could fund a budget for a party that already had 240 guests, and was only then turned away. The money could only be taken back after 12 hours. Now a full party says so before anything is paid. The new test fails without the fix | `f765c8c` |
+| Setting up a server of one's own followed scripts that only worked with our accounts, and one step failed for good if the network was slow. One command does it now | `1b9e398` |
+| On the closing screen the fallen notes covered the line that says how many guests were settled | `34de1fb` |
+
+### A fresh clone
+
+On Windows, 28 December 2026. Times are of this laptop.
+
+| Step | Time | Result |
+|---|---|---|
+| Clone and install | 38 s | |
+| `pnpm demo` | 30 s | Party [YR9RYB](https://web-production-d32b1011.up.railway.app/r/YR9RYB), $127 paid, $273 returned |
+| `pnpm verify-party --code YR9RYB` | 17 s | Nothing wrong, not everything proven, as it should be without the signed totals |
+| Lint, build, types, tests | 48 s | Pass |
+| `cargo test --locked` | 4 min | 49 pass |
+| New accounts and a dollar of their own | 2 min | [`deployment.md`](deployment.md) |
+| A whole party on that server | under 1 min | [$127 settled](https://stellar.expert/explorer/testnet/tx/3cc7dedcb6880f3251cf66af71b65d64ff17ad239f1b16633af29db7b02cb3ae) |
+
+### The path of a judge
+
+A script followed the links of the live site in a fresh browser and took pictures, which were then looked at. The times are how
+long the site takes. A person who reads needs longer.
+
+| Step | Site time |
+|---|---|
+| Front page | 2.9 s |
+| Why Stellar | 1 s |
+| Demo party opened, no wallet | 10.4 s |
+| Notes flicked, seen in the hall on the same page | 2 s |
+| Party ended, settled and refunded | 7.9 s |
+| Register | 1 s |
+| Its transaction on StellarExpert | 5 s |
+| How it works, architecture, evidence, repository | 13 s |
+| **All of it** | **44 s** |
+
+No page reported an error. What could confuse a judge:
+
+- StellarExpert shows the settlement as a contract call with raw figures. The Horizon link next to it lists who was
+  paid what, but as JSON. The register is the readable version of both.
+- The demo waits about ten seconds for real contracts. The page says so.
+- The passkey isn't part of the demo. It's behind "Join a party" and "Start a party".
+
+### Checks
+
+| Where | What | Result |
+|---|---|---|
+| One computer, pretend ledger | Contracts 49, server 211, shared code 107, web app 165 | 532 pass |
+| One computer, real browsers, pretend ledger | Things going wrong, passkeys, sound, every size, keyboard and reduced motion | 69 pass |
+| The deployed site, real browsers, testnet | Whole parties and recovery without our server 5, funding 4, setting up a wallet 15, passkeys 2, every page with an accessibility scan 18 | 44 pass |
+| The deployed server, testnet | Attempts to cheat, 12 of them with passkeys | 48 refused or answered as they should be |
+
+All on 28 December 2026, on site and server `f765c8c`. Lint, types, build and the package check pass too. Nothing was skipped, and
+no test had to be repeated. The one change after that, the last line of the hall screen, was followed by another run
+of the pretend-ledger browser tests, and of whole parties and every page on the new deployment.
+

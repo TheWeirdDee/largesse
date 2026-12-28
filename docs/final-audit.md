@@ -1,0 +1,192 @@
+# Final audit
+
+28 December 2026. This covers all seven gates of the [checklist](completion-checklist.md). It was written by the people who built
+Largesse, so it isn't an independent audit, and the scores in it are our own guess.
+
+**Statuses:** Passed, Passed with limitations, Pending, Failed, Not tested.
+
+## A. In short
+
+Largesse lets a guest abroad spray dollars at a party in Nigeria. The guest sets a budget once and flicks notes on a phone. Each
+note falls on the hall screen with their name. When the host ends the party, the celebrant is paid and every guest gets
+their change.
+
+It's for people who can't travel home for a celebration, for the hosts and MCs who hold it, and for the person being
+celebrated.
+
+It belongs on Stellar because three things have to be true at once: a note costs nothing and arrives at once, no company
+holds the budget, and strangers can check the result. One-way payment channels, contract accounts with passkeys,
+sponsored fees and settlement in batches do that. A normal app could draw the same notes, but it would have to hold
+everybody's money.
+
+What is new is the use: a payment channel for a crowd, where a gesture is the payment and unspent money goes home by itself.
+The channels, passkeys and sponsored fees existed before.
+
+**All of it is built and runs on Stellar testnet.** Nothing on the site is a mock-up. Money is test dollars. **It's ready to
+submit**, with the limitations in this document. Making the film and sending the form are left to the owner.
+
+## B. The gates
+
+Commits, evidence and every finding are in the [checklist](completion-checklist.md), gate by gate.
+
+| Gate | Accepted when | Status | Still open |
+|---|---|---|---|
+| [1. Financial correctness](completion-checklist.md#gate-1-financial-correctness) | Every dollar can be followed, nothing outstanding is shown as finished, settling twice can't pay twice | **Passed** | |
+| [2. Security and reliability](completion-checklist.md#gate-2-security-and-reliability) | Every way in is known and limited, and the server survives being stopped | **Passed with limitations** | No backup of the live database. One server |
+| [3. Verification and recovery](completion-checklist.md#gate-3-independent-verification-and-recovery) | The signed totals and the ledger alone give the same figures as the register, and every budget has a way out | **Passed with limitations** | The real 12 hour recovery: **pending**, ready at about 06:35 UTC on 28 December. Archived budgets: simulated only |
+| [4. Passkeys and sponsored fees](completion-checklist.md#gate-4-stellar-smart-accounts-and-sponsored-transactions) | A guest without a wallet can fund a budget and take it back alone | **Passed with limitations** | Not tested with a real phone's passkey |
+| [5. Landing page](completion-checklist.md#gate-5-landing-page) | A newcomer understands it, and every claim links to something that can be checked | **Passed** | |
+| [6. The whole experience](completion-checklist.md#gate-6-the-whole-experience) | Every failure says what to do next, and what real people did is written down truthfully | **Passed with limitations** | No outside testers. The newest version hasn't been on a real phone. Android not tested |
+| [7. Final audit](completion-checklist.md#gate-7-final-technical-audit-and-submission-readiness) | A fresh clone works from the README, and every suite ran on the final code | **Passed with limitations** | What is open above |
+
+No gate failed.
+
+## C. What is built
+
+| Function | How it was checked |
+|---|---|
+| Host makes a party, and gets a code, an invitation, a hall screen and a private host page | Browsers on testnet |
+| Guest joins with Freighter, Albedo or xBull | Wallets of the tests on testnet. xBull on one real iPhone. In tests a stand-in answers for the wallet's own window |
+| A wallet is set up step by step, with a link for the celebrant | Browsers on testnet, 15 tests |
+| Guest or celebrant joins with a passkey, and our server pays the fees | Browsers on testnet with a software passkey |
+| Flicking or tapping notes of $1, $5, $20 and $100, with a second tap for $100 | Browsers. One real iPhone |
+| Notes kept while the phone is offline, and sent later | Browsers. One real iPhone |
+| Hall screen: falling notes, names, total, music, volume, full screen | Browsers. The music has not been heard on a phone |
+| Host pauses, hides a name, ends, tries again | Browsers |
+| Settlement and refunds, 12 budgets to a transaction | Testnet, up to 20 guests |
+| Bounced refund or payout kept open, and finished later | Testnet |
+| Guest leaves early and is settled alone | Testnet |
+| Taking a budget back without our server | Testnet with a wait of a minute. The full 12 hours: **pending**, ready at about 06:35 UTC on 28 December |
+| Register with every amount, CSV and print | Browsers on testnet |
+| Signed totals to keep, and `verify-party` | Testnet, on real and on spoiled evidence |
+| Demo with no wallet | Browsers on testnet, and one desktop user |
+
+**Not built:** topping up a budget, a second server, a way back for a lost passkey, paying in or out with ordinary money, any
+fee for Largesse.
+
+## D. Tests
+
+Each line proves something else, so they aren't added up.
+
+| Where | What | Result |
+|---|---|---|
+| One computer, pretend ledger | Contracts 49, server 211, shared code 107, web app 165 | 532 pass |
+| One computer, real browsers, pretend ledger | Things going wrong, passkeys, sound, every size, keyboard and reduced motion | 69 pass |
+| The deployed site, real browsers, testnet | Whole parties and recovery without our server 5, funding 4, setting up a wallet 15, passkeys 2, every page with an accessibility scan 18 | 44 pass |
+| The deployed server, testnet | Attempts to cheat, 12 of them with passkeys | 48 refused or answered as they should be |
+
+Outside testers: **none**. Real phones: **one party**, by the owner, on an iPhone, with an earlier version.
+
+## E. The money
+
+All test dollars, on testnet. Every other transaction of these parties is in [`evidence/`](evidence#parties).
+
+| What | Party | Amounts | Transactions |
+|---|---|---|---|
+| Normal settlement with exact refunds | [GK2UF2](https://web-production-d32b1011.up.railway.app/r/GK2UF2) | $400 in, $127 paid, $273 back | [33b7937c](https://stellar.expert/explorer/testnet/tx/33b7937c84f5cf0f17dd743f162348d092d6294a06aac758921cfa1fb8ad1ca9) |
+| A passkey and a wallet together | [JT8PJQ](https://web-production-d32b1011.up.railway.app/r/JT8PJQ) | $100 in, $42 paid, $58 back | [162e44d2](https://stellar.expert/explorer/testnet/tx/162e44d23037b801edb1486c9f6d1bf30901ca69e79868a9a4f4afb23e57a7c3) |
+| Many guests | [Q3URQR](https://web-production-d32b1011.up.railway.app/r/Q3URQR) | 20 guests, $2,000 in, $1,174 paid, $826 back | [28b55e24](https://stellar.expert/explorer/testnet/tx/28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b), [de451e58](https://stellar.expert/explorer/testnet/tx/de451e58d0e7fcbb7d6ef89f966046c810d3511a3562b2f1e4f33a4ebcbae1e9) |
+| A refund and the payout both bounce | [M96EHR](https://web-production-d32b1011.up.railway.app/r/M96EHR) | $185 and $36 waited, then both arrived. $400 in, $185 paid, $215 back | [28f3e075](https://stellar.expert/explorer/testnet/tx/28f3e075fdb6b05b49ed501956eda65fef4cf04c3b63878ee38e76299e6b802e), [12b08d9d](https://stellar.expert/explorer/testnet/tx/12b08d9d4080e0be5fde23fe31be2e11bd951b4c09093d75b5c7728199518af5) |
+| Settled again on purpose, by the host, a guest and the network | [U67JZK](https://web-production-d32b1011.up.railway.app/r/U67JZK) | $1,174 paid once. Nothing moved after that | [9d2d3c06](https://stellar.expert/explorer/testnet/tx/9d2d3c063c9770076ccc6e2f754122edfe835a39c7819b41aec91cb156e4871d), [17608a7a](https://stellar.expert/explorer/testnet/tx/17608a7a2988f0a1d37df0b6a83ab882498cb976e879dc91305396c35b3f3918) |
+| Notes sprayed offline on a real iPhone | The owner's | $20 in, $17 paid, $3 back | [87b34892](https://stellar.expert/explorer/testnet/tx/87b348928b5f76c8e066fa30cbc9923ae425257435af54b5a9b4c4b501b84891) |
+| The server is restarted during a party | [BAN4QF](https://web-production-d32b1011.up.railway.app/r/BAN4QF) | $1,000 in, $249 paid, $751 back. No note lost | [ec427e09](https://stellar.expert/explorer/testnet/tx/ec427e09fa04c1d3e4368cc3f830129921d5133d0836cc61c8265309278ab7c9) |
+| Checked without us | [BE3DRN](https://web-production-d32b1011.up.railway.app/r/BE3DRN) | $400 in, $190 paid, $210 back. Verified | [5201c855](https://stellar.expert/explorer/testnet/tx/5201c8558136564e1d3cd09897dbf73bc1a5b92a5caf9fd786a5c805e099cef9) |
+| An old total used on purpose | A throwaway | $12 too little for the celebrant. The check names it | [8d576a88](https://stellar.expert/explorer/testnet/tx/8d576a8810ab764f238402392732379a29b591684ff47a44a66669f927de3813) |
+| Taken back after the real 12 hours | None. Our server never knew it | **Pending**. Three budgets of $50 | Asked in [ec5f3551](https://stellar.expert/explorer/testnet/tx/ec5f35518a51e6eb5a1c20c56cc141a9531222d6b22619bd496ce520b3a1a1f9), [2835ce7e](https://stellar.expert/explorer/testnet/tx/2835ce7e660915e05f4ba4de7575d8ba7f8f6083142f9efa7c10888ca8385892), [7ad00255](https://stellar.expert/explorer/testnet/tx/7ad002559e622724986817b64d8ff86ff1d67b4e12fb423e7b6851b99737d5c1) |
+
+For each guest, deposit equals collected plus refunded plus what is still in the budget. For each party, collected equals what reached
+the celebrant plus what the party contract holds. The [index](evidence/README.md) is only written when the first sum is right for all 11
+recorded parties, and `verify-party` checks both against the ledger.
+
+## F. Security
+
+**No critical defect is known.** An automatic scanner, a package check and our own tests aren't an audit. **Neither contract has been
+audited by anybody independent.**
+
+Fixed: five defects rated high and ten rated medium in [gate 2](completion-checklist.md#found-and-fixed), among them a visitor who
+could stop the server and a settlement that could wait forever. In gate 4, a dishonest server could have had a phone sign for notes nobody
+sprayed. In gate 7, a passkey guest could fund a budget for a party that was already full.
+
+**What has to be trusted:** our server hands in the latest total of every guest. If it used an older one, the celebrant would get
+less and the difference would go back to the guest. It can't send money anywhere else or take more than was signed. The check
+shows an underpayment and can't undo it.
+
+**What is left:**
+
+- One server on one machine, with [no backup of its database](security.md#backups). If the disk were lost during a party, the signed totals
+  would survive only in guests' browsers and in files the host had downloaded.
+- Four situations have [no way out](recovery.md#with-no-way-out).
+- The signing key of a budget is in the browser's storage. Someone who can read it can spray that one budget at that one
+  party, and nothing more.
+- Somebody determined can use up [a day's free test dollars](security.md#money-the-server-can-spend) and fees.
+- No alarms. Problems are in the log, and somebody has to look.
+
+## G. Using it
+
+- **Front page:** it now says what the problem is, for whom, why Stellar, what is new, what is proven and how it could earn money.
+  The architecture can be played.
+- **Joining:** a wallet that isn't ready is guided through each step. The owner's phone was stuck for an hour and a half before that,
+  and needed 30 seconds after it. With a passkey a guest needs two taps and two confirms.
+- **Hall:** music with volume, full screen, and a screen that stays on.
+- **Phones:** every page is tested from 320 pixels to a projector, with long names. These are emulated phones.
+- **Accessibility:** automatic scans, keyboard, focus, reduced motion and contrast are tested. Nobody who uses a screen reader has tried it.
+- **What still bothers:** a guest can't top up. Wallet users must leave the app to approve. The passkey isn't in the demo. The first
+  view of the front page takes about 4.6 seconds on a slow phone, because of its photograph.
+
+## H. The market
+
+**The problem is real, and the demand is unproven.** Spraying is an old and very visible custom at Nigerian weddings and birthdays,
+and people abroad take part by bank transfer today, which nobody in the hall sees. We have no figures for how many would pay for more.
+
+| Instead of Largesse | What it does better | What it lacks |
+|---|---|---|
+| A bank transfer or a remittance app | Real money, in a bank account, today | Nobody in the hall sees it, and it isn't part of the dance |
+| A cash gift through a relative | Real notes on the floor | Somebody has to carry, change and count them |
+| A video call | Faces | No giving |
+| A gift link or registry | Simple | A form for every gift, and a company that holds the money |
+
+It could spread through MCs and planners, and charge for the night, for a better hall, or a small fee shown beforehand. **None of this
+has been tried.** No customer, partner or outside tester exists. Real money would need payment partners on both sides, licences, identity
+checks and an audit, and that is most of the work of a real company.
+
+## I. Our own score
+
+| | Score | What supports it | What was taken off, and what a sceptic would ask |
+|---|---|---|---|
+| Working product | **26** / 30 | The demo goes from nothing to a settled party in under a minute without a wallet. Bounces, restarts and offline notes were tried on testnet | Real phones: one party, on an older version. Passkeys never on a phone. *"Does the passkey work on my own phone?"* |
+| Innovation | **22** / 25 | A channel for a crowd, a gesture as the payment, and a check anybody can run | The parts existed before, and the server is trusted for the last total. *"Why do I still have to trust you?"* |
+| Market fit | **17** / 25 | An existing custom, a clear moment, and a plain path to the people who sell parties | Nobody outside the project has used it, and there is no way to pay in or out with ordinary money. *"Who asked for this?"* |
+| Code quality | **18** / 20 | Strict types, tests at every level, the same contract files from a fresh clone, CI on every push, no open issue in SonarCloud | One server, no backup, no alarms, no independent audit. *"What if that machine dies tonight?"* |
+| **Together** | **83** / 100 | | |
+
+## J. For the submission
+
+| | |
+|---|---|
+| Site | https://web-production-d32b1011.up.railway.app |
+| Demo | https://web-production-d32b1011.up.railway.app/demo |
+| Repository | https://github.com/TheWeirdDee/largesse |
+| Evidence | https://web-production-d32b1011.up.railway.app/evidence and [`evidence/`](evidence) |
+| Architecture | [The front page](https://web-production-d32b1011.up.railway.app/#under-the-hood) and the [README](../README.md#architecture) |
+| Transactions to show | [20 guests](https://stellar.expert/explorer/testnet/tx/28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b), [passkey and wallet](https://stellar.expert/explorer/testnet/tx/162e44d23037b801edb1486c9f6d1bf30901ca69e79868a9a4f4afb23e57a7c3) |
+| Deployed code | Site `ff66c44`, server `f765c8c`. Later commits change documents only |
+| Deployments | Site `92fdf07a-8f9f-4f73-898a-2335714bead5`, server `0b53a66e-e6e4-4caa-aa1a-657bed4342e9` |
+| Checks | [CI](https://github.com/TheWeirdDee/largesse/actions), [SonarCloud](https://sonarcloud.io/project/overview?id=TheWeirdDee_largesse) |
+| Licences | MIT. The channel contract Apache-2.0, photographs and music CC BY-SA 4.0, [all credited](photo-credits.md) |
+
+**Left for the owner:** 15 minutes [with an iPhone](device-checklist.md#start-here-15-minutes-with-one-iphone), passkey included. Listen to the
+hall's music. Ask [two or three people](user-test.md) to try it. Allow a [backup](security.md#backups). Film and form.
+
+## K. What is left
+
+**P0, must be fixed before submitting:** nothing known.
+
+**P1, important:**
+
+- Try the current version on a real phone, first of all the passkey.
+- Record the 12 hour recovery when it finishes, at about 06:35 UTC on 28 December.
+- Make one copy of the live database before the judging, which needs the owner.
+- Let two or three outsiders use it.
+
+**P2, later:** topping up a budget, a second server and alarms, recovery for a lost passkey, settling an archived budget on testnet
+(possible from 2 January 2027), an independent audit, and everything real money needs.
