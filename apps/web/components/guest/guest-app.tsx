@@ -34,7 +34,7 @@ export function GuestApp({ code, first }: { code: string; first: WireParty | nul
   if (state.kind === "missing") {
     return (
       <Notice title={copy.guest.notFound} hint={copy.guest.notFoundHint}>
-        <ButtonLink href="/#join" tone="cream">
+        <ButtonLink href="/join" tone="cream">
           {copy.site.nav.join}
         </ButtonLink>
       </Notice>

@@ -9,11 +9,11 @@ import { type HostAction, relay } from "@/lib/party/relay";
 import { hostTokens, type Seat, slips } from "@/lib/party/slips";
 import { isLive, type Party } from "@/lib/party/types";
 import { totalSprayed } from "@/lib/party/views";
+import { AppBar, AppShell } from "../app-shell";
 import { Button } from "../button";
 import { BudgetPanel } from "../guest/budget-panel";
 import { LiveHall } from "../hall/live-hall";
-import { Message, PageShell } from "../page-shell";
-import { SiteHeader } from "../site-header";
+import { Message } from "../page-shell";
 import { TestnetMark } from "../testnet-mark";
 import styles from "./desk.module.css";
 import { Outcome } from "./outcome";
@@ -28,7 +28,7 @@ export function Desk({ code, onAgain }: { code: string; onAgain: () => void }) {
 
   if (state.kind !== "ready") {
     return (
-      <PageShell>
+      <AppShell>
         <Message
           title={
             state.kind === "loading"
@@ -40,7 +40,7 @@ export function Desk({ code, onAgain }: { code: string; onAgain: () => void }) {
         >
           {state.kind === "loading" ? null : <Button onClick={onAgain}>{words.again}</Button>}
         </Message>
-      </PageShell>
+      </AppShell>
     );
   }
   const { party, connected } = state;
@@ -48,7 +48,7 @@ export function Desk({ code, onAgain }: { code: string; onAgain: () => void }) {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <SiteHeader />
+        <AppBar />
       </div>
       <main id="content" className={styles.desk}>
         <h1 className="sr-only">{words.pageTitle}</h1>

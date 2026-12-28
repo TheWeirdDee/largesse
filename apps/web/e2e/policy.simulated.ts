@@ -17,7 +17,9 @@ test("no page needs anything the policy forbids", async ({ page }) => {
   const refused = await refusals(page);
   const paths = [
     "/",
+    "/join",
     "/how",
+    "/docs",
     "/under-the-hood",
     "/evidence",
     "/credits",

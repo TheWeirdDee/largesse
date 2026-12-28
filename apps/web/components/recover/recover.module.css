@@ -12,12 +12,12 @@
   .layout {
     display: grid;
     grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-    min-height: calc(100svh - 4.5rem);
+    min-height: calc(100svh - 4rem);
   }
 
   .intro,
   .sheet {
-    padding-block: 4.5rem;
+    padding-block: 4rem;
   }
 
   .intro {

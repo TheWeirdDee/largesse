@@ -6,8 +6,8 @@ import { copy } from "@/content/copy";
 import { type DemoStep, openDemo } from "@/lib/party/opening";
 import { newToken, RelayError } from "@/lib/party/relay";
 import { photos } from "@/lib/photos";
+import { AppShell } from "../app-shell";
 import { Button, ButtonLink } from "../button";
-import { PageShell } from "../page-shell";
 import { Photo } from "../photo";
 import { TestnetMark } from "../testnet-mark";
 
@@ -54,9 +54,9 @@ export function Opening({ onOpen }: { onOpen: (code: string) => void }) {
   };
 
   return (
-    <PageShell>
+    <AppShell>
       <div className="ground-olive">
-        <div className="shell grid items-center gap-x-14 gap-y-12 pt-10 pb-16 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:py-14">
+        <div className="shell grid items-center gap-x-14 gap-y-12 pt-10 pb-16 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:py-14">
           <div>
             <h1 className="display text-[clamp(3rem,min(12vw,11svh),5.5rem)] lg:text-[clamp(4.5rem,7.6vw,7.5rem)]">
               {words.title}
@@ -116,7 +116,7 @@ export function Opening({ onOpen }: { onOpen: (code: string) => void }) {
           />
         </div>
       </div>
-    </PageShell>
+    </AppShell>
   );
 }
 

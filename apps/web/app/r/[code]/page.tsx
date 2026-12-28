@@ -1,4 +1,4 @@
-import { PageShell } from "@/components/page-shell";
+import { AppShell } from "@/components/app-shell";
 import { Register } from "@/components/register/register";
 import { copy } from "@/content/copy";
 import { cleanCode } from "@/lib/party/codes";
@@ -14,8 +14,8 @@ export const generateMetadata = async ({ params }: Props) =>
 export default async function RegisterPage({ params }: Props) {
   const code = cleanCode((await params).code);
   return (
-    <PageShell>
+    <AppShell>
       <Register code={code} first={await lookAt(code)} />
-    </PageShell>
+    </AppShell>
   );
 }

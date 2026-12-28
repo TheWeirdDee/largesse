@@ -27,8 +27,18 @@ export const copy = {
       host: "Start a party",
       demo: "Try the demo",
       evidence: "Evidence",
+      docs: "Docs",
       menu: "Menu",
       close: "Close",
+    },
+    /** The places in the product itself. Short enough for five tabs on a small phone. */
+    app: {
+      label: "Largesse",
+      demo: "Demo",
+      join: "Join",
+      host: "Host",
+      recover: "Refunds",
+      help: "Help",
     },
     skip: "Skip to content",
     notFound: "There's nothing at this address.",
@@ -58,6 +68,13 @@ export const copy = {
       source: "Source code",
       network: "Largesse runs on Stellar testnet with test dollars. No real money moves.",
     },
+  },
+
+  join: {
+    title: "Join a party",
+    intro: "Type the code from your invitation. Looking is free, and so is joining.",
+    noCode: "Nobody has invited you yet?",
+    noCodeHint: "Throw a practice party of your own. It takes a minute or two, and no wallet.",
   },
 
   notes: {
