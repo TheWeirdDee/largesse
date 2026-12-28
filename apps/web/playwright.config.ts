@@ -9,6 +9,7 @@ const channel = process.env.E2E_CHANNEL;
 export default defineConfig({
   testDir: "e2e",
   testMatch: "*.e2e.ts",
+  globalSetup: "./e2e/leave-enough.ts",
   timeout: 240_000,
   expect: { timeout: 45_000 },
   workers: 1,
