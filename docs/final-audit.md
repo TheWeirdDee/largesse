@@ -73,7 +73,7 @@ Each line proves something else, so they aren't added up.
 | Where | What | Result |
 |---|---|---|
 | One computer, pretend ledger | Contracts 49, server 233, shared code 122, web app 169 | 573 pass |
-| One computer, real browsers, pretend ledger | Things going wrong, the last place at a party, passkeys, the hall on a phone, sound, scripts that aren't ours, every size, keyboard and reduced motion | 107 pass |
+| One computer, real browsers, pretend ledger | Things going wrong, the last place at a party, passkeys, the hall on a phone, sound, scripts that aren't ours, every size, keyboard and reduced motion | 108 pass |
 | The deployed site, version `7e92eb2`, real browsers, testnet. Pages and demo again on `b68ec30` | Every page with an accessibility scan 18, a demo party, a phone that is offline and a wrong code 3, passkeys 2, and two parties with a wallet, one of which lost the answer to its payment | 25 pass |
 | A separate server and site with the same code, real browsers, testnet | Whole parties and recovery without our server 5, funding 5, setting up a wallet 15, passkeys 2 | 27 pass |
 | The deployed site in WebKit, the engine of Safari, as an iPhone 15 | Every page at every size with an accessibility scan, a whole demo party on testnet, notes kept while offline. Not a real phone | 21 pass |

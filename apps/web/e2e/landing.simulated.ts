@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { parts, steps } from "../content/architecture";
 import { look } from "./look";
+import { PAGES, SCREENS } from "./screens";
 
 /** The front page's story, and the drawing and slider under the hood, by mouse and by keyboard. */
 const WIDE = { width: 1440, height: 900 };
@@ -54,6 +55,19 @@ test("an old link to the drawing still leads there", async ({ page }) => {
   await page.goto("/#under-the-hood");
   await page.locator("#under-the-hood").getByRole("link", { name: "Look under the hood" }).click();
   await expect(page).toHaveURL(/\/under-the-hood$/);
+});
+
+test("no page is wider than the screen it is on", async ({ page }) => {
+  const problems: string[] = [];
+  for (const path of PAGES) {
+    await page.goto(path);
+    for (const [width, height] of SCREENS) {
+      await page.setViewportSize({ width, height });
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      if (wide > width) problems.push(`${path} at ${width}: ${wide - width}px too wide`);
+    }
+  }
+  expect(problems).toEqual([]);
 });
 
 for (const [kind, size] of Object.entries({ wide: WIDE, phone: PHONE })) {

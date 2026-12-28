@@ -1,31 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { look } from "./look";
+import { PAGES, SCREENS } from "./screens";
 
 /** Every page that needs no party, on every kind of screen: nothing sticks out, nothing is unreadable. */
-const PAGES = [
-  "/",
-  "/demo",
-  "/host",
-  "/how",
-  "/under-the-hood",
-  "/evidence",
-  "/recover",
-  "/receive",
-  "/credits",
-  "/p/222222",
-];
-const SCREENS = [
-  [320, 640],
-  [375, 667],
-  [390, 844],
-  [430, 932],
-  [844, 390],
-  [768, 1024],
-  [1024, 768],
-  [1440, 900],
-  [1920, 1080],
-] as const;
-
 for (const path of PAGES) {
   test(`${path} fits every screen`, async ({ page }) => {
     const problems: string[] = [];

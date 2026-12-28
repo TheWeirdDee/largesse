@@ -243,7 +243,7 @@ it. Some of them:
 | Where | What | Tests |
 |---|---|---|
 | One computer, pretend ledger | Contracts 49, server 233, shared code 122, web app 169 | 573 |
-| One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, the last place at a party, passkeys, the hall on a phone, scripts that aren't ours, keyboard, reduced motion | 107 |
+| One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, the last place at a party, passkeys, the hall on a phone, scripts that aren't ours, keyboard, reduced motion | 108 |
 | The deployed site, real browsers, testnet | Every page 18, a demo party, an offline phone and a wrong code 3, passkeys 2, parties with a wallet 2 | 25 |
 | The same code on a [server of its own](docs/deployment.md), real browsers, testnet | Whole parties and recovery 5, funding 5, setting up a wallet 15, passkeys 2 | 27 |
 | The deployed site in WebKit, the engine of Safari | Every page, and a whole demo party | 21 |
