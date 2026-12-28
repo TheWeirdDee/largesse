@@ -54,7 +54,7 @@ test("on a phone how it works is swiped sideways, and the paper follows", async 
   await page.setViewportSize(PHONE);
   await page.goto("/");
   const title = page.getByRole("heading", { name: "How it works" });
-  await title.scrollIntoViewIfNeeded();
+  await title.evaluate((element) => element.scrollIntoView());
   const section = page.locator("section").filter({ has: title });
   const part = (name: string) => section.getByRole("button", { name, exact: true });
   const card = section.getByText("Kemi invites you to");
@@ -66,7 +66,7 @@ test("on a phone how it works is swiped sideways, and the paper follows", async 
   if (!picture) throw new Error("There is no picture to swipe over");
   await page.mouse.move(picture.x + 20, picture.y + 20);
   await expect(async () => {
-    await page.mouse.wheel(120, 0);
+    await page.mouse.wheel(260, 0);
     await expect(part("Budget")).toHaveAttribute("aria-pressed", "true", { timeout: 300 });
   }).toPass();
   await expect(section.getByRole("heading", { name: "You set a budget" })).toBeInViewport();
