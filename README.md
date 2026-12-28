@@ -244,7 +244,8 @@ it. Some of them:
 |---|---|---|
 | One computer, pretend ledger | Contracts 49, server 233, shared code 122, web app 169 | 573 |
 | One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, the last place at a party, passkeys, the hall on a phone, scripts that aren't ours, keyboard, reduced motion | 103 |
-| The deployed site, real browsers, testnet | Whole parties and recovery 5, funding 4, setting up a wallet 15, passkeys 2, every page 18 | 44 |
+| The deployed site, real browsers, testnet | Every page 18, a demo party, an offline phone and a wrong code 3, passkeys 2, parties with a wallet 2 | 25 |
+| The same code on a [server of its own](docs/deployment.md), real browsers, testnet | Whole parties and recovery 5, funding 5, setting up a wallet 15, passkeys 2 | 27 |
 | The deployed site in WebKit, the engine of Safari | Every page, and a whole demo party | 21 |
 | The deployed server, testnet | Attempts to cheat | 49 |
 | A real phone | [One party](docs/device-checklist.md#what-people-have-found-so-far) by the project's owner, on an iPhone over mobile data with the xBull wallet, down to the refund | 1 party |
