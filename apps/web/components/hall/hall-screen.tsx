@@ -1,10 +1,10 @@
 "use client";
 
 import type { WireParty } from "@largesse/core/wire";
-import { Maximize, Volume2, VolumeX } from "lucide-react";
+import { Maximize, Minimize, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { copy } from "@/content/copy";
-import { HallSound } from "@/lib/hall-sound";
+import { FIRST_VOLUME, HallSound } from "@/lib/hall-sound";
 import { useRoom } from "@/lib/party/hooks";
 import { ReloadButton } from "../reload-button";
 import styles from "./hall-screen.module.css";
@@ -44,11 +44,56 @@ function useAwake(): boolean {
   return awake;
 }
 
+/** A projector showing a sleeping laptop is no hall screen. Not every browser can prevent it. */
+function useNoSleep() {
+  useEffect(() => {
+    if (!("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let gone = false;
+    const ask = async () => {
+      // The browser lets go by itself whenever the page is hidden.
+      if (document.visibilityState !== "visible") return;
+      try {
+        lock = await navigator.wakeLock.request("screen");
+        if (gone) await lock.release();
+      } catch (error) {
+        console.warn("The screen may go to sleep", error);
+      }
+    };
+    void ask();
+    document.addEventListener("visibilitychange", ask);
+    return () => {
+      gone = true;
+      document.removeEventListener("visibilitychange", ask);
+      void lock?.release();
+    };
+  }, []);
+}
+
+/** Null where a page can't fill the screen, as on an iPhone. */
+function useFullScreen(): { isFull: boolean; toggle: () => void } | null {
+  const [state, setState] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!document.fullscreenEnabled) return;
+    const update = () => setState(document.fullscreenElement !== null);
+    update();
+    document.addEventListener("fullscreenchange", update);
+    return () => document.removeEventListener("fullscreenchange", update);
+  }, []);
+  if (state === null) return null;
+  const toggle = () => {
+    const change = state ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    change.catch((error: unknown) => console.warn("Full screen isn't available", error));
+  };
+  return { isFull: state, toggle };
+}
+
 /** The projector's page. */
 export function HallScreen({ code, first }: { code: string; first: WireParty | null }) {
   const { room, state } = useRoom(code, null, first);
   const player = useRef<HallSound | null>(null);
   const [sound, setSound] = useState<Sound>("off");
+  const [volume, setVolume] = useState(FIRST_VOLUME);
   const onNote = useCallback(() => player.current?.note(), []);
   useEffect(
     () => () => {
@@ -58,6 +103,8 @@ export function HallScreen({ code, first }: { code: string; first: WireParty | n
     [],
   );
   const awake = useAwake();
+  const fullScreen = useFullScreen();
+  useNoSleep();
 
   if (state.kind !== "ready") {
     const line = {
@@ -75,7 +122,10 @@ export function HallScreen({ code, first }: { code: string; first: WireParty | n
 
   const toggleSound = () => {
     if (sound === "starting") return;
-    player.current ??= new HallSound(MUSIC_FILE);
+    player.current ??= new HallSound(MUSIC_FILE, (isPlaying) =>
+      setSound(isPlaying ? "on" : "failed"),
+    );
+    player.current.setVolume(volume);
     const isOn = sound === "on";
     if (!isOn) setSound("starting");
     const change = isOn ? player.current.disable() : player.current.enable();
@@ -87,10 +137,6 @@ export function HallScreen({ code, first }: { code: string; first: WireParty | n
       },
     );
   };
-  const goFullScreen = () =>
-    document.documentElement
-      .requestFullscreen()
-      .catch((error: unknown) => console.warn("Full screen isn't available", error));
   const Speaker = sound === "on" ? Volume2 : VolumeX;
 
   return (
@@ -111,10 +157,27 @@ export function HallScreen({ code, first }: { code: string; first: WireParty | n
           <Speaker aria-hidden="true" />
           {SOUND_WORDS[sound]}
         </button>
-        <button type="button" onClick={goFullScreen}>
-          <Maximize aria-hidden="true" />
-          {words.fullScreen}
-        </button>
+        {sound === "on" ? (
+          <input
+            type="range"
+            aria-label={words.volume}
+            min={0}
+            max={100}
+            step={5}
+            value={Math.round(volume * 100)}
+            onChange={(event) => {
+              const next = Number(event.target.value) / 100;
+              setVolume(next);
+              player.current?.setVolume(next);
+            }}
+          />
+        ) : null}
+        {fullScreen ? (
+          <button type="button" onClick={fullScreen.toggle}>
+            {fullScreen.isFull ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+            {fullScreen.isFull ? words.leaveFullScreen : words.fullScreen}
+          </button>
+        ) : null}
       </div>
     </main>
   );

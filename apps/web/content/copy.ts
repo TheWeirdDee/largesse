@@ -64,6 +64,7 @@ export const copy = {
     choose: "Choose a note",
     flick: (amount: string) => `Flick ${amount}`,
     hint: "Flick it up, or tap",
+    again: (amount: string) => `That's a ${amount} note. Tap again to spray it`,
     keyboard: "Press Enter to flick",
     tooMuch: (amount: string) => `Not enough left for ${amount}`,
   },
@@ -575,13 +576,15 @@ export const copy = {
     useThisTab: "Spray here instead",
     ended: {
       title: "Thank you for coming",
+      budget: "You put in",
       sprayed: "You sprayed",
       back: "Came back to you",
       paid: (celebrant: string) => `Paid to ${celebrant}`,
       collected: (celebrant: string) => `Collected for ${celebrant}`,
       payoutWaits: (celebrant: string) =>
         `We haven't seen this reach ${celebrant}'s account yet. The party contract can't send it anywhere else.`,
-      waiting: "Your budget is being settled.",
+      settled: "Settled. We read these amounts from Stellar.",
+      waiting: "Your budget is being settled. That takes a few seconds.",
       failed: "Your budget hasn't settled yet. We keep trying, or you can take it back yourself.",
       remaining: "Still in your budget",
       refund:
@@ -590,6 +593,15 @@ export const copy = {
       undelivered: (amount: string) =>
         `${amount} never reached the party, so you weren't charged for it.`,
       register: "Open the register",
+      wallet: {
+        reading: "Asking Stellar what your wallet holds",
+        holds: (amount: string) => `Your wallet holds ${amount} now`,
+        hint: "Everything in it, with what came back. Your wallet app shows it as USD on testnet, and may need a refresh. You don't have to claim anything.",
+        none: "Your wallet can't hold the test dollar any more.",
+        failed:
+          "We couldn't reach Stellar to read your wallet. That changes nothing about your money.",
+        again: "Read it again",
+      },
     },
     notFound: "No party has that code.",
     notFoundHint: "Check it with the host. Codes have 6 letters and numbers.",
@@ -625,7 +637,9 @@ export const copy = {
     soundOff: "Sound off",
     soundStarting: "Starting the music",
     soundFailed: "No sound. Tap to try again",
+    volume: "Volume",
     fullScreen: "Full screen",
+    leaveFullScreen: "Leave full screen",
     screen: (party: string) => `Hall screen for ${party}`,
     notFound: "No party has that code.",
   },
@@ -801,10 +815,11 @@ export const copy = {
     },
     ask: "Ask for it back",
     askHint:
-      "This starts a wait of about 12 hours. Until it ends, the party can still hand in what you sprayed.",
+      "If the party server is still there, it sees this within about five minutes, hands in what you sprayed and returns the rest. If it's gone, you can take the money back yourself after about 12 hours.",
     take: (amount: string) => `Take back ${amount}`,
     done: (amount: string) => `${amount} is back in your wallet.`,
-    asked: "Your request is on Stellar. Come back to this page when the wait is over.",
+    asked:
+      "Your request is on Stellar. Look again in about five minutes. If the party server didn't return your money by then, come back when the wait is over.",
     cannotReceive:
       "Your wallet can't take the money back yet, because it no longer holds the test dollar. Add it again first.",
     accept: "Add the test dollar",
@@ -824,9 +839,11 @@ export const copy = {
     preparing: "Getting it ready to sign",
     steps: [
       "Connect the wallet or passkey that funded the budget.",
-      "Ask for it back. That starts a wait of about 12 hours.",
-      "Return after the wait and take back what hasn't been paid out.",
+      "Ask for it back. If our server is running, the money is with you in about five minutes and you're done.",
+      "If it isn't, come back after about 12 hours and take what hasn't been paid out.",
     ],
+    normally:
+      "Most guests never need this. When a party ends, what they didn't spray comes back by itself within seconds.",
   },
 
   evidence: {
@@ -910,6 +927,24 @@ export const copy = {
       { name: "Back to you", amount: "$24" },
     ],
     wait: "12 hours",
+    backTitle: "When your money comes back",
+    back: [
+      {
+        time: "Seconds",
+        when: "The host ends the party",
+        text: "The same transaction pays the celebrant and returns what you didn't spray. You do nothing. A party nobody ends settles itself after three days without a note.",
+      },
+      {
+        time: "Minutes",
+        when: "You want to leave early",
+        text: "Ask for your budget back while the party is on. Our server checks every five minutes, hands in what you sprayed and returns the rest.",
+      },
+      {
+        time: "12 hours",
+        when: "Largesse is gone",
+        text: "Ask the same way, with the wallet or passkey you paid with. With nobody to settle your budget, you wait about 12 hours and then take the money out yourself.",
+      },
+    ],
     trustTitle: "Who can do what",
     trust: [
       {

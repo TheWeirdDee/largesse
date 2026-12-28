@@ -29,7 +29,8 @@
   transition: opacity 0.3s;
 }
 
-.controls:focus-within,
+/* Not after a click, or they would stay in the picture all night. */
+.controls:has(:focus-visible),
 .screen[data-awake] .controls {
   opacity: 1;
 }
@@ -51,6 +52,13 @@
 .controls button:hover {
   text-decoration: underline;
   text-underline-offset: 0.25em;
+}
+
+.controls input {
+  width: clamp(5.5rem, 12vw, 9rem);
+  min-height: 2.75rem;
+  accent-color: var(--color-paper);
+  cursor: pointer;
 }
 
 .controls svg {

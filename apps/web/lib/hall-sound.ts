@@ -3,9 +3,13 @@
  * browsers disagree about the silence an MP3 starts with.
  */
 const LOOP = { start: 0.2, end: 34.28 };
-/** Loud enough for a hall, with room left for the notes. */
-const MUSIC = 0.8;
+/** Where the volume starts. Loud enough for a hall, with room left to go up. */
+export const FIRST_VOLUME = 0.8;
 const FADE_SECONDS = 0.4;
+/** Short enough to feel immediate, long enough not to click. */
+const TURN_SECONDS = 0.03;
+/** One note, next to the music. */
+const RUSTLE = 0.25;
 
 /** An iPhone treats a page's sound as an effect, and its silent switch mutes those. */
 function playLikeMusic() {
@@ -19,9 +23,17 @@ export class HallSound {
   #context: AudioContext | null = null;
   #noise: AudioBuffer | null = null;
   #music: Promise<void> | null = null;
+  /** Everything goes through here, so one control turns all of it down. */
+  #output: GainNode | null = null;
+  #volume = FIRST_VOLUME;
+  #wanted = false;
   #last = 0;
 
-  constructor(private readonly file: string) {}
+  /** `onChange` hears when the device itself stops the sound, or gives it back, as a call does. */
+  constructor(
+    private readonly file: string,
+    private readonly onChange: (isPlaying: boolean) => void,
+  ) {}
 
   /**
    * Browsers only allow sound after a tap, so this runs from the button. It's done when the music
@@ -29,7 +41,7 @@ export class HallSound {
    */
   async enable(): Promise<void> {
     playLikeMusic();
-    this.#context ??= new AudioContext();
+    this.#context ??= this.#open();
     const context = this.#context;
     // Asked for before anything is loaded, while the browser still knows about the tap.
     const resumed = context.resume();
@@ -43,16 +55,38 @@ export class HallSound {
     }
     await resumed;
     if (context.state !== "running") throw new Error(`The sound is ${context.state}`);
+    this.#wanted = true;
   }
 
   async disable(): Promise<void> {
+    this.#wanted = false;
     await this.#context?.suspend();
+  }
+
+  /** From 0 to 1, for the music and the notes together. */
+  setVolume(volume: number): void {
+    this.#volume = volume;
+    const context = this.#context;
+    if (context) this.#output?.gain.setTargetAtTime(volume, context.currentTime, TURN_SECONDS);
+  }
+
+  #open(): AudioContext {
+    const context = new AudioContext();
+    context.addEventListener("statechange", () => {
+      if (this.#wanted) this.onChange(context.state === "running");
+    });
+    this.#output = context.createGain();
+    this.#output.gain.value = this.#volume;
+    this.#output.connect(context.destination);
+    return context;
   }
 
   /** For when the page goes away. */
   async close(): Promise<void> {
     const context = this.#context;
+    this.#wanted = false;
     this.#context = null;
+    this.#output = null;
     this.#noise = null;
     this.#music = null;
     await context?.close();
@@ -66,10 +100,10 @@ export class HallSound {
     source.loop = true;
     source.loopStart = LOOP.start;
     source.loopEnd = LOOP.end;
-    const volume = context.createGain();
-    volume.gain.setValueAtTime(0, context.currentTime);
-    volume.gain.linearRampToValueAtTime(MUSIC, context.currentTime + FADE_SECONDS);
-    source.connect(volume).connect(context.destination);
+    const fade = context.createGain();
+    fade.gain.setValueAtTime(0, context.currentTime);
+    fade.gain.linearRampToValueAtTime(1, context.currentTime + FADE_SECONDS);
+    source.connect(fade).connect(this.#output ?? context.destination);
     source.start(0, LOOP.start);
   }
 
@@ -88,9 +122,12 @@ export class HallSound {
     const volume = context.createGain();
     const start = context.currentTime;
     volume.gain.setValueAtTime(0, start);
-    volume.gain.linearRampToValueAtTime(0.2, start + 0.02);
+    volume.gain.linearRampToValueAtTime(RUSTLE, start + 0.02);
     volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.26);
-    source.connect(filter).connect(volume).connect(context.destination);
+    source
+      .connect(filter)
+      .connect(volume)
+      .connect(this.#output ?? context.destination);
     source.start();
   }
 }

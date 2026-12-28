@@ -69,3 +69,54 @@ test("the hall never says the sound is on when the music didn't load", async ({ 
   await expect(page.getByRole("button", { name: "Sound on" })).toBeVisible();
   await expect.poll(() => loudness(page)).toBeGreaterThan(0.03);
 });
+
+test("the volume can be turned down, and silence isn't called sound", async ({ page }) => {
+  const code = await openDemo(page);
+  await listen(page);
+  // A phone call or another app can take the sound away. The test does it by hand.
+  await page.addInitScript(() => {
+    const Original = window.AudioContext;
+    window.AudioContext = class extends Original {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        Reflect.set(window, "speaker", this);
+      }
+    };
+  });
+  await page.goto(`/hall/${code}`);
+  const volume = page.getByRole("slider", { name: "Volume" });
+  await expect(volume).toHaveCount(0);
+  await page.getByRole("button", { name: "Sound off" }).click();
+  await expect.poll(() => loudness(page)).toBeGreaterThan(0.03);
+  await volume.fill("0");
+  await expect.poll(() => loudness(page)).toBeLessThan(0.001);
+  await volume.press("End");
+  await expect.poll(() => loudness(page)).toBeGreaterThan(0.03);
+
+  await page.evaluate(() => (Reflect.get(window, "speaker") as AudioContext).suspend());
+  const again = page.getByRole("button", { name: "No sound. Tap to try again" });
+  await expect(again).toBeVisible();
+  await expect(volume).toHaveCount(0);
+  await again.click();
+  await expect(page.getByRole("button", { name: "Sound on" })).toBeVisible();
+  await expect.poll(() => loudness(page)).toBeGreaterThan(0.03);
+});
+
+test("full screen is offered only where a page can have it", async ({ browser }) => {
+  const laptop = await browser.newPage();
+  const code = await openDemo(laptop);
+  await laptop.goto(`/hall/${code}`);
+  await laptop.getByRole("button", { name: "Full screen" }).click();
+  await laptop.getByRole("button", { name: "Leave full screen" }).click();
+  await expect(laptop.getByRole("button", { name: "Full screen", exact: true })).toBeVisible();
+  await laptop.close();
+
+  const phone = await browser.newPage(PHONE);
+  await phone.addInitScript(() =>
+    Object.defineProperty(Document.prototype, "fullscreenEnabled", { get: () => undefined }),
+  );
+  await phone.goto(`/hall/${code}`);
+  await expect(phone.getByRole("button", { name: "Sound off" })).toBeVisible();
+  await expect(phone.getByRole("button", { name: "Full screen" })).toHaveCount(0);
+  await phone.close();
+});
