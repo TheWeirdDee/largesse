@@ -88,7 +88,7 @@ sees what was paid and what came back.
 
 ![An invitation, the spraying screen and the receipt on a phone](docs/images/phones.webp)
 
-These are pictures of a party on testnet, [WWUGYT](https://web-production-d32b1011.up.railway.app/r/WWUGYT), with an
+These are pictures of a party on testnet, [3FCPXG](https://web-production-d32b1011.up.railway.app/r/3FCPXG), with an
 emulated phone. [How it works](https://web-production-d32b1011.up.railway.app/how)
 explains the rest without technical words.
 
@@ -244,7 +244,7 @@ it. Some of them:
 |---|---|---|
 | One computer, pretend ledger | Contracts 49, server 233, shared code 122, web app 169 | 573 |
 | One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, the last place at a party, passkeys, the hall on a phone, scripts that aren't ours, keyboard, reduced motion | 108 |
-| The deployed site, real browsers, testnet | Every page 18, a demo party, an offline phone and a wrong code 3, passkeys 2, parties with a wallet 2 | 25 |
+| The deployed site, real browsers, testnet | Every page 20, a demo party, an offline phone and a wrong code 3, passkeys 2, parties with a wallet 2 | 27 |
 | The same code on a [server of its own](docs/deployment.md), real browsers, testnet | Whole parties and recovery 5, funding 5, setting up a wallet 15, passkeys 2 | 27 |
 | The deployed site in WebKit, the engine of Safari | Every page, and a whole demo party | 21 |
 | The deployed server, testnet | Attempts to cheat | 49 |
