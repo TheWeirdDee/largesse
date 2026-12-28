@@ -105,6 +105,9 @@ export const copy = {
     how: {
       title: "How it works",
       label: "Parts of the party",
+      swipe: "Swipe sideways",
+      previous: "Step before",
+      next: "Next step",
       part: (index: number) => `Part ${index}`,
       steps: [
         {

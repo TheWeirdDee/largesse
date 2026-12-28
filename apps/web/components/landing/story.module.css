@@ -220,16 +220,70 @@
   color: var(--color-ink);
 }
 
-.steps {
+/* On a phone the four texts lie side by side and slide. The paper above them stays where it is. */
+.slider {
+  container: slider / inline-size;
+  margin-inline: calc(clamp(1rem, 3.4vw, 3rem) * -1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.slider::-webkit-scrollbar {
   display: none;
 }
 
-.stepper {
-  margin-top: 1.5rem;
+.track {
+  --edge: clamp(1rem, 3.4vw, 3rem);
+  --slide: min(82cqw, 34rem);
+  --gap: 1.5rem;
+  /* Room behind the last slide, so that it can come to rest where the others do. */
+  width: calc(100cqw + 3 * (var(--slide) + var(--gap)));
 }
 
-.stepper > :first-child {
-  min-height: 11.5rem;
+.pin {
+  position: sticky;
+  left: 0;
+  width: 100cqw;
+  padding-inline: var(--edge);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, var(--slide));
+  gap: var(--gap);
+  padding: 1.25rem var(--edge) 0;
+}
+
+.steps li {
+  scroll-snap-align: start;
+  scroll-margin-left: var(--edge);
+}
+
+.steps span {
+  font-size: 2.9rem;
+}
+
+.steps h3 {
+  margin-top: 0.4rem;
+  font-size: 1.75rem;
+}
+
+.steps p {
+  margin-top: 0.6rem;
+  font-size: 1.125rem;
+}
+
+.arrows {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.arrows p {
+  margin-right: auto;
 }
 
 @media (min-width: 640px) and (max-width: 1023px) {
@@ -252,7 +306,16 @@
     grid-column: 2;
   }
 
+  /* No sliding here, so both boxes step aside and their contents join the grid. */
+  .slider,
+  .track {
+    display: contents;
+  }
+
   .pin {
+    position: static;
+    width: auto;
+    padding-inline: 0;
     grid-row: 1 / span 2;
     grid-column: 1;
   }
@@ -263,13 +326,14 @@
   }
 
   .picker,
-  .stepper {
+  .arrows {
     display: none;
   }
 
   .steps {
     display: block;
     margin-top: 1.75rem;
+    padding: 0;
   }
 
   .steps li {
@@ -285,19 +349,12 @@
     border-color: var(--color-brick);
   }
 
-  .steps span {
-    font-size: 2.9rem;
-  }
-
   .steps h3 {
+    margin-top: 0;
     font-size: clamp(1.6rem, 2.1vw, 2rem);
   }
 
   /* The whole row can be pressed. */
-  .steps button {
-    text-align: left;
-  }
-
   .steps button::after {
     content: "";
     position: absolute;

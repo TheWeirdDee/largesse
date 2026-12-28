@@ -50,6 +50,40 @@ test("how it works moves on while scrolling, until somebody picks a step", async
   await expect(step("You set a budget")).toHaveAttribute("aria-pressed", "true");
 });
 
+test("on a phone how it works is swiped sideways, and the paper follows", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
+  const title = page.getByRole("heading", { name: "How it works" });
+  await title.scrollIntoViewIfNeeded();
+  const section = page.locator("section").filter({ has: title });
+  const part = (name: string) => section.getByRole("button", { name, exact: true });
+  const card = section.getByText("Kemi invites you to");
+  await expect(part("Invitation")).toHaveAttribute("aria-pressed", "true");
+  await expect(card).toBeVisible();
+
+  // Sideways over the picture, as a thumb would. It comes to rest on a step by itself.
+  const picture = await section.getByText("Mama turns 60").first().boundingBox();
+  if (!picture) throw new Error("There is no picture to swipe over");
+  await page.mouse.move(picture.x + 20, picture.y + 20);
+  await expect(async () => {
+    await page.mouse.wheel(120, 0);
+    await expect(part("Budget")).toHaveAttribute("aria-pressed", "true", { timeout: 300 });
+  }).toPass();
+  await expect(section.getByRole("heading", { name: "You set a budget" })).toBeInViewport();
+  await page.waitForTimeout(700);
+  const [heading, paper] = [await title.boundingBox(), await card.boundingBox()];
+  expect(paper?.y).toBeGreaterThan((heading?.y ?? 0) + (heading?.height ?? 0));
+
+  await section.getByRole("button", { name: "Next step" }).click();
+  await expect(part("The hall")).toHaveAttribute("aria-pressed", "true");
+  await part("Register").click();
+  await expect(section.getByRole("heading", { name: "The party settles" })).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(section.getByRole("button", { name: "Next step" })).toBeDisabled();
+  await look(page, "front-swiped");
+});
+
 test("an old link to the drawing still leads there", async ({ page }) => {
   await page.setViewportSize(WIDE);
   await page.goto("/#under-the-hood");
