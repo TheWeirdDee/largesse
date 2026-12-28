@@ -42,12 +42,16 @@ function cargo(name: string): number {
   return counted("passed;");
 }
 
+/** Two runs that share a folder delete each other's files, so this one has its own. */
+const output = join(tmpdir(), `largesse-browsers-${process.pid}`);
+
 function browsers(files: string, config = "playwright.config.ts"): number {
   const { stats } = json<{ stats: { expected: number; unexpected: number } }>(
     run(
-      `pnpm --silent --filter @largesse/web exec playwright test ${files} --config ${config} --reporter=json`,
+      `pnpm --silent --filter @largesse/web exec playwright test ${files} --config ${config} --output "${output}" --reporter=json`,
     ),
   );
+  console.log(files || config, stats.expected);
   if (stats.unexpected > 0) throw new Error("A browser test failed");
   return stats.expected;
 }
