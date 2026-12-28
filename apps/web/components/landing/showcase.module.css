@@ -5,15 +5,15 @@
 }
 
 .hall {
-  height: 27rem;
+  height: 17rem;
 }
 
 .phone {
   position: relative;
   z-index: 1;
   width: min(100% - 1.5rem, 25rem);
-  height: 35rem;
-  margin: -1.25rem auto 0;
+  height: 31rem;
+  margin: 0.5rem auto 0;
   overflow: hidden;
   border-radius: 1.4rem;
   box-shadow:
@@ -33,7 +33,7 @@
 
 @media (min-width: 640px) {
   .hall {
-    height: 30rem;
+    height: 24rem;
   }
 }
 
@@ -46,7 +46,7 @@
   /* The party's name stays clear of the phone. */
   .hall {
     --covered: calc(var(--phone) + var(--beside) + 1.5rem);
-    height: min(56vw, 88svh, 60rem);
+    height: min(46vw, 72svh, 50rem);
   }
 
   .phone {
@@ -54,7 +54,7 @@
     right: var(--beside);
     bottom: -3.5rem;
     width: var(--phone);
-    height: min(42rem, 100% - 1rem);
+    height: min(40rem, 100% + 2.5rem);
     margin: 0;
   }
 }

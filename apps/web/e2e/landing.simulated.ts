@@ -2,16 +2,66 @@ import { expect, test } from "@playwright/test";
 import { parts, steps } from "../content/architecture";
 import { look } from "./look";
 
-/** The front page's drawing and slider, by mouse and by keyboard, moving and still. */
+/** The front page's story, and the drawing and slider under the hood, by mouse and by keyboard. */
 const WIDE = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
+
+/** The most screens somebody should have to scroll. It was 22 and 27 before the owner said so. */
+for (const [kind, size, most] of [
+  ["laptop", WIDE, 8],
+  ["phone", PHONE, 11.5],
+] as const) {
+  test(`the front page tells the whole story in a few screens, ${kind}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect(page.getByText("Largesse lets guests abroad spray dollars")).toBeInViewport();
+    await expect(page.getByRole("link", { name: "Try the demo" }).first()).toBeVisible();
+    await expect(page.locator("main h2")).toHaveText([
+      "A transfer arrives. You don't.",
+      "How it works",
+      "Your hand. Their hall.",
+      "Your budget has two ways out.",
+      "Who it's for",
+      "Why Stellar?",
+      "Make every celebration feel closer.",
+    ]);
+    const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+    expect(tall / size.height).toBeLessThanOrEqual(most);
+    await look(page, `front-${kind}`);
+  });
+}
+
+test("how it works moves on while scrolling, until somebody picks a step", async ({ page }) => {
+  await page.setViewportSize(WIDE);
+  await page.goto("/");
+  const step = (name: string) => page.getByRole("button", { name, exact: true });
+  const steps = page.getByRole("heading", { name: "How it works" });
+  await steps.scrollIntoViewIfNeeded();
+  await expect(step("The host sends the invitation")).toHaveAttribute("aria-pressed", "true");
+  await expect(async () => {
+    await page.mouse.wheel(0, 60);
+    await expect(step("You spray")).toHaveAttribute("aria-pressed", "true", { timeout: 200 });
+  }).toPass();
+  await step("You set a budget").click();
+  await page.mouse.wheel(0, 300);
+  await page.waitForTimeout(500);
+  await expect(step("You set a budget")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("an old link to the drawing still leads there", async ({ page }) => {
+  await page.setViewportSize(WIDE);
+  await page.goto("/#under-the-hood");
+  await page.locator("#under-the-hood").getByRole("link", { name: "Look under the hood" }).click();
+  await expect(page).toHaveURL(/\/under-the-hood$/);
+});
 
 for (const [kind, size] of Object.entries({ wide: WIDE, phone: PHONE })) {
   test(`every step under the hood says who sends what, ${kind}`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
-    const hood = page.locator("#under-the-hood");
+    await page.goto("/under-the-hood");
+    const hood = page.locator("#steps");
     for (const [i, step] of steps.entries()) {
       await expect(hood.getByRole("heading", { name: step.title, exact: true })).toBeVisible();
       await expect(hood.getByText(step.text)).toBeVisible();
@@ -32,8 +82,8 @@ for (const [kind, size] of Object.entries({ wide: WIDE, phone: PHONE })) {
 
 test("every part explains itself and links to its code", async ({ page }) => {
   await page.setViewportSize(WIDE);
-  await page.goto("/");
-  const hood = page.locator("#under-the-hood");
+  await page.goto("/under-the-hood");
+  const hood = page.locator("#steps");
   for (const { name, text, code } of Object.values(parts)) {
     const part = hood.getByRole("button", { name }).filter({ visible: true });
     await part.focus();
@@ -50,8 +100,8 @@ test("every part explains itself and links to its code", async ({ page }) => {
 test("it plays by itself only when asked, can be stopped, and ends", async ({ page }) => {
   await page.clock.install();
   await page.setViewportSize(WIDE);
-  await page.goto("/");
-  const hood = page.locator("#under-the-hood");
+  await page.goto("/under-the-hood");
+  const hood = page.locator("#steps");
   const at = (step: number) =>
     expect(hood.getByText(`Step ${step} of ${steps.length}`, { exact: true })).toBeVisible();
   await page.clock.runFor(30_000);
@@ -72,7 +122,7 @@ test("it plays by itself only when asked, can be stopped, and ends", async ({ pa
 });
 
 test("fifty notes cost fifty approvals with a payment link, and one here", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/under-the-hood");
   const slider = page.getByRole("slider", { name: /Notes you spray tonight/ });
   const approvals = page.getByRole("row", { name: /Times you approve/ });
   await expect(approvals).toContainText("501");
@@ -92,7 +142,7 @@ test("the menu and the footer lead to every section they name", async ({ page })
     .click();
   await expect(page.getByRole("heading", { name: "Why Stellar?" })).toBeInViewport();
   for (const [link, heading] of [
-    ["Under the hood", "Under the hood"],
+    ["Under the hood", "A party, step by step"],
     ["How it could earn", "How it could earn its keep"],
   ] as const) {
     await page.getByRole("contentinfo").getByRole("link", { name: link }).click();

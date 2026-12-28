@@ -28,10 +28,7 @@ const jobs: Job[] = [
   { name: "drummer", file: "drummer-cut.png", crop: [0, 0, 1, 1], width: 1100, cut: true },
   { name: "drummer-small", file: "drummer-cut.png", crop: [0, 0, 1, 1], width: 620, cut: true },
   { name: "dance", file: "203.jpg", crop: [0, 0, 1, 1], width: 1920 },
-  { name: "arrival", file: "096.jpg", crop: [0, 0, 1, 1], width: 1920 },
   { name: "family", file: "160.jpg", crop: [0, 0, 1, 1], width: 1600 },
-  { name: "dancer", file: "049.jpg", crop: [0.3, 0, 0.5, 1], width: 1100 },
-  { name: "groom", file: "202.jpg", crop: [0.3, 0, 0.6, 1], width: 1000 },
   { name: "mc", file: "189.jpg", crop: [0.18, 0, 0.82, 1], width: 1500 },
   { name: "sofa", file: "120.jpg", crop: [0.1, 0, 0.9, 1], width: 1500 },
 ];

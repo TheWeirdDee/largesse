@@ -73,7 +73,7 @@ Each line proves something else, so they aren't added up.
 | Where | What | Result |
 |---|---|---|
 | One computer, pretend ledger | Contracts 49, server 233, shared code 122, web app 169 | 573 pass |
-| One computer, real browsers, pretend ledger | Things going wrong, the last place at a party, passkeys, the hall on a phone, sound, scripts that aren't ours, every size, keyboard and reduced motion | 103 pass |
+| One computer, real browsers, pretend ledger | Things going wrong, the last place at a party, passkeys, the hall on a phone, sound, scripts that aren't ours, every size, keyboard and reduced motion | 107 pass |
 | The deployed site, version `7e92eb2`, real browsers, testnet. Pages and demo again on `b68ec30` | Every page with an accessibility scan 18, a demo party, a phone that is offline and a wrong code 3, passkeys 2, and two parties with a wallet, one of which lost the answer to its payment | 25 pass |
 | A separate server and site with the same code, real browsers, testnet | Whole parties and recovery without our server 5, funding 5, setting up a wallet 15, passkeys 2 | 27 pass |
 | The deployed site in WebKit, the engine of Safari, as an iPhone 15 | Every page at every size with an accessibility scan, a whole demo party on testnet, notes kept while offline. Not a real phone | 21 pass |
@@ -141,8 +141,9 @@ shows an underpayment and can't undo it.
 
 ## G. Using it
 
-- **Front page:** it now says what the problem is, for whom, why Stellar, what is new, what is proven and how it could earn money.
-  The architecture can be played.
+- **Front page:** it says in one sentence what Largesse is, then what is missing without it, how a party goes, where the money goes, who
+  it is for and why Stellar. After the owner found it too long it went from 22 laptop screens to 8, and from 27 phone screens to 11. What is new, what is proven, how it could
+  earn money and the architecture, which can be played, moved to [a page of their own](https://web-production-d32b1011.up.railway.app/under-the-hood).
 - **Joining:** a wallet that isn't ready is guided through each step. The owner's phone was stuck for an hour and a half before that,
   and needed 30 seconds after it. With a passkey a guest needs two taps and two confirms.
 - **Hall:** music with volume, full screen, and a screen that stays on.
@@ -195,7 +196,7 @@ a hall that guests couldn't see.
 | Demo | https://web-production-d32b1011.up.railway.app/demo |
 | Repository | https://github.com/TheWeirdDee/largesse |
 | Evidence | https://web-production-d32b1011.up.railway.app/evidence and [`evidence/`](evidence) |
-| Architecture | [The front page](https://web-production-d32b1011.up.railway.app/#under-the-hood) and the [README](../README.md#interactive-architecture) |
+| Architecture | [Under the hood](https://web-production-d32b1011.up.railway.app/under-the-hood) and the [README](../README.md#interactive-architecture) |
 | Transactions to show | [20 guests](https://stellar.expert/explorer/testnet/tx/28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b), [passkey and wallet](https://stellar.expert/explorer/testnet/tx/162e44d23037b801edb1486c9f6d1bf30901ca69e79868a9a4f4afb23e57a7c3) |
 | Deployed code | Site `b68ec30`, server `7e92eb2`. Nothing the server runs changed in between, and later commits change documents only |
 | Deployments | Site `044025bb-146d-489f-bdb9-9bb492c93b61`, server `7bd99569-acae-4415-be00-4f6d26a00df2` |

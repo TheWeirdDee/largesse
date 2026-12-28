@@ -1,7 +1,12 @@
 import type { gsap as Gsap } from "gsap";
+import type { ScrollTrigger as Trigger } from "gsap/ScrollTrigger";
 import { type RefObject, useEffect } from "react";
 
-type Build = (gsap: typeof Gsap, scope: HTMLElement) => undefined | (() => void);
+type Build = (
+  gsap: typeof Gsap,
+  scope: HTMLElement,
+  ScrollTrigger: typeof Trigger,
+) => undefined | (() => void);
 
 /** How far below the window a section may be when its motion starts to load. */
 const AHEAD = "60% 0px";
@@ -25,7 +30,7 @@ export function useGsap(scope: RefObject<HTMLElement | null>, build: Build): voi
           gsap.registerPlugin(ScrollTrigger);
           let extra: undefined | (() => void);
           const context = gsap.context(() => {
-            extra = build(gsap, element);
+            extra = build(gsap, element, ScrollTrigger);
           }, element);
           stop = () => {
             extra?.();

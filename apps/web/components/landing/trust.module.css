@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: auto minmax(3rem, 1fr) auto;
   align-items: stretch;
-  height: clamp(17rem, 34vw, 27rem);
+  height: clamp(13rem, 22vw, 19rem);
 }
 
 .flow svg {
@@ -25,16 +25,16 @@
   /* The ribbons leave the budget between 85 and 235 of the drawing's 330. */
   translate: 0 -1.5%;
   padding-inline: clamp(0.75rem, 2.4vw, 2.5rem);
-  font-size: clamp(2.6rem, 8.6vw, 8rem);
+  font-size: clamp(2.4rem, 5.4vw, 5rem);
 }
 
 .ends {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-width: clamp(6.4rem, 21vw, 18rem);
+  min-width: clamp(6.4rem, 12vw, 11rem);
   padding-left: clamp(0.6rem, 1.6vw, 1.5rem);
-  font-size: clamp(2.4rem, 7.4vw, 6.8rem);
+  font-size: clamp(2.2rem, 5vw, 4.6rem);
 }
 
 .ends p {
@@ -58,7 +58,7 @@
 .controls {
   display: grid;
   gap: 1.25rem 3rem;
-  margin-top: 2rem;
+  margin-top: 1.25rem;
 }
 
 .endings {
@@ -140,6 +140,6 @@
 
 @media (min-width: 1024px) {
   .controls {
-    grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }

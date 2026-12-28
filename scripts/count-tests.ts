@@ -131,7 +131,7 @@ const known = [
     name: "Every page on every screen",
     where: "deployed",
     count: () => browsers("pages"),
-    what: "Nine pages at nine sizes from a small phone to a projector, with nothing sticking out, and checked against the WCAG 2.2 AA rules a tool can test.",
+    what: "Ten pages at nine sizes from a small phone to a projector, with nothing sticking out, and checked against the WCAG 2.2 AA rules a tool can test.",
   },
   {
     name: "Attempts to cheat",

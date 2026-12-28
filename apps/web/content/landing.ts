@@ -1,46 +1,50 @@
-/** The longer sections of the front page. Kept apart from copy.ts because no other page loads them. */
+/** The longer sections of the front page, and of the page under the hood. No other page loads them. */
 import { SOURCE_URL } from "@/lib/network";
 
 const source = (path: string) => `${SOURCE_URL}/blob/main/${path}`;
 const DOCS = "https://developers.stellar.org/docs";
 
-export const transfer = {
+export const problem = {
   title: "A transfer arrives. You don't.",
-  text: "You can already send money home. That was never the hard part. Spraying is done in front of everybody, with your body and your name, while the person you love is dancing. A transfer keeps the money and loses the rest.",
-  label: "The same $50, sent and sprayed",
-  sent: {
-    title: "Sending a gift",
-    bank: "Credit alert",
-    lines: ["Amount: $50.00", "From: K. ADEYEMI", "Ref: MUMMY 60TH", "Time: 21:14"],
-    after: "She sees it on Monday, between two other messages.",
-  },
-  sprayed: {
-    title: "Being at the party",
-    name: "Kemi, London",
-    after: "The MC shouts your name. She looks up, laughs and dances harder.",
-  },
+  paragraphs: [
+    "At a Nigerian party you don't hand over an envelope. You dance up to the person being celebrated and put money on them, note by note, while the band sings your name. That's spraying.",
+    "If you live abroad, all you can do is send a transfer. She sees it on Monday, and nobody in the hall sees it at all.",
+    "Largesse puts you back in front of everybody.",
+  ],
+  bank: "Credit alert",
+  lines: ["Amount: $50.00", "From: K. ADEYEMI", "Ref: MUMMY 60TH", "Time: 21:14"],
 } as const;
 
-export const others = {
-  mc: {
-    title: "You're holding the microphone",
-    text: "It's nine o'clock, the band is warm and half the family is abroad. Put the code on the screen, call it out and read the names as they come in.",
-    points: [
-      "A reason to speak to the people who couldn't come",
-      "Names large enough to read from the stage",
-      "Nothing to collect or count afterwards",
-    ],
-    note: "MCs and event planners are the people we hope will carry Largesse from party to party. None of them has joined us yet.",
-  },
-  celebrant: {
-    title: "The party is for you",
-    text: "You do nothing on the night. Before it, you open a link and make a passkey with your face or finger, or use a wallet you have.",
-    points: [
-      "Your account is fixed before the first note",
-      "Paid when the host ends the party",
-      "A list of who sprayed, to thank them by name",
-    ],
-  },
+/** The short answer on the front page. The long one is on the page under the hood. */
+export const why = {
+  title: "Why Stellar?",
+  lead: "A normal app could draw the same notes. It would only have to hold everybody's money first.",
+  needs: [
+    {
+      need: "Notes without a fee or a wait",
+      use: "You pay into a budget once. After that a flick only signs a bigger total, so fifty notes are one payment.",
+    },
+    {
+      need: "A budget no company holds",
+      use: "A contract holds it. A passkey or your own wallet opens it, and we pay the fee for a passkey.",
+    },
+    {
+      need: "A result strangers can check",
+      use: "One transaction pays the celebrant and sends up to 12 guests their change. Anybody can open it.",
+    },
+  ],
+  proof: "Check it yourself",
+  limit: "On Stellar testnet, with test dollars. The contracts haven't been audited.",
+  more: "Look under the hood",
+} as const;
+
+/** The page for people who want to know how it's built, what was tried and what it could become. */
+export const hood = {
+  pageTitle: "Under the hood",
+  title: "Under the hood",
+  intro:
+    "For anybody who wants to know what it's built on, what was tried, and what is still missing.",
+  label: "On this page",
 } as const;
 
 export const stellar = {
@@ -174,6 +178,7 @@ export const tested = {
 } as const;
 
 export const business = {
+  link: "How it could earn",
   title: "How it could earn its keep",
   text: "Largesse is a working prototype with test dollars. It has no customers and earns nothing. This is how it could.",
   ways: [

@@ -72,9 +72,9 @@ export const copy = {
   landing: {
     hero: {
       title: ["Spray from", "anywhere."],
-      support: "Be there, even when you can't.",
+      support: "Largesse lets guests abroad spray dollars at a Nigerian party, live.",
       explain:
-        "Set a budget once, then flick notes on your phone. Each one falls on the screen at the party with your name on it. When the party ends, the person you're celebrating is paid and what you didn't spray comes back.",
+        "Set a budget, then flick notes on your phone. Each one falls on the big screen in the hall with your name on it. When the party ends, the celebrant is paid and what you didn't spray comes back.",
       passkey: "No wallet? Your face or finger is enough.",
       demo: "Try the demo",
       host: "Start a party",
@@ -85,18 +85,6 @@ export const copy = {
       play: "Just for play. No money moves on this page.",
       reset: "Pick them all up",
       label: "Practice spraying",
-    },
-    moment: {
-      title: "You can be miles away without missing the moment.",
-      paragraphs: [
-        "At a Nigerian party you don't slip someone an envelope. You dance up to them and put money on them, note by note, while the band sings your name.",
-        "From abroad you can send the money. You can't send the walk to the front. That walk is what Largesse gives back.",
-      ],
-      captions: {
-        family: "Everybody dressed for it.",
-        dancer: "Arms up when the song is yours.",
-        groom: "The best seat is the front.",
-      },
     },
     show: {
       title: "Your hand. Their hall.",
@@ -115,53 +103,58 @@ export const copy = {
       real: "Now do it for real, with test dollars",
     },
     how: {
-      title: "One night, four parts",
+      title: "How it works",
       label: "Parts of the party",
       part: (index: number) => `Part ${index}`,
       steps: [
         {
           title: "The host sends the invitation",
-          text: "They name the party and the person it's for, then share a link or a QR code. The account that gets paid is fixed there and then.",
+          text: "One link or QR code for everybody. Who gets paid is fixed there and then.",
           object: "Invitation",
         },
         {
           title: "You set a budget",
-          text: "Pick what you're happy to spray tonight and approve it once, with your wallet or a passkey. It waits in a contract that can only pay the celebrant or go back to you.",
+          text: "Approve it once, with your face, your finger or a wallet. That's the most you can spend tonight.",
           object: "Budget",
         },
         {
           title: "You spray",
-          text: "Each flick is a note signed by your phone. No waiting and no fee per note. It falls in the hall while the MC reads out your name.",
+          text: "Every flick is a note. It falls in the hall right away, with your name on it, for the MC to read out.",
           object: "The hall",
         },
         {
           title: "The party settles",
-          text: "The host ends the party. The celebrant is paid what was sprayed, what's left of your budget comes back, and everyone gets a register with the transactions in it.",
+          text: "The host ends the party. The celebrant is paid, your change comes back, and everybody can read the register.",
           object: "Register",
         },
       ],
     },
     who: {
-      host: {
-        title: "You're throwing the party",
-        text: "Set it up in about a minute. Put the hall screen on the projector. Share one code. End the party when the band packs up.",
-        points: [
-          "One code for every guest",
-          "A hall screen that needs no app",
-          "A register of who sprayed",
-        ],
-        action: "Start a party",
-      },
-      guest: {
-        title: "You're spraying from the sofa",
-        text: "Open the invitation, set a budget and flick. You sign at the start, then you just enjoy yourself.",
-        points: [
-          "Your name in the hall",
-          "You can't spray past your budget",
-          "Unspent money comes back",
-        ],
-        action: "Join a party",
-      },
+      title: "Who it's for",
+      people: [
+        {
+          who: "Guests abroad",
+          text: "Your name goes up in the hall while the song is still playing. You can't spray past your budget.",
+          action: "Join a party",
+          href: "/#join",
+        },
+        {
+          who: "Hosts",
+          text: "Set it up in about a minute. Put the hall screen on the projector and share one code.",
+          action: "Start a party",
+          href: "/host",
+        },
+        {
+          who: "MCs",
+          text: "Names large enough to read from the stage, and nothing to collect or count afterwards.",
+        },
+        {
+          who: "Celebrants",
+          text: "Dance. You're paid when the host ends the party, with a list of whom to thank.",
+        },
+      ],
+      stage: "This is a working prototype. It has no customers yet.",
+      business: "How it could earn",
     },
     trust: {
       title: "Your budget has two ways out.",
@@ -176,14 +169,14 @@ export const copy = {
         ends: "The party ends",
         vanishes: "Largesse disappears",
         endsText:
-          "The host ends the party. The contract pays the celebrant what you sprayed and returns the rest, in the same transaction.",
+          "The contract pays the celebrant what you sprayed and returns the rest, in the same transaction.",
         vanishesText:
-          "Ask your own wallet or passkey for the budget. After about 12 hours you can take back whatever hasn't been paid out. You don't need our server. A passkey does need this website's address to stay up.",
+          "Your own wallet or passkey takes back whatever hasn't been paid out, after about 12 hours and without our server. A passkey does need this website's address to stay up.",
       },
       facts: [
         {
           title: "Nobody can redirect it",
-          text: "The celebrant's account is fixed when the party is created. The host can't change it and neither can we.",
+          text: "The celebrant's account is fixed when the party is made. The host can't change it, and neither can we.",
         },
         {
           title: "Nobody can overspend it",
@@ -191,7 +184,7 @@ export const copy = {
         },
         {
           title: "What we still ask you to trust",
-          text: "We're trusted to hand in your latest total. If we handed in an older one, the celebrant would get less than you sprayed and you'd get more back. The register shows both numbers side by side.",
+          text: "That we hand in your latest total. With an older one the celebrant would get less and you'd get more back. The register shows both numbers.",
         },
       ],
       more: "Read how it works",

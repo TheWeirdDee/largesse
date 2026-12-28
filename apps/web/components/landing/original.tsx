@@ -22,7 +22,7 @@ export function Original({ secondsEach }: { secondsEach: number }) {
   ];
 
   return (
-    <section className="ground-paper">
+    <section id="notes" className="ground-paper scroll-mt-4">
       <div className="shell py-16 lg:py-28">
         <div className="grid gap-x-16 gap-y-6 lg:grid-cols-12">
           <h2 className="display text-[clamp(3rem,12vw,7.4rem)] lg:col-span-7">{original.title}</h2>

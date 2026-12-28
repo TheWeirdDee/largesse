@@ -38,14 +38,6 @@ export const LICENCE = {
 } as const;
 
 export const photos = {
-  dancer: photo(
-    "dancer",
-    1100,
-    1469,
-    "MediaMOF",
-    "Traditional Marriage Ceremony Moment in Nigeria 34.jpg",
-    "A groom in a wine-red agbada throws both arms up as he dances",
-  ),
   family: photo(
     "family",
     1600,
@@ -61,22 +53,6 @@ export const photos = {
     "Omoeko Media",
     "A professional drummer in Ibadan.jpg",
     "An elderly drummer in patterned blue and orange cloth plays a talking drum",
-  ),
-  groom: photo(
-    "groom",
-    1000,
-    1113,
-    "Dappasolomon001",
-    anjola(99),
-    "A groom in a top hat laughs with his guests",
-  ),
-  arrival: photo(
-    "arrival",
-    1920,
-    1282,
-    "Dappasolomon001",
-    anjola(116),
-    "A bride dances in, surrounded by friends in bright headties",
   ),
   dance: photo(
     "dance",

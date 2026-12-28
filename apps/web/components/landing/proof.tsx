@@ -46,7 +46,7 @@ export function Proof() {
   ].filter((row) => row !== null && row !== undefined);
 
   return (
-    <section className="ground-paper">
+    <section id="tests" className="ground-paper scroll-mt-4">
       <div className="shell grid gap-x-14 gap-y-10 py-16 lg:grid-cols-12 lg:py-28">
         <div className="lg:col-span-4">
           <h2 className="headline text-[clamp(2.4rem,8vw,4.4rem)]">{proof.title}</h2>

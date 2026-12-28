@@ -15,7 +15,17 @@ async function refusals(page: Page): Promise<string[]> {
 
 test("no page needs anything the policy forbids", async ({ page }) => {
   const refused = await refusals(page);
-  const paths = ["/", "/how", "/evidence", "/credits", "/host", "/receive", "/recover", "/nowhere"];
+  const paths = [
+    "/",
+    "/how",
+    "/under-the-hood",
+    "/evidence",
+    "/credits",
+    "/host",
+    "/receive",
+    "/recover",
+    "/nowhere",
+  ];
   for (const path of paths) {
     await page.goto(path);
     await expect(page.getByRole("heading").first()).toBeVisible();

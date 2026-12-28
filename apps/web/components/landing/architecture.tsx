@@ -70,7 +70,7 @@ export function Architecture() {
   const isOver = now === LAST && !playing;
 
   return (
-    <section id="under-the-hood" className="ground-dark scroll-mt-4">
+    <section id="steps" className="ground-dark scroll-mt-4">
       <div className="shell py-16 lg:py-24">
         <div className="grid gap-x-16 gap-y-5 lg:grid-cols-12">
           <h2 className="display text-[clamp(3.2rem,13vw,7.4rem)] lg:col-span-7">{words.title}</h2>

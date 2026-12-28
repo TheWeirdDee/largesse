@@ -137,9 +137,9 @@ Here they are one approval and one deposit.
 
 ## Interactive architecture
 
-[![The architecture, step by step](docs/images/architecture.webp)](https://web-production-d32b1011.up.railway.app/#under-the-hood)
+[![The architecture, step by step](docs/images/architecture.webp)](https://web-production-d32b1011.up.railway.app/under-the-hood)
 
-[Play it on the site](https://web-production-d32b1011.up.railway.app/#under-the-hood), one step at a time, or read it here:
+[Play it on the site](https://web-production-d32b1011.up.railway.app/under-the-hood), one step at a time, or read it here:
 
 ```
  guest's phone                 party server                    Stellar testnet
@@ -243,7 +243,7 @@ it. Some of them:
 | Where | What | Tests |
 |---|---|---|
 | One computer, pretend ledger | Contracts 49, server 233, shared code 122, web app 169 | 573 |
-| One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, the last place at a party, passkeys, the hall on a phone, scripts that aren't ours, keyboard, reduced motion | 103 |
+| One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, the last place at a party, passkeys, the hall on a phone, scripts that aren't ours, keyboard, reduced motion | 107 |
 | The deployed site, real browsers, testnet | Every page 18, a demo party, an offline phone and a wrong code 3, passkeys 2, parties with a wallet 2 | 25 |
 | The same code on a [server of its own](docs/deployment.md), real browsers, testnet | Whole parties and recovery 5, funding 5, setting up a wallet 15, passkeys 2 | 27 |
 | The deployed site in WebKit, the engine of Safari | Every page, and a whole demo party | 21 |
@@ -330,7 +330,7 @@ a database path and the sites that may use it. Real values never go into git.
 
 | Path | What it is |
 |---|---|
-| [`apps/web`](apps/web) | The site: landing page, guest, host, hall, demo, register, evidence, recovery |
+| [`apps/web`](apps/web) | The site: landing page, what is under the hood, guest, host, hall, demo, register, evidence, recovery |
 | [`apps/relay`](apps/relay) | The party server and settlement worker |
 | [`packages/core`](packages/core) | Money, signed totals, ledger reading and message types |
 | [`contracts`](contracts) | Both contracts, their hashes, and how to build the same files |

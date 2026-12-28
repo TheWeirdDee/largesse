@@ -20,26 +20,30 @@ const LEDGER = [
 type Tweener = { go: (step: number) => void };
 
 /**
- * One piece of paper through a whole party: invitation, budget, notes in the hall, register.
- * On a wide screen the scroll position drives it. Everywhere the steps can be picked by hand.
+ * One piece of paper through a whole party: invitation, budget, notes in the hall, register. It fits
+ * one screen. On a wide one it moves on as the section goes by, until somebody picks a step.
  */
 export function Story() {
   const section = useRef<HTMLElement>(null);
   const tween = useRef<Tweener | null>(null);
   const [step, setStep] = useState(0);
+  /** Whoever picks a step decides from then on, and scrolling no longer does. */
+  const picked = useRef(false);
   const last = how.steps.length - 1;
 
-  const pick = useCallback((next: number) => {
+  const turnTo = useCallback((next: number) => {
     setStep(next);
-    const target = section.current?.querySelector<HTMLElement>(`[data-step="${next}"]`);
-    if (target && window.matchMedia("(min-width: 1024px)").matches) {
-      target.scrollIntoView({ block: "center" });
-    } else {
-      tween.current?.go(next);
-    }
+    tween.current?.go(next);
   }, []);
+  const pick = useCallback(
+    (next: number) => {
+      picked.current = true;
+      turnTo(next);
+    },
+    [turnTo],
+  );
 
-  useGsap(section, (gsap, scope) => {
+  useGsap(section, (gsap, scope, ScrollTrigger) => {
     const find = gsap.utils.selector(scope);
     const notes = find<HTMLElement>("[data-note]");
     gsap.set(find("[data-paper=screen]"), { autoAlpha: 0, scale: 0.55, yPercent: 20 });
@@ -84,27 +88,19 @@ export function Story() {
 
     const media = gsap.matchMedia();
     media.add("(min-width: 1024px)", () => {
-      const steps = find<HTMLElement>("[data-step]");
-      const drivers = steps.map((element, i) =>
-        gsap.to(
-          {},
-          {
-            scrollTrigger: {
-              trigger: element,
-              start: "top 55%",
-              end: "bottom 55%",
-              onToggle: ({ isActive }) => {
-                if (!isActive) return;
-                setStep(i);
-                tween.current?.go(i);
-              },
-            },
-          },
-        ),
-      );
-      return () => {
-        for (const driver of drivers) driver.kill();
-      };
+      let now = 0;
+      const driver = ScrollTrigger.create({
+        trigger: scope,
+        start: "top 45%",
+        end: "bottom 80%",
+        onUpdate: ({ progress }) => {
+          const next = Math.min(last, Math.floor(progress * how.steps.length));
+          if (picked.current || next === now) return;
+          now = next;
+          turnTo(next);
+        },
+      });
+      return () => driver.kill();
     });
     return () => {
       tween.current = null;
@@ -122,10 +118,8 @@ export function Story() {
 
   return (
     <section ref={section} className="ground-light">
-      <div className="shell pt-16 lg:pt-20">
-        <h2 className="headline max-w-[9em] text-[clamp(2.6rem,9vw,6rem)]">{how.title}</h2>
-      </div>
       <div className={`shell ${styles.layout}`}>
+        <h2 className={`display ${styles.title}`}>{how.title}</h2>
         <div className={styles.pin}>
           <div aria-hidden="true" className={styles.table} data-still={still ? step : undefined}>
             <div data-paper="screen" className={`${styles.screen} ground-deep`}>
@@ -198,10 +192,18 @@ export function Story() {
 
         <ol className={styles.steps}>
           {how.steps.map((one, i) => (
-            <li key={one.title} data-step={i} data-active={step === i}>
-              <span className="figures text-brick">{i + 1}</span>
-              <h3 className="headline">{one.title}</h3>
-              <p>{one.text}</p>
+            <li key={one.title} data-active={step === i}>
+              <span aria-hidden="true" className="figures text-brick">
+                {i + 1}
+              </span>
+              <div>
+                <h3 className="headline">
+                  <button type="button" aria-pressed={step === i} onClick={() => pick(i)}>
+                    {one.title}
+                  </button>
+                </h3>
+                <p>{one.text}</p>
+              </div>
             </li>
           ))}
         </ol>

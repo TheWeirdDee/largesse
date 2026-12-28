@@ -1,12 +1,17 @@
 .layout {
-  padding-block: 2rem 5rem;
+  padding-block: 3rem;
+}
+
+.title {
+  font-size: clamp(2.9rem, 11.6vw, 5.6rem);
 }
 
 .table {
   container: table / size;
   position: relative;
   width: 100%;
-  height: min(112vw, 34rem);
+  height: min(88vw, 30rem);
+  margin-top: 1.25rem;
 }
 
 .table > * {
@@ -220,8 +225,11 @@
 }
 
 .stepper {
-  min-height: 21rem;
-  margin-top: 1.75rem;
+  margin-top: 1.5rem;
+}
+
+.stepper > :first-child {
+  min-height: 11.5rem;
 }
 
 @media (min-width: 640px) and (max-width: 1023px) {
@@ -233,56 +241,78 @@
 @media (min-width: 1024px) {
   .layout {
     display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    column-gap: clamp(3rem, 7vw, 8rem);
-    padding-block: 1rem 4rem;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+    grid-template-rows: auto 1fr;
+    align-items: center;
+    column-gap: clamp(3rem, 6vw, 7rem);
+    padding-block: 5rem;
+  }
+
+  .title {
+    grid-column: 2;
   }
 
   .pin {
-    position: sticky;
-    top: max(1.5rem, 50svh - 23rem);
-    align-self: start;
+    grid-row: 1 / span 2;
+    grid-column: 1;
   }
 
   .table {
-    height: min(38rem, 74svh);
+    height: min(36rem, 76svh);
+    margin-top: 0;
+  }
+
+  .picker,
+  .stepper {
+    display: none;
   }
 
   .steps {
     display: block;
-    padding-block: 5svh 12svh;
+    margin-top: 1.75rem;
   }
 
   .steps li {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-height: max(17rem, 44svh);
-    opacity: 0.68;
-    transition: opacity 0.35s;
+    position: relative;
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    border-top: 2px solid rgb(35 37 29 / 0.25);
+    padding-block: 0.9rem 1rem;
+    transition: border-color 0.35s;
   }
 
   .steps li[data-active="true"] {
-    opacity: 1;
+    border-color: var(--color-brick);
   }
 
   .steps span {
-    font-size: 5.5rem;
+    font-size: 2.9rem;
   }
 
   .steps h3 {
-    margin-top: 0.9rem;
-    font-size: clamp(2.2rem, 3.2vw, 3.2rem);
+    font-size: clamp(1.6rem, 2.1vw, 2rem);
+  }
+
+  /* The whole row can be pressed. */
+  .steps button {
+    text-align: left;
+  }
+
+  .steps button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
   }
 
   .steps p {
-    margin-top: 1rem;
-    max-width: 27rem;
-    font-size: 1.3rem;
-    line-height: 1.45;
+    margin-top: 0.35rem;
+    max-width: 30rem;
+    font-size: 1.125rem;
   }
 
-  .stepper {
-    display: none;
+  .steps li:hover h3 {
+    text-decoration: underline;
+    text-decoration-thickness: 0.07em;
+    text-underline-offset: 0.16em;
   }
 }

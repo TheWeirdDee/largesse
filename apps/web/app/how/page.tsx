@@ -129,7 +129,7 @@ export default function HowPage() {
                 {words.try}
               </ButtonLink>
               <Link
-                href="/#under-the-hood"
+                href="/under-the-hood"
                 className="link inline-flex min-h-11 items-center font-[650]"
               >
                 {copy.site.footer.hood}

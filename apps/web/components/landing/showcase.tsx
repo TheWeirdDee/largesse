@@ -40,13 +40,9 @@ export function Showcase() {
 
   return (
     <section className="ground-dark overflow-clip">
-      <div className="shell pt-14 pb-8 lg:pt-16 lg:pb-10">
-        <div className="grid items-end gap-x-10 gap-y-4 lg:grid-cols-[auto_minmax(0,20rem)] lg:justify-between">
-          <h2 className="poster max-w-[5.6em] text-[clamp(3.4rem,15vw,9rem)] uppercase">
-            {show.title}
-          </h2>
-          <p className="max-w-xs pb-2 text-lg lg:text-xl">{show.text}</p>
-        </div>
+      <div className="shell flex flex-wrap items-end justify-between gap-x-12 gap-y-3 pt-10 pb-6 lg:pt-14 lg:pb-8">
+        <h2 className="display text-[clamp(2.9rem,11.6vw,5.6rem)]">{show.title}</h2>
+        <p className="max-w-sm text-lg lg:pb-2 lg:text-xl">{show.text}</p>
       </div>
       <div ref={stage} className={styles.stage}>
         <div ref={hall} className={styles.hall}>
@@ -77,7 +73,7 @@ export function Showcase() {
         <Rain source={play.source} area={area} maxNote={190} className={styles.rain} />
       </div>
       <div className="shell">
-        <div className="flex flex-wrap items-end gap-x-12 gap-y-6 pt-8 pb-16 lg:pr-[30rem] lg:pb-24">
+        <div className="flex flex-wrap items-end gap-x-12 gap-y-5 pt-7 pb-12 lg:pr-[30rem] lg:pt-6 lg:pb-14">
           <div className="w-full max-w-sm">
             <label htmlFor={id} className="small-print font-[620]">
               {show.name}

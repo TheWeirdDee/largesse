@@ -10,7 +10,7 @@ export function Closing() {
   return (
     <section className={`${styles.closing} ground-brick`}>
       <div className={`shell ${styles.inner}`}>
-        <h2 className="poster text-[clamp(4rem,17.5vw,15rem)] uppercase">{close.title}</h2>
+        <h2 className="poster text-[clamp(3.6rem,13vw,10rem)] uppercase">{close.title}</h2>
         <div className="mt-9 flex flex-wrap gap-3 lg:mt-12">
           <ButtonLink href="/demo" tone="cream">
             {close.demo}

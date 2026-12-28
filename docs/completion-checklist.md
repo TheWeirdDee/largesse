@@ -424,8 +424,8 @@ decoration, and nothing that worked before is broken or slower.
 | x | What was there stays: the hero, its photograph and the notes that can be flicked | | The front page |
 | x | The problem, and what a transfer leaves out | `9d0133e` | "A transfer arrives. You don't." |
 | x | Who it's for: guests abroad, families, MCs and planners, celebrants. No made-up customers or partners | `9d0133e` | The page says that none has joined yet |
-| x | Why Stellar, with six parts, where each one stops, and links to the documentation, our code and a transaction | `9d0133e` | [Why Stellar](https://web-production-d32b1011.up.railway.app/#why-stellar) |
-| x | The architecture in ten steps that can be played, stepped through and inspected. Every arrow is a real connection | `e25363c` | [Under the hood](https://web-production-d32b1011.up.railway.app/#under-the-hood). On a phone it becomes a list of steps |
+| x | Why Stellar, with six parts, where each one stops, and links to the documentation, our code and a transaction | `9d0133e` | [Why Stellar](https://web-production-d32b1011.up.railway.app/under-the-hood#stellar) |
+| x | The architecture in ten steps that can be played, stepped through and inspected. Every arrow is a real connection | `e25363c` | [Under the hood](https://web-production-d32b1011.up.railway.app/under-the-hood). On a phone it becomes a list of steps |
 | x | What is new, shown with a slider that counts what an ordinary payment link would ask | `9d0133e` | "Fifty notes. One payment." The five seconds are [measured](evidence/gate0/g09-baseline.json) |
 | x | Proof, with each kind of test kept apart | `9d0133e` | "Where each thing was tried" |
 | x | How it could earn money, and what real money would need first | `9d0133e` | Marked as a plan, not as income |
@@ -611,3 +611,17 @@ hall is there too. The attempts to cheat didn't ask for a place, so the server r
 meant to test. And two of three runs on CI failed on commits that changed no
 page: the accessibility scan sometimes measured the contrast of text that was still fading in. It waits for the fade now, and with the fade slowed
 down to 12 seconds it fails without that wait and passes with it. These were faults in our tests. Nothing in the product had to change.
+
+## A shorter front page
+
+On the evening of 28 December 2026 the owner found the front page too long, its parts out of order, and the product hard to understand from it. It was
+22 laptop screens long, and 27 on a phone.
+
+| | What changed | Evidence |
+|---|---|---|
+| x | One sentence at the top says what Largesse is | The front page |
+| x | The parts follow the order somebody would tell it in: what's missing, how it works, a try, where the money goes, who it's for, why Stellar | "the front page tells the whole story in a few screens" fails when it grows past 8 laptop screens, or 11.5 on a phone |
+| x | How a party goes fits one screen, moves on while scrolling, and stops when somebody picks a step | "how it works moves on while scrolling, until somebody picks a step" |
+| x | The long answers have [a page of their own](https://web-production-d32b1011.up.railway.app/under-the-hood). None was taken out, and old links still lead there | "an old link to the drawing still leads there" |
+
+Spraying by hand, on the poster and in the hall, stayed as it was. Three photographs that no page shows any more were removed.

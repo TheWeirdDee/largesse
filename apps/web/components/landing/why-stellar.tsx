@@ -11,7 +11,7 @@ const recorded = (run: (typeof stellar.items)[number]["run"]) =>
 /** What each part of Stellar does for a party, where that stops, and where to check it. */
 export function WhyStellar() {
   return (
-    <section id="why-stellar" className="ground-light scroll-mt-4">
+    <section id="stellar" className="ground-light scroll-mt-4">
       <div className="shell grid gap-x-16 gap-y-10 py-16 lg:grid-cols-12 lg:py-28">
         <div className="self-start lg:sticky lg:top-10 lg:col-span-5">
           <h2 className="display text-[clamp(3.2rem,13vw,7.4rem)]">{stellar.title}</h2>

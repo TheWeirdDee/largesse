@@ -7,6 +7,7 @@ const PAGES = [
   "/demo",
   "/host",
   "/how",
+  "/under-the-hood",
   "/evidence",
   "/recover",
   "/receive",

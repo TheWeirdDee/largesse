@@ -174,8 +174,9 @@
   }
 
   .support {
-    max-width: 25rem;
-    font-size: 1.6rem;
+    max-width: 27rem;
+    font-size: 1.9rem;
+    line-height: 1.12;
   }
 
   .disc {

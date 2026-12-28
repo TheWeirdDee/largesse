@@ -196,7 +196,7 @@ export const steps: readonly Step[] = [
 ];
 
 export const architecture = {
-  title: "Under the hood",
+  title: "A party, step by step",
   intro:
     "Ten steps, from the first tap to the last dollar. Play them, or go through them yourself. Pick any part to see what it does.",
   example: "An explanation with example figures. Nothing here is a live transaction.",

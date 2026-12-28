@@ -55,7 +55,7 @@ export function SiteHeader() {
               key={link.href}
               href={link.href}
               aria-current={path === link.href ? "page" : undefined}
-              className="inline-flex min-h-11 items-center px-3.5 font-[600] decoration-2 underline-offset-[0.4em] hover:underline aria-[current=page]:underline"
+              className="inline-flex min-h-11 items-center whitespace-nowrap px-2.5 font-[600] lg:px-3.5 decoration-2 underline-offset-[0.4em] hover:underline aria-[current=page]:underline"
             >
               {link.label}
             </Link>
@@ -65,7 +65,7 @@ export function SiteHeader() {
             tone="cream"
             size="small"
             aria-current={path === "/demo" ? "page" : undefined}
-            className="ml-3"
+            className="ml-3 whitespace-nowrap"
           >
             {nav.demo}
           </ButtonLink>
