@@ -57,7 +57,7 @@ things at once: notes that cost nothing, a budget no company holds, and a result
 | Contract accounts with passkeys | A guest or a celebrant starts with a face or a finger | Works on this website only. Not tried on a real phone yet |
 | Fees paid by somebody else | A passkey guest needs no lumens | It costs us only test money today |
 | One transaction for many guests | 12 budgets closed, the celebrant paid and everybody's change returned | 13 fit in our tests and 14 didn't. More guests take more transactions |
-| A public ledger | [A script](#independent-verification) checks a party without asking us | It shows an underpayment. It can't undo one |
+| A public ledger | [A script](#independent-verification) checks a party without asking us | It shows when less was collected than a guest signed for. It can't undo that, or prove that our server had accepted the rest |
 
 ## Innovation
 
@@ -82,7 +82,8 @@ Payment channels, passkeys and sponsored fees existed before us. What we added:
 5. Open the register. It links to every budget and to the settlement on Stellar.
 
 A party of your own goes like this: the host makes it at [/host](https://web-production-d32b1011.up.railway.app/host) and gets a code, an invitation and a hall
-screen. Guests open the invitation, type a name and fund a budget. They spray. The host ends the party, and everybody
+screen. Guests open the invitation, type a name and fund a budget. They spray, with the same live hall above their notes: the total,
+who sprayed last, and their own notes landing. It opens to the whole screen, with sound for those who want it. The host ends the party, and everybody
 sees what was paid and what came back.
 
 ![An invitation, the spraying screen and the receipt on a phone](docs/images/phones.webp)
@@ -102,7 +103,7 @@ it's three of each, after installing it.
 - **The browser builds what is approved**: this deposit, this party, this key, this wait. It never signs something
   a server sends.
 - **The browser checks whose account it is.** Our server opens the account, so it could have kept a key to it. Before any
-  money goes in, the page reads the opening from Stellar and stops unless the passkey is the only key.
+  money goes in, every time, the page reads the account from Stellar and stops unless the passkey is the only key.
 - **Losing the passkey loses the account.** There is no second key and no recovery phrase. Passkeys in an Apple or Google
   account come back with that account. One that lived only on the lost device is gone, and so is the money in its account. That is why
   [/recover](https://web-production-d32b1011.up.railway.app/recover) offers to move it to a wallet.
@@ -357,7 +358,7 @@ So Largesse isn't trustless. And taking a budget back protects the guest, not th
 and nobody kept the last signed totals, the celebrant doesn't get what wasn't collected yet.
 
 What limits this: the server writes every note to disk before acknowledging it and settles from those same rows,
-the guest's browser keeps its last signed total, and the register shows the total accepted at the party next to what
+the guest's browser keeps its last signed total (which proves what the guest signed, not that the server took it in), and the register shows the total accepted at the party next to what
 Stellar confirmed. [Who may do what, and every limit](docs/security.md).
 
 ## Known limits
@@ -368,14 +369,14 @@ Stellar confirmed. [Who may do what, and every limit](docs/security.md).
 - The key that signs notes lives in the browser's storage. Losing it stops the spraying, not the refund.
 - Passkeys are experimental. Losing one loses the account. [All of its limits](docs/passkeys.md#what-it-cant-do).
 - One real phone has held a party, with an earlier version. Android and passkeys on a phone are untested.
-- Up to 240 guests at a party. If several fund a budget for the last place at once, one gets in and the others take their
-  budgets back after about 12 hours. The page checks first, but [can't rule it out](docs/recovery.md#a-party-that-fills-up). How many notes a second the deployed server can take hasn't been measured. The
+- Up to 240 guests at a party. The page keeps a place for a guest before it asks them to pay. Somebody who opens a budget without
+  the page [may find the party full](docs/recovery.md#a-party-that-fills-up-or-ends-while-somebody-pays), and gets the money back after about 12 hours. How many notes a second the deployed server can take hasn't been measured. The
   [crowd test](docs/evidence/crowd.json) ran on a laptop with a pretend ledger.
 - One party server, on one machine, with [no automatic backup](docs/security.md#backups). If it goes down
   mid-party, phones keep their notes and send them when it is back.
 - A budget is archived by Stellar after about seven days. It should come back by itself when it is used, which has
   only been [simulated](docs/recovery.md#archived-contracts).
-- A guest sees the notes fall, and not the hall. There is no picture or sound from the party.
+- The hall a guest sees is a drawing of the party: the notes, the names and the total, live. There is no picture or sound from the room itself.
 - A guest can't top up a budget yet.
 
 ## Licence and attribution

@@ -555,7 +555,7 @@ product.
 | x | Nobody but the passkey can open a passkey's account | `4472135` | A defect, below |
 | x | When a passkey's account is lost for good | `74472f1` | [`passkeys.md`](passkeys.md#when-an-account-is-lost) |
 | x | What a lost disk would take with it, and a copy put back during a real party | `74472f1` | [`security.md`](security.md#backups). On a separate server on testnet. The deployed one still waits for its owner's key |
-| x | Guests who fund the last place at the same moment | `74472f1` | [`recovery.md`](recovery.md#a-party-that-fills-up). It can't be closed, and no money is lost |
+| x | Guests who fund the last place at the same moment | `74472f1` | [`recovery.md`](recovery.md#a-party-that-fills-up-or-ends-while-somebody-pays). Closed on 28 December for guests who use the page |
 | x | The real 12 hour recovery, checked budget by budget on Horizon | | [`recovery.md`](recovery.md#the-12-hour-wait), [`long-finish.json`](evidence/recovery/long-finish.json) |
 | x | The music | `1e2da5e` | [`photo-credits.md`](photo-credits.md#music). The wedding band is out, because nobody can show what it played or that it agreed. The talking drum is alone now |
 | x | The deployed site in Safari's engine | | 21 tests in WebKit, a whole demo party among them. Not a real phone |

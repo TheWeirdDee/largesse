@@ -121,7 +121,7 @@ shows an underpayment and can't undo it.
 - One server on one machine, with [no backup of its database](security.md#backups). If the disk were lost during a party, the signed totals
   would survive only in guests' browsers and in files the host had downloaded.
 - Four situations have [no way out](recovery.md#with-no-way-out). One is [a lost passkey](passkeys.md#when-an-account-is-lost).
-- Guests who fund the [last place of a full party](recovery.md#a-party-that-fills-up) at the same moment. One gets in, and the others wait 12 hours for their money.
+- Somebody who opens a budget without our page may find the party [full or over](recovery.md#a-party-that-fills-up-or-ends-while-somebody-pays), and waits 12 hours for their money. Guests on the page get a place before they pay.
 - The signing key of a budget is in the browser's storage. Someone who can read it can spray that one budget at that one
   party, and nothing more.
 - Somebody determined can use up [a day's free test dollars](security.md#money-the-server-can-spend) and fees.

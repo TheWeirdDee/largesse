@@ -18,7 +18,7 @@ Two facts decide all of it:
 | 2 | A guest wants out while the party goes on | The guest, on `/recover` or in their wallet. The server sees it within five minutes, pays what was sprayed and returns the rest | No. With it, it takes minutes and not 12 hours | Testnet: [`leaves-4`](evidence/live/leaves-4.json). [Asked](https://stellar.expert/explorer/testnet/tx/0dab3693e9b35f616b413bbd4cab539d3e37f0f290f6ee2cb64e514a13389440) ([Horizon](https://horizon-testnet.stellar.org/transactions/0dab3693e9b35f616b413bbd4cab539d3e37f0f290f6ee2cb64e514a13389440/operations)), noticed after 75 s, [settled](https://stellar.expert/explorer/testnet/tx/54ae5b0bb2c0071d7551a21577e03a2a0ce68c60b3c81eac0c911fbdf7241ea2) ([Horizon](https://horizon-testnet.stellar.org/transactions/54ae5b0bb2c0071d7551a21577e03a2a0ce68c60b3c81eac0c911fbdf7241ea2/operations)). Pretend: "is settled right away while the party goes on" |
 | 3 | Largesse is gone, and nobody kept a total | The guest, on `/recover`: ask, wait, take | No | Testnet, with every request to the party server blocked and a wait of a minute: [`recovery.e2e.ts`](../apps/web/e2e/recovery.e2e.ts). With the real 12 hours: [three budgets](#the-12-hour-wait), by a script |
 | 4 | Largesse is gone, and somebody has the signed totals | Anybody, with `pnpm pay-celebrant`. The celebrant is paid, then guests take the rest back as in 3 | No | Testnet: `without-us-3`. Pretend: "anyone can settle, and an old commitment does no harm" |
-| 5 | A budget was funded, but the guest never got into the party | The guest, on `/recover`. The page for a late guest links to it | No | Testnet: [`funding.e2e.ts`](../apps/web/e2e/funding.e2e.ts), "a budget that comes too late leads to where it can be taken back" |
+| 5 | A budget was funded, but the guest never got into the party | Nobody, when it was funded on our page: the server [finds it](#a-party-that-fills-up-or-ends-while-somebody-pays) and lets the guest in, or sends everything back if the party is over. Otherwise the guest, on `/recover` | Only for the first | Testnet: [`funding.e2e.ts`](../apps/web/e2e/funding.e2e.ts), "a payment whose answer was lost comes back in full" |
 | 6 | The page closed while the budget was being funded | The guest opens it again. It finds the same budget and doesn't pay twice | Yes. Without it, as in 3 | Testnet: `funding.e2e.ts`, "a page closed while Stellar confirms finds its budget again" |
 | 7 | The browser forgot everything, and the guest has no address | The guest, on `/recover`, with nothing but the wallet. Horizon remembers which contracts it paid | No | Testnet: `recovery.e2e.ts`. It starts from an empty browser |
 | 8 | A guest's account can't take the refund | The money stays in the budget and the party stays open. The guest accepts the dollar again, and the host's page, the server or `/recover` sends it | No | Testnet: `bounced-2`, `mixed-4`. Pretend: `trouble.simulated.ts`, "a refund that bounces keeps the party open" |
@@ -32,16 +32,36 @@ Two facts decide all of it:
 | 16 | The money is in a passkey's account and its owner wants it elsewhere | Its owner, on `/recover`: "Move" to any wallet that can hold the dollar | No | Testnet: [$42 moved](https://stellar.expert/explorer/testnet/tx/7ead7a5a5723f335c96e0fb7cd7f62ec44ee95e84416fe9a757e2a9e5eb3289d) |
 | 17 | The server didn't answer, or said no, after a passkey approved a budget | The guest opens the page again. It asks Stellar whether the budget is there. After about three minutes the approval is worth nothing | No. `/recover` finds the budget too | Pretend: "a budget whose opening was cut off is never paid for twice" |
 
-### A party that fills up
+### A party that fills up, or ends, while somebody pays
 
-A party has 240 places. Nobody can fund a budget through the page once they are taken, and the server doesn't open one for a
-passkey then either. What is left is a race: two or more guests who all see the last place, and whose budgets
-all open before the first of them has joined. One gets the place. The page tells the others "The last place went to somebody
-else", and links to where they take the budget back, as in row 5.
+A party has 240 places. Before a wallet or a passkey is asked for anything, the page asks the server for a place, and the
+server writes it down. Without a place nobody is asked to pay. A place belongs to one budget at one party, so it
+can't be used for another one, and one account can't pay for two at the same party.
 
-It can't be closed completely. A wallet opens its budget on Stellar without asking us, and the contract doesn't know how
-many places a party has. Nothing is lost, and the party isn't affected. The guest waits about 12 hours for their money.
-Tested with a pretend ledger: `passkeys.simulated.ts`, "nobody pays into a party that has no room for them".
+| What happens | What becomes of the place and the money |
+|---|---|
+| Several guests want the last place | One gets it. The others read that the party is full, before any approval |
+| The guest declines | The place is free again at once |
+| The guest takes long | The place is given up after eight minutes, when what they signed can't be used any more. If they approve after that, the page asks again and sends nothing without a yes |
+| The party ends while the wallet is open | The page asks before it sends, hears that the party is over, and sends nothing |
+| The payment went out, and the answer was lost | The place stays. Every 20 seconds the server looks on Stellar for such budgets. If one is there, its guest is let in by the server itself. It's given up only when the time is over by the clock **and** by Stellar's ledgers, and the ledger still doesn't show the budget |
+| The payment went out, and then the party ended | The guest is let in and settled with nothing sprayed. All of the money goes straight back, without the 12 hours |
+| The server restarts | Places are on its disk |
+
+**What is left:**
+
+- **Somebody who opens a budget without our page**, by calling the contracts directly, has no place. Nothing on Stellar
+  can stop that, because the contract doesn't know how many places a party has. If there is room they can still join. If
+  there isn't, or the party is over, they take the money back as in row 5, after about 12 hours.
+- **A payment that arrives very late.** After eight minutes and 90 ledgers what the wallet signed has run out, so none should.
+- **Somebody can hold places without paying.** A place is given to an account that has the money, but that isn't asked to prove
+  that the account is theirs. So a stranger who names your wallet can keep you from paying at that party for up to eight
+  minutes, and one with many addresses can hold up a small party's last places. One visitor gets 120 at once and then
+  one every five seconds. No money is involved.
+
+Tested with a pretend ledger: [`places.test.ts`](../apps/relay/test/places.test.ts) and `passkeys.simulated.ts`, "of two guests
+and one place, only one is asked to pay". On testnet: `funding.e2e.ts`, "a party that ends while the wallet is open" and
+"a payment whose answer was lost".
 
 ## With no way out
 

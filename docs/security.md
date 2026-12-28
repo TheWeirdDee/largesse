@@ -78,13 +78,16 @@ Every request also counts against the visitor's general pace: 240 reads at once 
 | Request | Needs | Stellar | Checked before anything costs | Limits of its own | Tests |
 |---|---|---|---|---|---|
 | `GET /health` | | | | None | |
+| `GET /allowances` | | | | None but the general pace. Says how much of each daily total is left, and nothing about any visitor | "keep a way in for wallets when passkeys used up their share" |
 | `GET /network` | | | | | `probes.json`, last three |
 | `GET /accounts/:address` | | Reads one account | Valid address | 90 at once then 2 a second. 60 in progress | `server.test.ts`, "limits" |
-| `POST /accounts/:address/dollars` | | **Pays.** Opens a test account or gives it test dollars | Valid address, 4 per wallet, day's total | 160 at once then 120 a day. 600 a day for everybody. 12 in progress | "set up a wallet once, however often it asks" |
+| `POST /accounts/:address/dollars` | | **Pays.** Opens a test account or gives it test dollars | Valid address, 4 per wallet, day's total | 120 at once then 60 a day. [600 a day for everybody](#new-wallets-and-passkeys). 12 in progress | "set up a wallet once, however often it asks" |
 | `POST /accounts/:address/open` | | **Pays.** Opens a test account, or gives one that can't pay its fees 5 test lumens. Never dollars | The same, and shared with the line above. Nothing for the dollar's issuer | The same, shared | "open an account once, top up one that ran dry", "stop helping one wallet after a few times" |
 | `GET /passkeys/sponsor` | | | | None | |
 | `POST /passkeys` | | **Pays.** Opens the account a passkey will own, with $250 of test dollars when asked | Every field. The address follows from ours and the browser's random number, so nobody else's can be asked for. 4 per account, day's total | Shared with `/accounts/…/dollars` | `passkeys.test.ts`, "a passkey's account" |
-| `POST /parties/:code/budgets` | The passkey's approval, checked by the network | **Pays the fee**, never the deposit | Amount, party open, not full and not a demo, account of a known kind with enough dollars. 12 a day per account, at most 0.1 XLM each | 240 at once then 200 a day. 1,000 a day for everybody. 48 in progress | `passkeys.test.ts`, "a budget opened with a passkey" |
+| `POST /parties/:code/places` | A signature by the budget's key | Reads the account and the budget | Every field, party open, not full and not a demo, an account with enough dollars that isn't paying already | 120 at once, then one every 5 seconds. Given back when the guest joins | `places.test.ts`, "asked for, paid into and joined" |
+| `POST /parties/:code/places/:channel` | The same signature | To give a place up it looks whether the budget is there | The place is there and hasn't run out | The general pace | "a stranger can't touch it" |
+| `POST /parties/:code/budgets` | The passkey's approval, checked by the network | **Pays the fee**, never the deposit | The place that was kept for exactly this budget, amount, party open and not a demo, account of a known kind with enough dollars. 12 a day per account, at most 0.1 XLM each | 240 at once then 200 a day. 1,000 a day for everybody. 48 in progress | `passkeys.test.ts`, "a budget opened with a passkey" |
 | `POST /parties` | | **Pays.** Creates a contract | Every field. Names 30 or 40 characters, real address | 60 at once then 40 a day. 300 a day for everybody. 12 in progress | "bad requests", `parties.test.ts`, "creating a party" |
 | `POST /demo` | | **Pays.** Uses a contract made ahead, and makes another | Host key | 150 at once then 100 a day. 500 a day for everybody. 12 in progress | "give one party to a visitor who asks for the same one twice" |
 | `POST /parties/:code/demo-budget` | | **Pays.** Locks $200 of test dollars | Guest's key, demo party, still open | 12 per party. 400 at once then 300 a day. 2,000 a day for everybody. 48 in progress | "demo budgets", "won't put our money into anyone else's party" |
@@ -132,7 +135,7 @@ The whole story is in [passkeys.md](passkeys.md). What matters here:
 
 | Who | Can | Can't |
 |---|---|---|
-| The server that pays the fee | Refuse, wait, or send the approval up to about three minutes after saying it didn't | Change the amount, the party, the spraying key or the wait, take money from the account, or use an approval twice. Ten such attempts were refused on testnet: [`experiment.json`](evidence/passkey/experiment.json). It opens the account, so it could try to keep a key to it. The browser [checks that on Stellar](passkeys.md#whose-account-it-is) and doesn't use such an account |
+| The server that pays the fee | Refuse, wait, or send the approval up to about three minutes after saying it didn't | Change the amount, the party, the spraying key or the wait, take money from the account, or use an approval twice. Ten such attempts were refused on testnet: [`experiment.json`](evidence/passkey/experiment.json). It opens the account, so it could try to keep a key to it. The browser [checks on Stellar](passkeys.md#whose-account-it-is) that the passkey is the only key, before every budget and for accounts found again as well, and doesn't use one where it isn't |
 | Somebody with the unlocked phone | Approve like its owner | |
 | Whoever controls the website's address | Ask for passkey approvals under its name, and skip every check the page makes | Get the passkey itself |
 
@@ -140,6 +143,27 @@ The last line is new. With an external wallet, a dishonest copy of this website 
 wallet shows. A passkey prompt shows only the website's name. It is one more reason to keep small amounts
 there, and to move money on to a wallet. The account has one signer and no recovery, so
 [losing the passkey can lose the account](passkeys.md#when-an-account-is-lost).
+
+## What the browser keeps
+
+| What | Where | Who has it can | How it is kept |
+|---|---|---|---|
+| The key that signs a guest's notes, with the last total | `localStorage`, one for each budget | Sign totals for that one budget, up to its deposit. All of it can only go to the celebrant or back to the guest | Never sent, shown or logged. "Download your signed total" leaves it out |
+| The host's key | `localStorage`, one for each party | Pause or end that party, hide names, download its signed totals. Not move money anywhere else | Sent to the party server only, as a header or in the first message of a connection. A host's link carries it after the `#`, which browsers don't send, and the page takes it out of the address bar |
+| The address and public part of a passkey | `localStorage` | Nothing. The passkey itself is with the phone or the password manager | |
+| A party that is being filled in | `sessionStorage`, until the tab closes | Read it | |
+
+**Any script on our pages could read the first two**, and so could a browser extension with access to every page, or somebody
+with the unlocked device. We keep them there because a guest who reloads has to find their budget again. A key the page can't read
+wouldn't change much: a hostile script could still ask the browser to sign with it.
+
+So what counts is that no other script runs. Every page comes with a content security policy
+([`policy.ts`](../apps/web/lib/policy.ts)): scripts need a number made for that one answer, pages may only talk to our server, Stellar's
+two and its faucet, and nobody can put them in a frame. Style attributes are allowed, because the animations need them. No page puts text
+into HTML by itself: names and party titles go through React, and the server takes out control characters. `policy.simulated.ts`
+opens every page and plays a party with nothing refused, and then tries to run a script that isn't ours.
+
+The policy can't help if our server itself, or a package the site is built from, turns hostile.
 
 ## Who a request counts against
 
@@ -189,11 +213,26 @@ So the balances cover every daily limit, for at least three days in a row.
 [`relay-accounts.ts`](../scripts/relay-accounts.ts) fills up whatever is low. Nothing warns us when an
 account runs low.
 
-**The daily total of new wallets has been reached once, by our own tests.** On 28 December 2026 at about 05:40 UTC the 600
-were gone, and for some hours nobody could set up a new wallet or passkey on the deployed site. The page said so, no money was
-involved, and the demo went on, because it has a limit of its own. A new wallet counts twice, once for the account and once for its
-dollars, so 600 stands for about 300 people a day. The total covers the last 24 hours. Tests that make wallets count like anybody else, so
-they mustn't be repeated on the deployed server.
+### New wallets and passkeys
+
+A new wallet or passkey takes two of the day's 600 grants, one for the account and one for its dollars. So 600 is about 300
+people in any 24 hours. The operator can change it with `RELAY_GRANTS_PER_DAY`, up to 2,000, which is what the faucet can pay
+for.
+
+**It ran out once, by our own tests**, on 28 December 2026 at about 05:40 UTC. For some hours nobody could set up a new wallet
+on the deployed site. The page said so, no money was involved, and the demo went on, because it has a total of its own. Since then:
+
+- **Neither kind can use up the other.** The last fifth is kept: wallets can have 480 and passkeys 480 of the 600.
+- **Anybody can see what is left**, at `/allowances` and with `pnpm --filter @largesse/scripts allowances`. The log says when a
+  quarter is left.
+- **Live tests ask first.** They don't start on a server where less than half would remain. They belong on a
+  [server of your own](deployment.md), which has accounts and totals of its own.
+- **One address gets less**: 120 at once and then 60 a day, down from 160 and 120.
+
+**What a stranger can still do.** Every grant costs us test money and a stranger nothing, there is no sign-in, and an address is
+the only thing to tell visitors apart. Three addresses can use up one kind for a day and four can use up both. We
+chose not to ask visitors to solve a puzzle. The demo, parties that are running and accounts that exist aren't affected.
+The faucet can't lose more than one day's total, and only to accounts on testnet.
 
 ## What can still go wrong
 
@@ -202,10 +241,10 @@ they mustn't be repeated on the deployed server.
   get less and the guest more. It can't pay anybody else, and the register shows both numbers.
 - **Many addresses together** can use up a day's demos, parties or test dollars, because those limits
   are the same for everybody. Running parties aren't affected.
-- **The last place in a party can be paid for twice.** The page and the server both look whether there is room before
-  a budget is funded, and refuse when there isn't. But a budget is opened on Stellar, and a wallet does that without
-  our server. So guests who fund at the same moment can't all fit, and those who don't have to
-  [take their budgets back](recovery.md#a-party-that-fills-up). They lose about 12 hours and no money.
+- **A budget opened without our page has no place kept for it.** Guests who use the page are asked to pay only once
+  they have one. Somebody who calls the contracts directly may find the party full or over, and then
+  [takes the budget back](recovery.md#a-party-that-fills-up-or-ends-while-somebody-pays) after about 12 hours. For the same
+  reason a stranger can hold places for eight minutes without paying.
 - **The host's key is a link.** Whoever has the link is the host.
 - **A celebrant's setup link is not a key.** `/receive#G…` holds an address and nothing secret, and the
   part after the # isn't sent to a server. Whoever opens it can only prepare a wallet of their own, and
@@ -213,6 +252,8 @@ they mustn't be repeated on the deployed server.
   changes nothing by itself.
 - **A guest's own proof is not a secret.** The file "Download your signed total" makes holds no key. Whoever
   has it can only have the celebrant paid what the guest signed. It does show the guest's address.
+- **It's no proof against the server either.** It shows what the guest signed, and not that the server accepted it. The
+  server signs nothing when it does. [What a signed total proves](verification.md#what-a-signed-total-proves).
 - **A guest who loses their browser's storage** can't spray from that budget any more. What's left comes
   back when the party settles. A private window may forget everything when it closes, and no page can
   find out beforehand.

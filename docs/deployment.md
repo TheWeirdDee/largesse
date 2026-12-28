@@ -86,6 +86,7 @@ Any host that runs Node works. We use two services on Railway.
 | `RELAY_DATABASE_PATH` | Where the server keeps its data |
 | `RELAY_ALLOWED_ORIGINS` | Which sites may use it, separated by commas |
 | `RELAY_ADDRESS_HEADER` | The visitor's address, behind a proxy |
+| `RELAY_GRANTS_PER_DAY` | Test accounts opened and test dollars given in 24 hours, to everybody together. 600 when it's empty, 2,000 at most. A new wallet or passkey takes two |
 | `RELAY_PORT` | 8787 when it's empty. `PORT` wins, where a host sets it |
 | `NEXT_PUBLIC_RELAY_URL` | Where the site finds the server. `http://localhost:8787` when it's empty |
 | `NEXT_PUBLIC_SITE_URL` | The site's own address, for links and codes |
