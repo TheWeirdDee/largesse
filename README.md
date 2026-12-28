@@ -7,6 +7,8 @@
 - **Live:** https://web-production-d32b1011.up.railway.app
 - **Try it in two minutes:** [/demo](https://web-production-d32b1011.up.railway.app/demo). No wallet, no
   sign-up. You play two guests and the host, and every transaction is real, on Stellar testnet.
+- **Read the docs:** [/docs](https://web-production-d32b1011.up.railway.app/docs). A guide for guests, hosts and celebrants, and a tab for
+  developers.
 - **See what we ran:** [/evidence](https://web-production-d32b1011.up.railway.app/evidence), failures included.
 
 Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet with a test dollar. No real money moves.

@@ -1,0 +1,60 @@
+import {
+  Blocks,
+  CircleCheckBig,
+  CircleQuestionMark,
+  Compass,
+  Crown,
+  FileCode2,
+  Flag,
+  Home,
+  Info,
+  KeyRound,
+  Layers,
+  type LucideIcon,
+  Monitor,
+  PartyPopper,
+  PenLine,
+  Plane,
+  Play,
+  Radio,
+  Scale,
+  Server,
+  ShieldCheck,
+  Terminal,
+  Ticket,
+  Undo2,
+  Wallet,
+} from "lucide-react";
+import type { DocsIcon } from "@/lib/docs";
+
+const ICONS: Record<DocsIcon, LucideIcon> = {
+  party: PartyPopper,
+  play: Play,
+  route: Compass,
+  ticket: Ticket,
+  wallet: Wallet,
+  notes: Blocks,
+  undo: Undo2,
+  home: Home,
+  screen: Monitor,
+  flag: Flag,
+  crown: Crown,
+  shield: ShieldCheck,
+  info: Info,
+  question: CircleQuestionMark,
+  plane: Plane,
+  layers: Layers,
+  signature: PenLine,
+  scale: Scale,
+  terminal: Terminal,
+  server: Server,
+  radio: Radio,
+  contract: FileCode2,
+  check: CircleCheckBig,
+  key: KeyRound,
+};
+
+export function Icon({ name, className }: { name: DocsIcon; className?: string }) {
+  const Shape = ICONS[name];
+  return <Shape aria-hidden="true" {...(className ? { className } : {})} />;
+}

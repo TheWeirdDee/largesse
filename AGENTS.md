@@ -9,8 +9,8 @@ code, person or agent.
 
 | Path | What it is |
 |---|---|
-| `apps/web` | Next.js app: landing page, under the hood, guest, host, hall, demo, register, evidence, recovery |
-| `apps/web/content` | Every sentence the app shows. `copy.ts` has most of them, `landing.ts` and `architecture.ts` the longer parts of the front page and of `/under-the-hood` |
+| `apps/web` | Next.js app: landing page, docs, under the hood, guest, host, hall, demo, register, evidence, recovery |
+| `apps/web/content` | Every sentence the app shows. `copy.ts` has most of them, `landing.ts` and `architecture.ts` the longer parts of the front page and of `/under-the-hood`, `docs/` the pages under `/docs` |
 | `apps/web/lib/party` | The live connection, the spraying state machine, funding and recovery |
 | `apps/web/e2e` | Whole parties in real browsers, page checks and speed measurements |
 | `apps/relay` | Party server: Hono, WebSockets, SQLite and the settlement worker |

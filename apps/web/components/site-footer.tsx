@@ -22,6 +22,7 @@ const sides = [
   {
     title: footer.notes,
     links: [
+      { href: "/docs", label: nav.docs },
       { href: "/how", label: nav.how },
       { href: "/#why-stellar", label: nav.why },
       { href: "/under-the-hood", label: footer.hood },
@@ -36,7 +37,7 @@ const sides = [
 /** Laid out like the back of a record sleeve. */
 export function SiteFooter() {
   return (
-    <footer className="no-print ground-dark">
+    <footer className="no-print ground-dark later">
       <div className="shell grid gap-x-10 gap-y-12 pt-14 pb-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:pt-20">
         <div>
           <Wordmark className="text-[clamp(3.6rem,9vw,7.5rem)] tracking-[-0.055em]" />

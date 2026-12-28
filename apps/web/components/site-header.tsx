@@ -9,9 +9,11 @@ import { HomeLink } from "./brand";
 import { ButtonLink } from "./button";
 
 const { nav } = copy.site;
-const links = [
+const links: { href: string; label: string; brief?: string }[] = [
   { href: "/how", label: nav.how },
-  { href: "/#why-stellar", label: nav.why },
+  // The front page has it anyway, so it goes first when there is little room.
+  { href: "/#why-stellar", label: nav.why, brief: "md:hidden lg:inline-flex" },
+  { href: "/docs", label: nav.docs },
   { href: "/#join", label: nav.join },
   { href: "/host", label: nav.host },
 ];
@@ -54,14 +56,16 @@ export function SiteHeader() {
             <Link
               key={link.href}
               href={link.href}
+              prefetch
               aria-current={path === link.href ? "page" : undefined}
-              className="inline-flex min-h-11 items-center whitespace-nowrap px-1.5 font-[600] lg:px-3.5 decoration-2 underline-offset-[0.4em] hover:underline aria-[current=page]:underline"
+              className={`min-h-11 items-center whitespace-nowrap px-1.5 font-[600] lg:px-3.5 decoration-2 underline-offset-[0.4em] hover:underline aria-[current=page]:underline ${link.brief ?? "inline-flex"}`}
             >
               {link.label}
             </Link>
           ))}
           <ButtonLink
             href="/demo"
+            prefetch
             tone="cream"
             size="small"
             aria-current={path === "/demo" ? "page" : undefined}

@@ -1,0 +1,110 @@
+.prose > * + * {
+  margin-top: 1.25rem;
+}
+
+.prose > h2 {
+  margin-top: 2.75rem;
+}
+
+.prose > h2 + * {
+  margin-top: 0.9rem;
+}
+
+.prose p {
+  line-height: 1.65;
+}
+
+/* A numbered thread down the side, with each number sitting on it. */
+.steps > li {
+  position: relative;
+  display: flex;
+  gap: 1rem;
+  padding-bottom: 1.6rem;
+}
+
+.steps > li:last-child {
+  padding-bottom: 0;
+}
+
+.steps > li > span {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--color-olive);
+  color: var(--color-paper-light);
+}
+
+.steps > li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 1.9rem;
+  bottom: 0;
+  left: 0.95rem;
+  border-left: 1px solid rgb(35 37 29 / 0.3);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.table th {
+  padding: 0.5rem 1rem 0.5rem 0;
+  border-bottom: 2px solid var(--color-ink);
+  font-size: 0.9375rem;
+  font-weight: 720;
+}
+
+.table td {
+  padding: 0.7rem 1rem 0.7rem 0;
+  border-bottom: 1px solid rgb(35 37 29 / 0.2);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.table td:first-child {
+  min-width: 7.5rem;
+}
+
+.table td:last-child,
+.table th:last-child {
+  padding-right: 0;
+}
+
+/* Three columns don't fit a phone, so each row becomes a little stack. */
+@media (max-width: 639px) {
+  .table[data-wide] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table[data-wide],
+  .table[data-wide] tbody,
+  .table[data-wide] tr,
+  .table[data-wide] td {
+    display: block;
+  }
+
+  .table[data-wide] tr {
+    padding-block: 0.8rem;
+    border-bottom: 1px solid rgb(35 37 29 / 0.2);
+  }
+
+  .table[data-wide] td {
+    padding: 0.15rem 0;
+    border: 0;
+  }
+
+  .table[data-wide] td:first-child {
+    font-weight: 700;
+  }
+}
