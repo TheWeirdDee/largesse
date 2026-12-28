@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T05:56:51.631Z",
+  "at": "2026-12-28T18:20:33.023Z",
   "suites": [
     {
       "name": "Party contract",
@@ -18,28 +18,28 @@
     {
       "name": "Party server",
       "where": "code",
-      "tests": 211,
+      "tests": 233,
       "what": "Joining, spraying, settling, restarting halfway, and refusing what isn't allowed.",
       "day": "2026-12-28"
     },
     {
       "name": "Money and signatures",
       "where": "code",
-      "tests": 110,
+      "tests": 122,
       "what": "Amounts, signed totals, reading budgets from the ledger, and catching a party that was settled wrongly. 18 example signatures, one honest and 17 forged, get the same answer here and from the network's own check.",
       "day": "2026-12-28"
     },
     {
       "name": "Web app",
       "where": "code",
-      "tests": 165,
+      "tests": 169,
       "what": "Lost connections, notes sent twice, refused notes, browsers that can't save anything, and the register download.",
       "day": "2026-12-28"
     },
     {
       "name": "Nights that go wrong",
       "where": "simulated",
-      "tests": 71,
+      "tests": 103,
       "what": "Refunds that bounce, payouts that can't land, lost connections, funding that is interrupted, passkeys that are refused, a server that claims too much, and long names on every size of screen.",
       "day": "2026-12-28"
     },
@@ -81,7 +81,7 @@
     {
       "name": "Attempts to cheat",
       "where": "deployed",
-      "tests": 48,
+      "tests": 49,
       "what": "Forged signatures, borrowed budgets, old totals, fake hosts and made-up addresses, with honest notes in between, sent to the deployed party server.",
       "day": "2026-12-28"
     }

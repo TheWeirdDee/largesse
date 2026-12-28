@@ -1,9 +1,9 @@
 {
-  "at": "2026-12-28T00:54:15.006Z",
+  "at": "2026-12-28T18:14:41.149Z",
   "relay": "https://relay-production-e4fe647a.up.railway.app",
-  "code": "7U5UFS",
+  "code": "EXRB9Q",
   "transactions": [
-    "8e0b122f8639375c0629bcf1731168207cc7c08e4b2c1ca364e17259032e05e2"
+    "352e283edf75d588547303477b146da798a3e0dcedccd5194e4433fa49ac4175"
   ],
   "limitReachedAfter": "300 requests, 60 at a time",
   "results": [
@@ -181,6 +181,11 @@
       "what": "A new passkey's account holds its test dollars",
       "pass": true,
       "got": "2500000000"
+    },
+    {
+      "what": "Pay without a place at the party",
+      "pass": true,
+      "got": "place"
     },
     {
       "what": "Take more than the passkey approved",
