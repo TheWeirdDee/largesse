@@ -147,6 +147,10 @@ export type ApiError =
   | "host"
   | "closed"
   | "full"
+  /** This budget has no place at the party: it was given up, or never asked for. */
+  | "place"
+  /** Another budget from the same account is on its way to the same party. */
+  | "pending"
   | "slow"
   | "busy"
   | "address"
@@ -198,6 +202,22 @@ export interface JoinBody {
   place: string | null;
   openHash: string | null;
   /** Signs a total of zero, which proves the key and lets an unused budget be closed. */
+  signature: string;
+}
+
+/**
+ * Asks for a place at the party before anybody is asked to pay. It goes with one budget, whose
+ * address the browser knows before it's open, and is kept for about eight minutes.
+ */
+export interface PlaceBody extends JoinBody {
+  commitmentKey: string;
+  funder: string;
+  deposit: string;
+}
+
+/** Whether the payment for a place is about to go out, or certain not to. Signed like joining. */
+export interface PlaceNews {
+  do: "send" | "release";
   signature: string;
 }
 

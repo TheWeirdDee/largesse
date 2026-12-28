@@ -44,6 +44,23 @@ export interface GuestRow {
   settlementHash: string | null;
 }
 
+/** Kept for a guest whose budget isn't open yet, or not known to be. */
+export interface PlaceRow {
+  channel: string;
+  code: string;
+  funder: string;
+  commitmentKey: string;
+  deposit: bigint;
+  name: string;
+  place: string | null;
+  openHash: string | null;
+  signature: string;
+  state: "held" | "sent";
+  at: number;
+  /** Where Stellar was when it was asked for. */
+  ledger: number;
+}
+
 /** Where a budget's money was when the ledger was last read. */
 export interface Standing {
   state: BudgetState;
@@ -174,8 +191,26 @@ const SPONSORED = `
   ) STRICT;
 `;
 
+const PLACES = `
+  CREATE TABLE places (
+    channel TEXT PRIMARY KEY,
+    code TEXT NOT NULL REFERENCES parties (code),
+    funder TEXT NOT NULL,
+    commitment_key TEXT NOT NULL,
+    deposit TEXT NOT NULL,
+    name TEXT NOT NULL,
+    place TEXT,
+    open_hash TEXT,
+    signature TEXT NOT NULL,
+    state TEXT NOT NULL DEFAULT 'held',
+    at INTEGER NOT NULL,
+    ledger INTEGER NOT NULL
+  ) STRICT;
+  CREATE UNIQUE INDEX places_by_party ON places (code, funder);
+`;
+
 /** Run once each, in order. The database remembers how many it has had. */
-const VERSIONS = [FIRST, REMAINING, READ_AT, ENDED_AT, SPONSORED];
+const VERSIONS = [FIRST, REMAINING, READ_AT, ENDED_AT, SPONSORED, PLACES];
 
 /** The disk holds 500 MB, and the write-ahead log needs some of that. */
 const MOST_BYTES = 350 * 1024 * 1024;
@@ -237,6 +272,21 @@ const toGuest = (row: Row): GuestRow => ({
   remaining: maybeUnits(row, "remaining"),
   openHash: maybeText(row, "open_hash"),
   settlementHash: maybeText(row, "settlement_hash"),
+});
+
+const toPlace = (row: Row): PlaceRow => ({
+  channel: text(row, "channel"),
+  code: text(row, "code"),
+  funder: text(row, "funder"),
+  commitmentKey: text(row, "commitment_key"),
+  deposit: BigInt(text(row, "deposit")),
+  name: text(row, "name"),
+  place: maybeText(row, "place"),
+  openHash: maybeText(row, "open_hash"),
+  signature: text(row, "signature"),
+  state: oneOf(text(row, "state"), ["held", "sent"]),
+  at: number(row, "at"),
+  ledger: number(row, "ledger"),
 });
 
 const toSpray = (row: Row): WireSpray => ({
@@ -432,6 +482,62 @@ export class Store {
   countGuests(code: string): number {
     const row = this.#sql("SELECT count(*) AS n FROM guests WHERE code = ?").get(code);
     return row ? number(row, "n") : 0;
+  }
+
+  /** Guests, and those who have a place while they pay. */
+  countTaken(code: string): number {
+    const row = this.#sql("SELECT count(*) AS n FROM places WHERE code = ?").get(code);
+    return this.countGuests(code) + (row ? number(row, "n") : 0);
+  }
+
+  // Places
+
+  addPlace(place: Omit<PlaceRow, "state">) {
+    this.#sql(
+      `INSERT INTO places (channel, code, funder, commitment_key, deposit, name, place, open_hash,
+         signature, at, ledger)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      place.channel,
+      place.code,
+      place.funder,
+      place.commitmentKey,
+      String(place.deposit),
+      place.name,
+      place.place,
+      place.openHash,
+      place.signature,
+      place.at,
+      place.ledger,
+    );
+    this.#touch(place.code);
+  }
+
+  place(channel: string): PlaceRow | null {
+    const row = this.#sql("SELECT * FROM places WHERE channel = ?").get(channel);
+    return row ? toPlace(row) : null;
+  }
+
+  /** One account has one place at a party at a time, until it has paid. */
+  placeOf(code: string, funder: string): PlaceRow | null {
+    const row = this.#sql("SELECT * FROM places WHERE code = ? AND funder = ?").get(code, funder);
+    return row ? toPlace(row) : null;
+  }
+
+  places(): PlaceRow[] {
+    return this.#sql("SELECT * FROM places ORDER BY at").all().map(toPlace);
+  }
+
+  sendPlace(channel: string) {
+    this.#sql("UPDATE places SET state = 'sent' WHERE channel = ?").run(channel);
+  }
+
+  setPlaceHash(channel: string, hash: string) {
+    this.#sql("UPDATE places SET open_hash = ? WHERE channel = ?").run(hash, channel);
+  }
+
+  removePlace(channel: string) {
+    this.#sql("DELETE FROM places WHERE channel = ?").run(channel);
   }
 
   guest(id: string): GuestRow | null {

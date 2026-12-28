@@ -134,6 +134,11 @@ export class FakeChain implements Chain {
     return { budgets, balances, latestLedger: this.#height };
   }
 
+  /** Time goes by on the network. */
+  pass(ledgers: number) {
+    this.#height += ledgers;
+  }
+
   /** What anyone could do with a guest's signed total, without the relay hearing of it. */
   settleFromOutside(channel: string, amount: bigint) {
     const budget = this.ledger.get(channel);

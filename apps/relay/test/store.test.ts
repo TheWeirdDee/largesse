@@ -92,7 +92,7 @@ describe("opening a database from the second version", () => {
     // The same tables without what the third version added.
     const db = new DatabaseSync(relay.path);
     db.exec("ALTER TABLE parties DROP COLUMN ended_at; ALTER TABLE parties DROP COLUMN read_at");
-    db.exec("DROP TABLE sponsored; PRAGMA user_version = 2");
+    db.exec("DROP TABLE places; DROP TABLE sponsored; PRAGMA user_version = 2");
     db.close();
 
     const upgraded = open(relay.path, relay.chain);
@@ -126,7 +126,7 @@ describe("opening a database from the third version", () => {
     relay.close();
 
     const db = new DatabaseSync(relay.path);
-    db.exec("ALTER TABLE parties DROP COLUMN ended_at; DROP TABLE sponsored");
+    db.exec("ALTER TABLE parties DROP COLUMN ended_at; DROP TABLE places; DROP TABLE sponsored");
     db.exec("PRAGMA user_version = 3");
     // Both were set up ten days ago, and only the first one is over.
     db.prepare("UPDATE parties SET created_at = ?").run(Date.now() - 10 * DAY);

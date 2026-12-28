@@ -111,6 +111,8 @@ const orders: Record<string, (value: string) => unknown> = {
       });
     }
   },
+  /** Looks for budgets whose guests never heard back, which the server does every 20 seconds. */
+  places: () => now.relay.checkPlaces(),
   silence: () => {
     now.chain.trouble.unreachable = true;
   },

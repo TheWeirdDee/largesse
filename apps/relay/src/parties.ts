@@ -108,8 +108,7 @@ export class Parties {
       }
       return known.id;
     }
-    if (party.status !== "open" && party.status !== "paused") throw new Refused("closed");
-    if (this.store.countGuests(code) >= MAX_GUESTS) throw new Refused("full");
+    this.#admits(code, guest.channel);
 
     const budget = await this.#budget(guest.channel);
     if (
@@ -133,24 +132,47 @@ export class Parties {
     // may have taken the last places.
     const raced = this.store.guestByChannel(guest.channel);
     if (raced) return raced.id;
-    const { status } = this.#party(code);
-    if (status !== "open" && status !== "paused") throw new Refused("closed");
-    if (this.store.countGuests(code) >= MAX_GUESTS) throw new Refused("full");
+    const isLate = this.#admits(code, guest.channel);
     const id = randomUUID();
-    this.store.addGuest({
-      id,
-      code,
-      channel: guest.channel,
-      commitmentKey: budget.commitmentKey,
-      name: guest.name,
-      place: guest.place,
-      deposit: budget.balance,
-      signature: guest.signature,
-      openHash,
+    this.store.transaction(() => {
+      this.store.removePlace(guest.channel);
+      this.store.addGuest({
+        id,
+        code,
+        channel: guest.channel,
+        commitmentKey: budget.commitmentKey,
+        name: guest.name,
+        place: guest.place,
+        deposit: budget.balance,
+        signature: guest.signature,
+        openHash,
+      });
+      if (!isLate) return;
+      this.store.setState(id, "closing");
+      if (this.#party(code).status === "settled") this.store.setStatus(code, "settling");
     });
-    this.tellGuest(id);
-    log("guest joined", { code, guest: id });
+    if (isLate) {
+      this.tellParty(code);
+      this.settle();
+    } else this.tellGuest(id);
+    log(isLate ? "guest paid after the end" : "guest joined", { code, guest: id });
     return id;
+  }
+
+  /**
+   * Whether there is room for a guest with this budget. True means the party ended while they were
+   * paying for the place they had. They can't spray any more, but they are let in to be settled:
+   * they signed for nothing, so all of their money goes back without the 12 hours' wait.
+   */
+  #admits(code: string, channel: string): boolean {
+    const { status } = this.#party(code);
+    const hasPlace = this.store.place(channel)?.code === code;
+    if (status !== "open" && status !== "paused") {
+      if (!hasPlace) throw new Refused("closed");
+      return true;
+    }
+    if (!hasPlace && this.store.countTaken(code) >= MAX_GUESTS) throw new Refused("full");
+    return false;
   }
 
   /** Accepts one note. By the time this returns, it is on disk. */

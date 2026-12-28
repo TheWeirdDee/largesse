@@ -80,6 +80,8 @@ export const ALLOWED = {
   /** Questions we pass on to a public Stellar server. A join that works isn't counted. */
   account: [90, 2],
   join: [120, 1 / 5],
+  /** Kept for eight minutes each, and given back once the guest has joined. */
+  place: [120, 1 / 5],
   /** Counted per party, not per visitor: settling again after it couldn't be finished. */
   retry: [3, 1 / MINUTE],
 } as const satisfies Record<string, readonly [atOnce: number, perSecond: number]>;

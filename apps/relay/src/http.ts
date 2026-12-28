@@ -1,6 +1,6 @@
 import type { HttpBindings } from "@hono/node-server";
 import { hexToBytes, PUBLIC_KEY_BYTES } from "@largesse/core";
-import type { ApiError, NetworkReply, SponsorReply } from "@largesse/core/wire";
+import type { ApiError, JoinBody, NetworkReply, SponsorReply } from "@largesse/core/wire";
 import { StrKey } from "@stellar/stellar-sdk";
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -13,6 +13,7 @@ import { Input } from "./input.js";
 import { type Allowances, clientOf, Doors } from "./limits.js";
 import { log } from "./log.js";
 import { type Parties, sha256 } from "./parties.js";
+import type { Places } from "./places.js";
 import type { Sponsor } from "./sponsor.js";
 import type { Store } from "./store.js";
 
@@ -27,6 +28,8 @@ const STATUS: Record<ApiError, 400 | 403 | 404 | 409 | 429 | 502 | 503> = {
   missing: 404,
   closed: 409,
   full: 409,
+  place: 409,
+  pending: 409,
   slow: 429,
   network: 502,
   busy: 503,
@@ -38,6 +41,7 @@ export interface Services {
   parties: Parties;
   demo: Demo;
   sponsor: Sponsor;
+  places: Places;
   hub: Hub;
   network: NetworkReply;
   allowances: Allowances;
@@ -51,12 +55,26 @@ const MOST_CREDENTIAL_BYTES = 256;
 
 type Bound = { Bindings: HttpBindings };
 
+const joining = (body: Input): JoinBody => ({
+  channel: body.contract("channel"),
+  name: body.text("name", 30),
+  place: body.optionalText("place", 30),
+  openHash: body.optionalHex("openHash", 32),
+  signature: body.hex("signature", 64),
+});
+const paying = (body: Input) => ({
+  funder: body.payee("funder"),
+  commitmentKey: body.hex("commitmentKey", 32),
+  deposit: body.units("deposit"),
+});
+
 export function createHttp({
   store,
   chain,
   parties,
   demo,
   sponsor,
+  places,
   hub,
   network,
   allowances,
@@ -224,20 +242,32 @@ export function createHttp({
     return context.json(opened, 201);
   });
 
-  app.post("/parties/:code/guests", async (context) => {
+  app.post("/parties/:code/places", async (context) => {
     const body = await input(context);
-    const guest = {
-      channel: body.contract("channel"),
-      name: body.text("name", 30),
-      place: body.optionalText("place", 30),
-      openHash: body.optionalHex("openHash", 32),
-      signature: body.hex("signature", 64),
-    };
+    const wish = { ...joining(body), ...paying(body) };
+    const code = context.req.param("code");
+    allowances.spend("place", visitor(context));
+    await doors.through("join", () => places.reserve(code, wish));
+    return context.json({ ok: true }, 201);
+  });
+
+  app.post("/parties/:code/places/:channel", async (context) => {
+    const { code, channel } = context.req.param();
+    const body = await input(context);
+    const signature = body.hex("signature", 64);
+    if (body.oneOf("do", ["send", "release"]) === "send") places.send(code, channel, signature);
+    else await doors.through("join", () => places.release(code, channel, signature));
+    return context.json({ ok: true });
+  });
+
+  app.post("/parties/:code/guests", async (context) => {
+    const guest = joining(await input(context));
     const code = context.req.param("code");
     // A budget that isn't there is looked for eight times, so guessing has to have an end.
     allowances.spend("join", visitor(context));
     const id = await doors.through("join", () => parties.join(code, guest));
     allowances.giveBack("join", visitor(context));
+    allowances.giveBack("place", visitor(context));
     return context.json({ id }, 201);
   });
 

@@ -687,6 +687,62 @@ describe("bad requests", () => {
   });
 });
 
+describe("a place for somebody who is about to pay", () => {
+  it("is asked for, paid into and joined, and a stranger can't touch it", async () => {
+    const server = await relay();
+    const { code } = (await server.post("/parties", PARTY)).body;
+    const phone = new Phone();
+    const contract = server.store.party(code)?.contract ?? "";
+    const budget = server.chain.addBudget(contract, phone.commitmentKey, dollars(50n));
+    phone.channel = budget.channel;
+    server.chain.ledger.delete(budget.channel);
+    server.chain.holders.set(budget.funder, dollars(250n));
+    const guest = { channel: budget.channel, name: "Ada", place: "Houston", openHash: null };
+    const signature = phone.sign(0n);
+    const wish = {
+      ...guest,
+      signature,
+      commitmentKey: phone.commitmentKey,
+      funder: budget.funder,
+      deposit: String(dollars(50n)),
+    };
+    const places = `/parties/${code}/places`;
+    const forged = new Phone();
+    forged.channel = budget.channel;
+
+    expect(await server.post(places, { ...wish, signature: forged.sign(0n) })).toMatchObject({
+      status: 400,
+      body: { error: "signature" },
+    });
+    expect((await server.post(places, wish)).status).toBe(201);
+    expect(server.store.countTaken(code)).toBe(1);
+
+    const its = `${places}/${budget.channel}`;
+    for (const what of ["send", "release"]) {
+      const reply = await server.post(its, { do: what, signature: forged.sign(0n) });
+      expect(reply.body.error).toBe("signature");
+    }
+    expect((await server.post(its, { do: "take", signature })).status).toBe(400);
+    expect((await server.post(its, { do: "send", signature })).status).toBe(200);
+
+    // Another tab with the same wallet, while the first payment may be on its way.
+    const second = new Phone();
+    second.channel = newContract();
+    const again = { ...wish, channel: second.channel, commitmentKey: second.commitmentKey };
+    expect(await server.post(places, { ...again, signature: second.sign(0n) })).toMatchObject({
+      status: 409,
+      body: { error: "pending" },
+    });
+
+    server.chain.ledger.set(budget.channel, budget);
+    expect((await server.post(`/parties/${code}/guests`, { ...guest, signature })).status).toBe(
+      201,
+    );
+    expect(server.store.places()).toEqual([]);
+    expect(server.store.countTaken(code)).toBe(1);
+  });
+});
+
 describe("limits", () => {
   it("leave room for thirty people behind one address who open the demo together", async () => {
     stopTheClock();

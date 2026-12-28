@@ -6,6 +6,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { onTestFinished } from "vitest";
 import { Hub } from "../src/hub.js";
 import { Parties } from "../src/parties.js";
+import { Places } from "../src/places.js";
 import { Settler } from "../src/settler.js";
 import { Store } from "../src/store.js";
 import { CHANNEL_WASM, FakeChain, PASSPHRASE, TOKEN } from "./fake-chain.js";
@@ -38,6 +39,7 @@ export function open(path = temporaryDatabase(), chain = new FakeChain(), waits:
   );
   const network = { passphrase: PASSPHRASE, token: TOKEN, channelWasm: CHANNEL_WASM };
   const parties = new Parties(store, chain, hub, network, () => settler.kick(), noWait);
+  const places = new Places(store, chain, PASSPHRASE, (code, guest) => parties.join(code, guest));
   let closed = false;
   const close = () => {
     if (!closed) store.close();
@@ -47,7 +49,7 @@ export function open(path = temporaryDatabase(), chain = new FakeChain(), waits:
     await settler.stop();
     close();
   });
-  return { path, store, hub, chain, settler, parties, close };
+  return { path, store, hub, chain, settler, parties, places, close };
 }
 
 export type Relay = ReturnType<typeof open>;

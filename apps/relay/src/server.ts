@@ -11,6 +11,7 @@ import { Allowances, clientOf, Shared } from "./limits.js";
 import { checkOrigin, Live } from "./live.js";
 import { log } from "./log.js";
 import { Parties } from "./parties.js";
+import { Places } from "./places.js";
 import { Settler } from "./settler.js";
 import { Sponsor } from "./sponsor.js";
 import { Store } from "./store.js";
@@ -22,6 +23,8 @@ const DEMO_IDLE = 30 * MINUTE;
 const PARTY_IDLE = 72 * HOUR;
 const KEEP_TRYING = 7 * 24 * HOUR;
 const SWEEP = 5 * MINUTE;
+/** Somebody whose answer got lost is waiting, or a refund is. */
+const CHECK_PLACES = 20_000;
 const LIVE_PATH = /^\/parties\/([0-9A-Z]{6})\/live$/;
 
 export interface RelayOptions {
@@ -41,7 +44,10 @@ export async function startRelay(options: RelayOptions) {
   const settler: Settler = new Settler(store, chain, () => parties);
   const parties = new Parties(store, chain, hub, network, () => settler.kick());
   const demo = new Demo(store, chain, parties, network.testCelebrant);
-  const sponsor = new Sponsor(store, chain);
+  const places = new Places(store, chain, network.passphrase, (code, guest) =>
+    parties.join(code, guest),
+  );
+  const sponsor = new Sponsor(store, chain, places);
   const allowances = new Allowances();
   const live = new Live(store, parties, hub, allowances);
   const app = createHttp({
@@ -50,6 +56,7 @@ export async function startRelay(options: RelayOptions) {
     parties,
     demo,
     sponsor,
+    places,
     hub,
     network,
     allowances,
@@ -111,6 +118,13 @@ export async function startRelay(options: RelayOptions) {
     sweep().catch((error: unknown) => log("couldn't tidy up", { error: messageOf(error) }));
   }, SWEEP);
 
+  const checkPlaces = () => rounds.run("places", () => places.sweep());
+  const checking = setInterval(() => {
+    checkPlaces().catch((error: unknown) =>
+      log("couldn't check places", { error: messageOf(error) }),
+    );
+  }, CHECK_PLACES);
+
   // Whatever was unfinished when the last process stopped carries on here.
   settler.kick();
   void demo.stock();
@@ -121,8 +135,10 @@ export async function startRelay(options: RelayOptions) {
     store,
     settler,
     sweep,
+    checkPlaces,
     async stop() {
       clearInterval(sweeping);
+      clearInterval(checking);
       live.close();
       await settler.stop();
       await new Promise((resolve) => server.close(resolve));

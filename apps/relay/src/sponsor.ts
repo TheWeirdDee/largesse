@@ -1,9 +1,10 @@
 import { dollars } from "@largesse/core";
-import { type BudgetReply, MAX_BUDGET, MAX_GUESTS, MIN_BUDGET } from "@largesse/core/wire";
+import { type BudgetReply, MAX_BUDGET, MIN_BUDGET } from "@largesse/core/wire";
 import { type Chain, ChainError, type Sponsored } from "./chain.js";
 import { messageOf, Refused } from "./errors.js";
 import { Shared } from "./limits.js";
 import { log } from "./log.js";
+import type { Places } from "./places.js";
 import type { Store } from "./store.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -23,6 +24,7 @@ export class Sponsor {
   constructor(
     private readonly store: Store,
     private readonly chain: Chain,
+    private readonly places: Places,
   ) {}
 
   /** Repeating it finds the same budget, and never opens or pays for a second one. */
@@ -46,13 +48,11 @@ export class Sponsor {
       if (state !== "ready" || held === null) throw new Refused("receive");
       const { budgets } = await this.chain.budgets([channel]);
       if (budgets.has(channel)) return reply(channel, budget.deposit, null);
-      const status = this.store.party(code)?.status;
-      if (status !== "open" && status !== "paused") throw new Refused("closed");
-      // They couldn't join any more, and would wait 12 hours to get their money out again.
-      if (this.store.countGuests(code) >= MAX_GUESTS) throw new Refused("full");
       if (held < budget.deposit) throw new Refused("budget");
-      this.#count(channel, budget.funder);
-      const { contract, hash } = await this.chain.openSponsoredBudget(budget);
+      const { contract, hash } = await this.places.paying(code, { ...budget, channel }, () => {
+        this.#count(channel, budget.funder);
+        return this.chain.openSponsoredBudget(budget);
+      });
       return reply(contract, budget.deposit, hash);
     } catch (error) {
       if (error instanceof Refused) throw error;

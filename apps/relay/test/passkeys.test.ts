@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { dollars } from "@largesse/core";
+import { contractAddress, dollars } from "@largesse/core";
 import { MAX_GUESTS } from "@largesse/core/wire";
 import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
@@ -180,13 +180,34 @@ describe("a budget opened with a passkey", () => {
     const { code } = (await relay.party(CELEBRANT, host)).body;
     const phone = new Phone();
     const wish = wishFor(address, phone);
-    const open = (body: object = wish) => relay.ask(`/parties/${code}/budgets`, body);
-    return { ...relay, address, code, host, phone, wish, open };
+    const send = (body: object) => relay.ask(`/parties/${code}/budgets`, body);
+    /** Asks for a place first, as the page does. */
+    const reserve = (asked: typeof wish) => {
+      phone.channel = contractAddress(PASSPHRASE, asked.funder, Buffer.from(asked.salt, "hex"));
+      const { funder, commitmentKey, deposit } = asked;
+      return relay.ask(`/parties/${code}/places`, {
+        channel: phone.channel,
+        name: "Ada",
+        place: null,
+        openHash: null,
+        signature: phone.sign(0n),
+        funder,
+        commitmentKey,
+        deposit,
+      });
+    };
+    const open = async (body: typeof wish = wish) => {
+      const place = await reserve(body);
+      return place.status === 201 ? send(body) : place;
+    };
+    return { ...relay, address, code, host, phone, wish, reserve, send, open };
   }
 
   it("isn't opened for a party nobody else fits into", async () => {
-    const { chain, address, store, open } = await ready();
+    const { chain, address, store, send: sendAny, wish, open } = await ready();
+    const send = () => sendAny(wish);
     vi.spyOn(store, "countGuests").mockReturnValue(MAX_GUESTS);
+    expect(await send()).toMatchObject({ status: 409, body: { error: "place" } });
     expect(await open()).toMatchObject({ status: 409, body: { error: "full" } });
     expect(chain.sponsored).toHaveLength(0);
     expect(chain.holders.get(address)).toBe(dollars(250n));
@@ -243,17 +264,18 @@ describe("a budget opened with a passkey", () => {
   });
 
   it("goes to the party in the address, whatever else is asked", async () => {
-    const { chain, store, code, wish, open } = await ready();
-    await open({ ...wish, party: newContract(), to: newContract(), waitLedgers: 1 });
+    const { chain, store, code, wish, reserve, send } = await ready();
+    await reserve(wish);
+    await send({ ...wish, party: newContract(), to: newContract(), waitLedgers: 1 });
     expect(chain.sponsored[0]?.party).toBe(store.party(code)?.contract);
     expect([...chain.ledger.values()][0]?.waitLedgers).toBeGreaterThan(8000);
   });
 
   it("isn't paid for when we can't know what it would do", async () => {
-    const { chain, open, wish } = await ready();
-    const strange = await open({ ...wish, funder: newContract() });
+    const { chain, send, wish } = await ready();
+    const strange = await send({ ...wish, funder: newContract() });
     expect(strange).toMatchObject({ status: 400, body: { error: "receive" } });
-    const account = await open({ ...wish, funder: Keypair.random().publicKey() });
+    const account = await send({ ...wish, funder: Keypair.random().publicKey() });
     expect(account).toMatchObject({ status: 400, body: { error: "input" } });
     expect(chain.sponsored).toHaveLength(0);
   });
@@ -283,10 +305,12 @@ describe("a budget opened with a passkey", () => {
   });
 
   it("has a limit for each account and for the day, and repeats don't count", async () => {
-    const { store, chain, address, wish, open } = await ready();
+    const { store, chain, address, wish, open, send } = await ready();
     expect((await open()).status).toBe(201);
     for (let i = 1; i < SPONSORED_PER_ACCOUNT; i++) store.addSponsored(newContract(), address);
-    expect((await open()).status).toBe(201);
+    expect((await send(wish)).status).toBe(201);
+    // The first budget has brought its guest in, so the account may ask for another place.
+    store.removePlace(chain.budgetAddress(chain.sponsored[0] ?? never()));
     const next = { ...wish, salt: hex(32) };
     expect(await open(next)).toMatchObject({ status: 503, body: { error: "busy" } });
 
