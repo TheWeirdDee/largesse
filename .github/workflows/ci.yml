@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+  # The same checks, with a token that can only read and no secrets, for a fork's as well.
+  pull_request:
 
 permissions:
   contents: read
