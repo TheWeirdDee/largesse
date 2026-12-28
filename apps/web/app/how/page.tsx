@@ -64,6 +64,29 @@ export default function HowPage() {
         ))}
       </ol>
 
+      <section className="ground-olive">
+        <div className="shell py-14 lg:py-24">
+          <h2 className="display max-w-4xl text-[clamp(2.6rem,9vw,5.6rem)]">{words.backTitle}</h2>
+          <dl className="mt-9 border-b border-paper/35">
+            {words.back.map(({ time, when, text }) => (
+              <div
+                key={time}
+                className="grid gap-x-12 gap-y-3 border-t border-paper/35 py-6 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"
+              >
+                <dt>
+                  <span className="figures block text-[clamp(3rem,9vw,5rem)]">{time}</span>
+                  <span className="mt-2 block text-lg font-[650]">{when}</span>
+                </dt>
+                <dd className="max-w-xl text-lg md:self-center lg:text-xl">{text}</dd>
+              </div>
+            ))}
+          </dl>
+          <Link href="/recover" className="link mt-6 inline-flex min-h-11 items-center font-[650]">
+            {copy.site.footer.recover}
+          </Link>
+        </div>
+      </section>
+
       <section className="ground-light">
         <div className="shell py-14 lg:py-24">
           <h2 className="display text-[clamp(2.6rem,9vw,5.6rem)]">{words.trustTitle}</h2>

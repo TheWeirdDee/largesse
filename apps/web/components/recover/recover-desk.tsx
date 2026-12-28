@@ -52,6 +52,7 @@ export function RecoverDesk() {
       <div className={`${styles.intro} ground-olive`}>
         <h1 className="display text-[clamp(3.2rem,12vw,7rem)]">{words.title}</h1>
         <p className="mt-6 max-w-lg text-xl">{words.intro}</p>
+        <p className="mt-4 max-w-lg text-lg">{words.normally}</p>
         <TestnetMark className="mt-6" />
         <h2 className="mt-10 font-[700]">{words.how}</h2>
         <ol className="mt-2 max-w-lg border-b border-paper/35">
