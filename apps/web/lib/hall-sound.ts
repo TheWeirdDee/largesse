@@ -3,6 +3,12 @@
  * browsers disagree about the silence an MP3 starts with.
  */
 const LOOP = { start: 0.2, end: 27.66 };
+/**
+ * Where in the loop the music is at this moment, for everybody. Guests in different cities hear the
+ * same bar, as closely as the clocks of their devices agree.
+ */
+export const placeInLoop = (now: number): number =>
+  LOOP.start + ((now / 1000) % (LOOP.end - LOOP.start));
 /** Where the volume starts. Loud enough for a hall, with room left to go up. */
 export const FIRST_VOLUME = 0.8;
 const FADE_SECONDS = 0.4;
@@ -22,7 +28,8 @@ function playLikeMusic() {
 export class HallSound {
   #context: AudioContext | null = null;
   #noise: AudioBuffer | null = null;
-  #music: Promise<void> | null = null;
+  #music: Promise<AudioBuffer> | null = null;
+  #playing: AudioBufferSourceNode | null = null;
   /** Everything goes through here, so one control turns all of it down. */
   #output: GainNode | null = null;
   #volume = FIRST_VOLUME;
@@ -46,15 +53,17 @@ export class HallSound {
     // Asked for before anything is loaded, while the browser still knows about the tap.
     const resumed = context.resume();
     this.#noise ??= noiseFor(context);
-    this.#music ??= this.#startMusic(context);
+    this.#music ??= this.#load(context);
+    let music: AudioBuffer;
     try {
-      await this.#music;
+      music = await this.#music;
     } catch (error) {
       this.#music = null;
       throw error;
     }
     await resumed;
     if (context.state !== "running") throw new Error(`The sound is ${context.state}`);
+    this.#play(context, music);
     this.#wanted = true;
   }
 
@@ -89,14 +98,21 @@ export class HallSound {
     this.#output = null;
     this.#noise = null;
     this.#music = null;
+    this.#playing = null;
     await context?.close();
   }
 
-  async #startMusic(context: AudioContext): Promise<void> {
+  async #load(context: AudioContext): Promise<AudioBuffer> {
     const reply = await fetch(this.file);
     if (!reply.ok) throw new Error(`The music answered ${reply.status}`);
+    return context.decodeAudioData(await reply.arrayBuffer());
+  }
+
+  /** Every start joins the music where it is now, because it stood still while it was off. */
+  #play(context: AudioContext, music: AudioBuffer) {
+    this.#playing?.stop();
     const source = context.createBufferSource();
-    source.buffer = await context.decodeAudioData(await reply.arrayBuffer());
+    source.buffer = music;
     source.loop = true;
     source.loopStart = LOOP.start;
     source.loopEnd = LOOP.end;
@@ -104,7 +120,8 @@ export class HallSound {
     fade.gain.setValueAtTime(0, context.currentTime);
     fade.gain.linearRampToValueAtTime(1, context.currentTime + FADE_SECONDS);
     source.connect(fade).connect(this.#output ?? context.destination);
-    source.start(0, LOOP.start);
+    source.start(0, placeInLoop(Date.now()));
+    this.#playing = source;
   }
 
   /** The rustle of one note. It's filtered noise, so there is no file to load. */

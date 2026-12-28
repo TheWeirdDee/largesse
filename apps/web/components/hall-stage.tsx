@@ -18,7 +18,11 @@ export interface HallSpray {
   name: string;
   place: string | null;
   denomination: number;
+  /** Thrown by whoever is looking. */
+  mine?: boolean;
 }
+
+const nameOf = ({ mine, name }: HallSpray) => (mine ? copy.hall.you : name);
 
 /** How tall the paper band is in a hall of this size. Matches the stylesheet. */
 export const bandHeight = (width: number, height: number): number =>
@@ -43,6 +47,7 @@ export function HallStage({
   total,
   top,
   last,
+  earlier = [],
   source,
   notice,
   invitation,
@@ -54,6 +59,8 @@ export function HallStage({
   total: bigint;
   top: HallGuest[];
   last: HallSpray | null;
+  /** The notes before it, where there is room for them. */
+  earlier?: HallSpray[];
   /** Null when something outside draws the notes. */
   source: ShowerSource | null;
   notice?: string | null;
@@ -84,18 +91,29 @@ export function HallStage({
           <RollingTotal amount={total} className="figures" />
           <span className={styles.label}>{totalLabel}</span>
         </div>
-        <div className={styles.latest} aria-live="polite">
-          {last ? (
-            <p key={last.id} className={styles.call}>
-              <span className={styles.caller}>{last.name}</span>
-              <span className={styles.from}>
-                {last.place ? `${last.place}, ` : ""}
-                <b>${last.denomination}</b>
-              </span>
-            </p>
-          ) : (
-            <p className={styles.first}>{copy.hall.waiting}</p>
-          )}
+        <div className={styles.latest}>
+          <div aria-live="polite">
+            {last ? (
+              <p key={last.id} data-mine={last.mine} className={styles.call}>
+                <span className={styles.caller}>{nameOf(last)}</span>
+                <span className={styles.from}>
+                  {last.place ? `${last.place}, ` : ""}
+                  <b>${last.denomination}</b>
+                </span>
+              </p>
+            ) : (
+              <p className={styles.first}>{copy.hall.waiting}</p>
+            )}
+          </div>
+          {earlier.length > 0 ? (
+            <ol aria-label={copy.hall.earlier} className={styles.earlier}>
+              {earlier.map((spray) => (
+                <li key={spray.id}>
+                  <span>{nameOf(spray)}</span> <b>${spray.denomination}</b>
+                </li>
+              ))}
+            </ol>
+          ) : null}
         </div>
         {top.length > 0 ? (
           <div className={styles.top}>

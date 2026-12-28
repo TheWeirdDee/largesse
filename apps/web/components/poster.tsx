@@ -52,10 +52,12 @@ export function Poster({
   useLayoutEffect(() => {
     const [outer, inner] = [box.current, space.current];
     if (!outer || !inner) return;
-    let sizes = measure(words, outer);
+    /** Not known while the title is hidden, because then nothing has a width. */
+    let sizes: ReturnType<typeof measure> | null = null;
     const arrange = () => {
       const { offsetWidth, offsetHeight } = inner;
       if (offsetWidth === 0 || offsetHeight === 0) return;
+      sizes ??= measure(words, outer);
       const next = setTitle(words, sizes.widths, sizes.space, offsetWidth, offsetHeight);
       setMeasured((now) =>
         now?.of === text && now.longest === next.longest && now.lines.length === next.lines.length
@@ -64,7 +66,7 @@ export function Poster({
       );
     };
     const remeasure = () => {
-      sizes = measure(words, outer);
+      sizes = null;
       arrange();
     };
     arrange();

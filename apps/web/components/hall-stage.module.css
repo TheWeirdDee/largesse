@@ -135,7 +135,12 @@
   grid-area: top;
 }
 
-.top li {
+.earlier {
+  display: none;
+  margin-top: 0.5rem;
+}
+
+:is(.top, .earlier) li {
   display: flex;
   justify-content: space-between;
   gap: 1em;
@@ -146,7 +151,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.top li span {
+:is(.top, .earlier) li span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -213,5 +218,55 @@
   .top {
     display: block;
     width: 21cqw;
+  }
+}
+
+/* Room for the notes before the last one. */
+@container hall (orientation: portrait) and (height >= 40rem) {
+  .earlier {
+    display: block;
+  }
+}
+
+@container hall (width >= 820px) and (orientation: landscape) and (height >= 45rem) {
+  .earlier {
+    display: block;
+    max-width: 24rem;
+  }
+}
+
+/* Above the notes on a small phone there is only room for the band. */
+@container hall (height < 7rem) {
+  .backdrop,
+  .disc,
+  .rain {
+    display: none;
+  }
+
+  .band {
+    height: 100%;
+    grid-template: minmax(0, 1fr) / auto minmax(0, 1fr);
+    grid-template-areas: "total latest";
+    align-items: center;
+    column-gap: 1rem;
+    padding-block: 0.4rem;
+  }
+
+  .total {
+    flex-direction: column;
+    gap: 0.15em;
+  }
+
+  .top,
+  .invitation {
+    display: none;
+  }
+
+  .caller {
+    -webkit-line-clamp: 1;
+  }
+
+  .total > :first-child {
+    font-size: 2.4rem;
   }
 }

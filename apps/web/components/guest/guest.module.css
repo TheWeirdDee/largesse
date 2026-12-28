@@ -7,8 +7,66 @@
   min-height: 100svh;
 }
 
+/* A strip above the notes. The page underneath it is as tall as what's left. */
+.frame[data-joined] {
+  --strip: clamp(9.5rem, 26svh, 15rem);
+}
+
 .hall {
-  display: none;
+  --notice-top: 3.4rem;
+  --covered: 6.75rem;
+  position: relative;
+  height: var(--strip);
+}
+
+.hall[data-open] {
+  --covered: initial;
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  height: 100dvh;
+}
+
+.hall[data-open] .controls button:last-child {
+  gap: 0.45rem;
+  font-size: 0.9375rem;
+}
+
+.controls {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+}
+
+.frame[data-joined] .side {
+  min-height: calc(100svh - var(--strip));
+}
+
+/* With less room than this only the paper band is left, and one button beside it. */
+@media (max-height: 599px) and (max-width: 1023px) {
+  .frame[data-joined] {
+    --strip: 5.25rem;
+  }
+
+  .hall:not([data-open]) {
+    --notice-top: 1.6rem;
+    padding-right: 3.25rem;
+    background: var(--color-olive-dark);
+  }
+
+  .hall:not([data-open]) .controls {
+    inset: 0 0 0 auto;
+    align-items: center;
+  }
+
+  .hall:not([data-open]) .controls button {
+    gap: 0;
+    font-size: 0;
+  }
+
+  .hall:not([data-open]) .controls button:not(:last-child) {
+    display: none;
+  }
 }
 
 /* Invitation */
@@ -169,7 +227,7 @@
 
 /* Spraying */
 .spray {
-  height: 100svh;
+  height: calc(100svh - var(--strip, 0px));
   overflow: hidden;
 }
 
@@ -188,7 +246,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 100svh;
+  min-height: calc(100svh - var(--strip, 0px));
   overflow: hidden;
   padding: 2.5rem clamp(1.1rem, 5vw, 2.75rem);
 }
@@ -207,10 +265,14 @@
     grid-template-columns: minmax(0, 1fr) clamp(26rem, 34vw, 34rem);
   }
 
-  .hall {
+  .frame[data-joined] {
+    --strip: 0px;
+  }
+
+  .hall:not([data-open]) {
+    --covered: initial;
     position: sticky;
     top: 0;
-    display: block;
     height: 100svh;
   }
 }

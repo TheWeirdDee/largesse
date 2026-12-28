@@ -13,6 +13,8 @@ import { JoinSlip } from "../join-slip";
 import { Finale } from "./finale";
 
 const words = copy.hall;
+/** How many notes a guest sees below the last one. */
+const EARLIER = 3;
 
 /** What the hall should know besides the notes, or null while all is well. */
 function noticeFor(party: Party, connected: boolean): string | null {
@@ -36,6 +38,7 @@ export function LiveHall({
   party,
   connected,
   invite = false,
+  me,
   onNote,
 }: {
   room: Room | null;
@@ -43,12 +46,20 @@ export function LiveHall({
   connected: boolean;
   /** Shows the code and the QR while people can still join. */
   invite?: boolean;
+  /** The guest who is looking. Their own notes say so, and they see a few of the last ones. */
+  me?: string | undefined;
   onNote?: () => void;
 }) {
   const origin = useOrigin();
   const shower = useShower(room, onNote);
   const top = useMemo(() => topGuests(party), [party]);
-  const last = party.recent[0];
+  const [last, ...earlier] = useMemo(
+    () =>
+      party.recent
+        .slice(0, me === undefined ? 1 : EARLIER + 1)
+        .map((spray) => ({ ...sprayView(party, spray), mine: spray.guest === me })),
+    [party, me],
+  );
   const { settlement } = party;
   const settled = party.status === "settled";
 
@@ -64,7 +75,8 @@ export function LiveHall({
       total={settled ? (settlement?.received ?? 0n) : totalSprayed(party)}
       totalLabel={settled ? words.confirmed : words.liveTotal}
       top={top}
-      last={last ? sprayView(party, last) : null}
+      last={last ?? null}
+      earlier={earlier}
       source={shower}
       notice={noticeFor(party, connected)}
       invitation={invitation}

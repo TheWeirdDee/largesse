@@ -578,7 +578,9 @@ export const copy = {
         "The party server says you sprayed more than this phone signed. We've stopped here, so you can't be charged for it.",
       proof: "Download your signed total",
       proofHint:
-        "Your own proof of what you sprayed, to hold against the party's register. It holds no key. Whoever has it can only have the celebrant paid that much.",
+        "Proof of what you signed for, to hold against the party's register. It doesn't prove that our server took it in. It holds no key. Whoever has it can only have the celebrant paid that much.",
+      proofAbout:
+        "The guest's signature proves what this guest signed for. That the party server accepted it is what the guest's browser was told, and nothing here proves it.",
       proofFailed: "The file wasn't made. Try again.",
     },
     otherTab: "You're spraying from another tab",
@@ -628,6 +630,12 @@ export const copy = {
     total: "sprayed",
     liveTotal: "sprayed in test dollars",
     top: "On the floor",
+    you: "You",
+    earlier: "Notes before that",
+    expand: "Open the hall",
+    shrink: "Back to spraying",
+    close: "Close the hall",
+    live: "Live hall",
     paused: "Short break",
     reconnecting: "Reconnecting",
     finalizing: "Counting it up",

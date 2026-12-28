@@ -1,6 +1,7 @@
 "use client";
 
 import type { WireParty } from "@largesse/core/wire";
+import { Maximize2, Minimize2 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { copy } from "@/content/copy";
 import type { Person } from "@/lib/party/funding";
@@ -10,7 +11,9 @@ import { type Slip, slips } from "@/lib/party/slips";
 import { isLive, type Party } from "@/lib/party/types";
 import { HomeLink } from "../brand";
 import { ButtonLink } from "../button";
+import controls from "../hall/controls.module.css";
 import { LiveHall } from "../hall/live-hall";
+import { SoundControls, useHallSound } from "../hall/sound";
 import { ReloadButton } from "../reload-button";
 import { BudgetStep } from "./budget-step";
 import { Farewell } from "./farewell";
@@ -73,14 +76,14 @@ function Guest({
 
   if (slip && (!me || (isLive(party) && me.state === "open"))) {
     return (
-      <Frame room={room} party={party} connected={connected}>
+      <Frame room={room} party={party} connected={connected} me={me?.id} joined>
         <SprayScreen room={room} party={party} slip={slip} connected={connected} />
       </Frame>
     );
   }
   if (me && slip) {
     return (
-      <Frame room={room} party={party} connected={connected}>
+      <Frame room={room} party={party} connected={connected} me={me.id} joined>
         <Farewell party={party} guest={me} slip={slip} />
       </Frame>
     );
@@ -119,19 +122,29 @@ function Guest({
   );
 }
 
-/** On a wide screen the guest has the hall beside them. On a phone they have both hands full. */
+/**
+ * On a wide screen the guest has the hall beside them. On a phone it comes once they have joined:
+ * a strip above the notes, which a tap opens over the whole screen. It is one and the same hall on
+ * the page's one connection, so nothing starts anew and the notes underneath stay as they were.
+ */
 function Frame({
   room,
   party,
   connected,
+  me,
+  joined = false,
   children,
 }: {
   room: Room | null;
   party: Party;
   connected: boolean;
+  me?: string | undefined;
+  joined?: boolean;
   children: ReactNode;
 }) {
   const [wide, setWide] = useState(false);
+  const [open, setOpen] = useState(false);
+  const sound = useHallSound();
   useEffect(() => {
     const query = window.matchMedia("(min-width: 1024px)");
     const update = () => setWide(query.matches);
@@ -139,15 +152,31 @@ function Frame({
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = ({ key }: KeyboardEvent) => {
+      if (key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
+  const Size = open ? Minimize2 : Maximize2;
   return (
-    <div className={styles.frame}>
-      {wide ? (
-        <section aria-label={copy.hall.pageTitle} className={styles.hall}>
-          <LiveHall room={room} party={party} connected={connected} />
+    <div className={styles.frame} data-joined={joined || undefined}>
+      {wide || joined ? (
+        <section aria-label={copy.hall.live} data-open={open || undefined} className={styles.hall}>
+          <LiveHall room={room} party={party} connected={connected} me={me} onNote={sound.onNote} />
+          <div className={`${controls.controls} ${styles.controls}`}>
+            <SoundControls sound={sound} slider={wide || open} />
+            <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+              <Size aria-hidden="true" />
+              {!open ? copy.hall.expand : isLive(party) ? copy.hall.shrink : copy.hall.close}
+            </button>
+          </div>
         </section>
       ) : null}
-      <main id="content" className={styles.side}>
+      <main id="content" inert={open} className={styles.side}>
         {children}
       </main>
     </div>

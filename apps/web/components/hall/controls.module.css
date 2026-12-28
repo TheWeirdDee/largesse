@@ -1,0 +1,46 @@
+/* The buttons in a corner of the hall. On a phone only their pictures are shown. */
+.controls {
+  display: flex;
+  gap: 0.25rem;
+  background: var(--color-olive-dark);
+  color: var(--color-paper);
+}
+
+.controls button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.45rem;
+  padding-inline: 0.6rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.controls button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.controls input {
+  width: clamp(5.5rem, 12vw, 9rem);
+  min-height: 2.75rem;
+  accent-color: var(--color-paper);
+  cursor: pointer;
+}
+
+.controls svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+@media (max-width: 40rem) {
+  .controls button {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .controls svg {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+}

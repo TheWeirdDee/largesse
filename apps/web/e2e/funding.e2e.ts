@@ -144,7 +144,7 @@ test("a party that ends while the wallet is open takes nobody's money", async ({
   // First the guest changes their mind, and their place is free again.
   wallet.declines = true;
   await fund(phone);
-  await expect(phone.getByText("You declined it in the wallet")).toBeVisible();
+  await expect(phone.getByText("Your wallet declined.")).toBeVisible();
   wallet.declines = false;
   const signatures = wallet.asked;
   wallet.meanwhile = async () => {

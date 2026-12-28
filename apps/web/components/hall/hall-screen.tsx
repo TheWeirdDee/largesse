@@ -1,28 +1,19 @@
 "use client";
 
 import type { WireParty } from "@largesse/core/wire";
-import { Maximize, Minimize, Volume2, VolumeX } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Maximize, Minimize } from "lucide-react";
+import { useEffect, useState } from "react";
 import { copy } from "@/content/copy";
-import { FIRST_VOLUME, HallSound } from "@/lib/hall-sound";
 import { useRoom } from "@/lib/party/hooks";
 import { ReloadButton } from "../reload-button";
+import controls from "./controls.module.css";
 import styles from "./hall-screen.module.css";
 import { LiveHall } from "./live-hall";
+import { SoundControls, useHallSound } from "./sound";
 
 const words = copy.hall;
 
 const REST_AFTER = 4000;
-const MUSIC_FILE = "/sound/talking-drum.mp3";
-
-type Sound = "off" | "starting" | "on" | "failed";
-
-const SOUND_WORDS: Record<Sound, string> = {
-  off: words.soundOff,
-  starting: words.soundStarting,
-  on: words.soundOn,
-  failed: words.soundFailed,
-};
 
 /** True for a few seconds after somebody touches the mouse, the screen or the keyboard. */
 function useAwake(): boolean {
@@ -91,17 +82,7 @@ function useFullScreen(): { isFull: boolean; toggle: () => void } | null {
 /** The projector's page. */
 export function HallScreen({ code, first }: { code: string; first: WireParty | null }) {
   const { room, state } = useRoom(code, null, first);
-  const player = useRef<HallSound | null>(null);
-  const [sound, setSound] = useState<Sound>("off");
-  const [volume, setVolume] = useState(FIRST_VOLUME);
-  const onNote = useCallback(() => player.current?.note(), []);
-  useEffect(
-    () => () => {
-      void player.current?.close();
-      player.current = null;
-    },
-    [],
-  );
+  const sound = useHallSound();
   const awake = useAwake();
   const fullScreen = useFullScreen();
   useNoSleep();
@@ -120,25 +101,6 @@ export function HallScreen({ code, first }: { code: string; first: WireParty | n
     );
   }
 
-  const toggleSound = () => {
-    if (sound === "starting") return;
-    player.current ??= new HallSound(MUSIC_FILE, (isPlaying) =>
-      setSound(isPlaying ? "on" : "failed"),
-    );
-    player.current.setVolume(volume);
-    const isOn = sound === "on";
-    if (!isOn) setSound("starting");
-    const change = isOn ? player.current.disable() : player.current.enable();
-    change.then(
-      () => setSound(isOn ? "off" : "on"),
-      (error: unknown) => {
-        console.warn("Sound isn't available", error);
-        setSound("failed");
-      },
-    );
-  };
-  const Speaker = sound === "on" ? Volume2 : VolumeX;
-
   return (
     <main
       aria-label={words.screen(state.party.name)}
@@ -150,28 +112,10 @@ export function HallScreen({ code, first }: { code: string; first: WireParty | n
         party={state.party}
         connected={state.connected}
         invite
-        onNote={onNote}
+        onNote={sound.onNote}
       />
-      <div className={styles.controls}>
-        <button type="button" aria-pressed={sound === "on"} onClick={toggleSound}>
-          <Speaker aria-hidden="true" />
-          {SOUND_WORDS[sound]}
-        </button>
-        {sound === "on" ? (
-          <input
-            type="range"
-            aria-label={words.volume}
-            min={0}
-            max={100}
-            step={5}
-            value={Math.round(volume * 100)}
-            onChange={(event) => {
-              const next = Number(event.target.value) / 100;
-              setVolume(next);
-              player.current?.setVolume(next);
-            }}
-          />
-        ) : null}
+      <div className={`${controls.controls} ${styles.controls}`}>
+        <SoundControls sound={sound} />
         {fullScreen ? (
           <button type="button" onClick={fullScreen.toggle}>
             {fullScreen.isFull ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
