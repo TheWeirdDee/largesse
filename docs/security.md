@@ -132,13 +132,14 @@ The whole story is in [passkeys.md](passkeys.md). What matters here:
 
 | Who | Can | Can't |
 |---|---|---|
-| The server that pays the fee | Refuse, wait, or send the approval up to about three minutes after saying it didn't | Change the amount, the party, the spraying key or the wait, take money from the account, or use an approval twice. Ten such attempts were refused on testnet: [`experiment.json`](evidence/passkey/experiment.json) |
+| The server that pays the fee | Refuse, wait, or send the approval up to about three minutes after saying it didn't | Change the amount, the party, the spraying key or the wait, take money from the account, or use an approval twice. Ten such attempts were refused on testnet: [`experiment.json`](evidence/passkey/experiment.json). It opens the account, so it could try to keep a key to it. The browser [checks that on Stellar](passkeys.md#whose-account-it-is) and doesn't use such an account |
 | Somebody with the unlocked phone | Approve like its owner | |
-| Whoever controls the website's address | Ask for passkey approvals under its name | Get the passkey itself |
+| Whoever controls the website's address | Ask for passkey approvals under its name, and skip every check the page makes | Get the passkey itself |
 
 The last line is new. With an external wallet, a dishonest copy of this website still has to get past what the
 wallet shows. A passkey prompt shows only the website's name. It is one more reason to keep small amounts
-there, and to move money on to a wallet.
+there, and to move money on to a wallet. The account has one signer and no recovery, so
+[losing the passkey can lose the account](passkeys.md#when-an-account-is-lost).
 
 ## Who a request counts against
 
@@ -195,6 +196,10 @@ account runs low.
   get less and the guest more. It can't pay anybody else, and the register shows both numbers.
 - **Many addresses together** can use up a day's demos, parties or test dollars, because those limits
   are the same for everybody. Running parties aren't affected.
+- **The last place in a party can be paid for twice.** The page and the server both look whether there is room before
+  a budget is funded, and refuse when there isn't. But a budget is opened on Stellar, and a wallet does that without
+  our server. So guests who fund at the same moment can't all fit, and those who don't have to
+  [take their budgets back](recovery.md#a-party-that-fills-up). They lose about 12 hours and no money.
 - **The host's key is a link.** Whoever has the link is the host.
 - **A celebrant's setup link is not a key.** `/receive#G…` holds an address and nothing secret, and the
   part after the # isn't sent to a server. Whoever opens it can only prepare a wallet of their own, and
@@ -205,7 +210,7 @@ account runs low.
 - **A guest who loses their browser's storage** can't spray from that budget any more. What's left comes
   back when the party settles. A private window may forget everything when it closes, and no page can
   find out beforehand.
-- **One server, one disk, no backup.** See the next section.
+- **One server, one disk, no backup.** [What would be lost](#backups) is in the next section.
 - **Pages are drawn by one web server**, which asks for parties from one address. When many pages are
   opened at once it can be refused too. The browser then asks for itself, and the page comes a moment
   later.
@@ -227,33 +232,64 @@ account runs low.
 ### Backups
 
 **There is no backup of the live database today.** Railway only makes volume backups for Pro
-workspaces, and this project is on its trial plan. It answered so when asked for one on
-27 December 2026.
+workspaces, and this project is on its trial plan. A copy by hand needs an SSH key registered with the
+Railway account, which only its owner can do.
 
-A copy can be made by hand while the server runs. The first command needs an SSH key registered with
-the Railway account, which only its owner can do (`railway ssh keys add`):
+**What would be gone if the disk failed**
+
+| Lost | What that means |
+|---|---|
+| The last signed total of every guest in a party that isn't settled | **The one loss that costs somebody money.** The server can't settle that party any more. The celebrant gets what was sprayed only if somebody kept the totals: the host in a downloaded file, or guests with "Download your signed total". Otherwise it goes back to the guests |
+| Every single note, with its time and signature | The history. The last total is worth the same without it |
+| Names: party, host, celebrant, guests, places, and which were hidden | The registers of all parties, finished ones included. Stellar doesn't know any names |
+| The host's access, as a hash | No host page works any more. The party's address on Stellar isn't lost, because it's in the host's file, in guests' browsers and on the ledger |
+| Settlements on their way, with hash and envelope | A sent one still lands or runs out by itself. Nobody can be paid twice, because the contracts don't allow it |
+| Counters: free dollars given, fees paid, demo budgets, contracts made ahead | The day's limits start again. No guest's money is in them |
+
+**What would not be gone**
+
+- **Money.** The server holds none. It's in contracts on Stellar, and every payment and refund already made stays made.
+- **A guest's budget.** The guest takes it back [without us](recovery.md) after about 12 hours.
+- **Proof of a finished party.** Its transactions are public. With a saved totals file
+  [`verify-party`](verification.md) still checks it. The recorded parties are in this repository.
+- **The server's own accounts.** Their secrets are settings and not in the database.
+
+**Making a copy.** It is made by SQLite itself while the server runs, so it is whole and nothing stops:
 
 ```sh
-railway ssh -s relay -- node -e "new (require('node:sqlite').DatabaseSync)(process.env.RELAY_DATABASE_PATH).exec(\"VACUUM INTO '/data/copy.db'\")"
+railway ssh -s relay -i ~/.ssh/largesse_backup -- node -e "new (require('node:sqlite').DatabaseSync)(process.env.RELAY_DATABASE_PATH).exec(\"VACUUM INTO '/data/copy.db'\")"
 railway volume files -v relay-volume download /copy.db ./copy.db
 railway volume files -v relay-volume delete /copy.db
 cd scripts && npx tsx check-backup.ts
 ```
 
-Don't copy `relay.db` itself. While the server runs, its newest notes are in a second file.
-[`check-backup.ts`](../scripts/check-backup.ts) adds up every guest's notes and checks every signature.
+Before the first one, the owner of the Railway account registers a key once:
 
-To put a copy back, upload it under a new name, point `RELAY_DATABASE_PATH` at it and deploy again. The
-old file stays where it is, and pointing the variable back undoes it.
+```sh
+ssh-keygen -t ed25519 -f ~/.ssh/largesse_backup
+railway ssh keys add --key ~/.ssh/largesse_backup.pub --name largesse-backup
+```
+
+Don't copy `relay.db` itself. While the server runs, its newest notes are in a second file. In the rehearsal
+below, the main file alone didn't even have tables in it.
+[`check-backup.ts`](../scripts/check-backup.ts) adds up every guest's notes and checks every signature. The copy
+holds guests' names, so keep it private. Git ignores it.
+
+**Putting one back.** Never over the live file. Upload it under a new name, point `RELAY_DATABASE_PATH` at it and
+deploy again. The old file stays where it is, and pointing the variable back undoes it.
 
 **A copy is older than the party it came from.** Notes accepted after it was made aren't in it. If that
 party goes on or is settled from it, the celebrant gets less. So a copy brings back finished parties and
 their registers. For a party that was still open, use the host's downloaded totals if they are newer.
 
-What was tried: two copies made while 240 pretend guests were spraying, both sound, in 16 and 46 ms. A
-copy with one note removed was refused. A server started from a copy settled every total in it
-(`settler.test.ts`, "a copy of the database put back"). All of that on a laptop. The Railway commands
-above haven't been run.
+**What was tried**
+
+| Where | What | Result |
+|---|---|---|
+| A separate server with accounts of its own, on testnet, 28 December 2026 | The database was copied in the middle of a party of three. The server was stopped, its own database put out of use, and a server started from the copy | All eight tables were the same, row by row: 2 parties, 5 budgets, 29 notes. Every signature was good. The party went on, and $127 of $300 was [settled from the copy](https://stellar.expert/explorer/testnet/tx/6e7bc4a90f1211b0a39e51533fab98fca3735202dcc9f763718562597c6a105c), with $173 back. The ledger agreed with every total |
+| A laptop, pretend ledger | Two copies while 240 pretend guests were spraying | Both sound, in 16 and 46 ms |
+| A laptop, pretend ledger | A copy with one note removed | Refused by the check |
+| **The deployed server** | **Nothing yet.** The commands above haven't been run | Waits for the key |
 
 ## Packages with known problems
 

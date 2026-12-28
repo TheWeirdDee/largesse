@@ -2,7 +2,8 @@
 
 Every place money can be left behind, who can get it out, and where that was tried. "Testnet" means a
 real transaction on Stellar. "Pretend" means tests with a pretend ledger or the network's own test
-environment. None of this was tried on a real phone.
+environment. On a real phone only the first row was tried: the party ended and the unused $3 came back to an
+[iPhone with the xBull wallet](device-checklist.md#what-people-have-found-so-far).
 
 Two facts decide all of it:
 
@@ -31,11 +32,22 @@ Two facts decide all of it:
 | 16 | The money is in a passkey's account and its owner wants it elsewhere | Its owner, on `/recover`: "Move" to any wallet that can hold the dollar | No | Testnet: [$42 moved](https://stellar.expert/explorer/testnet/tx/7ead7a5a5723f335c96e0fb7cd7f62ec44ee95e84416fe9a757e2a9e5eb3289d) |
 | 17 | The server didn't answer, or said no, after a passkey approved a budget | The guest opens the page again. It asks Stellar whether the budget is there. After about three minutes the approval is worth nothing | No. `/recover` finds the budget too | Pretend: "a budget whose opening was cut off is never paid for twice" |
 
+### A party that fills up
+
+A party has 240 places. Nobody can fund a budget through the page once they are taken, and the server doesn't open one for a
+passkey then either. What is left is a race: two or more guests who all see the last place, and whose budgets
+all open before the first of them has joined. One gets the place. The page tells the others "The last place went to somebody
+else", and links to where they take the budget back, as in row 5.
+
+It can't be closed completely. A wallet opens its budget on Stellar without asking us, and the contract doesn't know how
+many places a party has. Nothing is lost, and the party isn't affected. The guest waits about 12 hours for their money.
+Tested with a pretend ledger: `passkeys.simulated.ts`, "nobody pays into a party that has no room for them".
+
 ## With no way out
 
 | What happened | Where the money stays |
 |---|---|
-| A guest or a celebrant lost their passkey, or the website's address is gone for good | In the passkey's account. A passkey works for one web address only. While the address exists anybody can host this page there again, and while both exist the money can be moved to a wallet |
+| A guest or a celebrant lost their passkey [for good](passkeys.md#when-an-account-is-lost), or the website's address is gone | In the passkey's account. A passkey works for one web address only. While the address exists anybody can host this page there again, and while both exist the money can be moved to a wallet |
 | A guest lost the wallet that funded the budget, and the server is gone | In the budget. No other key can move it. While the server is there, ending the party sends it back to that same wallet, which doesn't help either |
 | The celebrant's account can never hold the dollar again | In the party contract. The celebrant's address can't be changed, by us or anybody |
 | Largesse is gone and nobody kept the last signed total | Nothing is stuck, but the gift is lost: the guest gets back what the celebrant should have had |

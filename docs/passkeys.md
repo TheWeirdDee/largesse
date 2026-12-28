@@ -4,7 +4,8 @@ A guest or a celebrant without a Stellar wallet can use a passkey: a face, a fin
 Nothing is installed, and nobody sees a recovery phrase, a network setting, an asset or a lumen.
 
 **This is an experiment on testnet.** It was tried in Chromium with a software passkey, never on a real
-phone. External wallets work as before and stay on the same list.
+phone. The real phone that has held a party used the xBull wallet. External wallets work as before and stay
+on the same list.
 
 ## Before and after
 
@@ -26,9 +27,11 @@ counts them. Making a passkey for the first time can show a second screen of the
 1. The browser makes a passkey and keeps its public key. The private key stays in the device.
 2. Our server opens a small contract on Stellar that obeys only that passkey, and pays in $250 of test
    dollars if its owner means to spray. That contract is the account. Its address starts with C.
-3. To fund a budget, the browser builds the approval itself: this deposit, this party, this spraying key,
+3. The browser reads from Stellar which transaction opened the account, and goes on only if that transaction
+   gave it to this passkey alone. [Why](#whose-account-it-is).
+4. To fund a budget, the browser builds the approval itself: this deposit, this party, this spraying key,
    the 12 hour wait. The passkey signs exactly that. The server puts it in a transaction and pays the fee.
-4. Everything after that is the same as with a wallet. Notes are signed by the key in the browser, the
+5. Everything after that is the same as with a wallet. Notes are signed by the key in the browser, the
    settlement pays the celebrant, and the rest goes back to the account that funded the budget.
 
 **Neither of our contracts changed.** A budget names whoever funded it, and the network asks that account
@@ -43,6 +46,31 @@ brings its own storage, indexer and relayer, and what we need from it is one acc
 |---|---|
 | Account code | `c514d35e…b9e1`, version 0.8.0 |
 | Passkey check | [`CC7EKIHQ…PZIOM3F`](https://stellar.expert/explorer/testnet/contract/CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F) |
+
+### What an approval covers
+
+| | |
+|---|---|
+| Covered by the signature | Every call and its arguments: the channel's code, the dollar, the amount, the spraying key, the party, the wait. For a move or a refund, the contract, the amount and where it goes. Also the account, the network, a number that is used once, and the ledger it runs out in, about three minutes later |
+| Checked by the network | That the passkey signed exactly this, on this website, and that its owner was verified by the device |
+| Left to the server | Whether to send it, and which of its own accounts pays the fee |
+
+So the server can refuse or wait. It can't change anything, and it can't use an approval twice. A page that lies is
+another matter: the browser runs what this website serves, and the passkey's prompt doesn't show the amount.
+
+### Whose account it is
+
+Our server sends the transaction that opens the account. The account's address follows from who sent it and a random
+number, and **says nothing about who holds the keys**. A dishonest server could have opened it with a second key of its own,
+and emptied it later. Until 28 December 2026 the browser didn't check that.
+
+Now it does, for a guest before a budget is funded and for a celebrant before the page says the account is ready. It finds the opening
+through Stellar's own server and compares it byte for byte with the one it asked for: the same code, one
+signer and no extra rules. An address can only be opened once, so if that is how it happened, nobody else has a key. If it
+isn't, the page says so and doesn't use the account. If Stellar doesn't show the opening, the page doesn't use it either
+([`proveOwned`](../apps/web/lib/stellar/passkeys.ts), `passkeys.simulated.ts`, "a server that keeps a key to the account for itself").
+
+An account found again on another device isn't checked a second time. That was done where it was made.
 
 ## The experiment that came first
 
@@ -111,8 +139,8 @@ With real money four things would be different, and none is built:
 - **The passkey only works on this website's address.** If the address is lost for good, nobody can use
   the account again, though it is still on Stellar. An external wallet doesn't have this problem. That is
   why `/recover` offers to move the money to any wallet.
-- **Losing the passkey means losing the account.** There is no second key and no recovery phrase. Phones
-  usually copy passkeys to the owner's Apple or Google account, but we can't check that.
+- **Losing the passkey means losing the account.** There is no second key and no recovery phrase.
+  [When exactly](#when-an-account-is-lost).
 - **The device doesn't say what is being approved.** It shows the website's name and not the amount. The
   page does, and the browser builds what is signed itself instead of signing what a server sends.
 - **The server can sit on an approval.** It could say a budget wasn't opened and still open it within about
@@ -124,6 +152,28 @@ With real money four things would be different, and none is built:
   it is used. That hasn't been tried.
 - **The account code is young.** Stellar calls the kit's software unaudited. OpenZeppelin's contracts
   underneath were audited in another version than this one.
+
+## When an account is lost
+
+The account has one signer, the passkey. We configured no second signer, no guardian and no recovery, and nobody can add
+one without the passkey. So everything depends on whether the passkey still exists somewhere.
+
+| What happened | The account |
+|---|---|
+| The phone is lost, and the passkey was synchronised to the owner's Apple, Google or password manager account | **Fine.** They sign in on a new device, open `/recover`, and choose "A passkey you made here before". The address is stored in the passkey itself |
+| The phone is lost, and the passkey existed only there. Windows Hello and hardware keys often work like this | **Lost for good** |
+| The owner deleted the passkey, and it's gone from every synchronised device | **Lost for good**, unless their password manager can bring it back |
+| The owner lost the Apple or Google account that held it, and every device that had it | **Lost for good** |
+| The browser's storage was cleared | **Fine.** The passkey isn't kept there. The spraying key of an open budget is, so that budget can only be settled or taken back |
+| This website's address is gone for good | **Lost**, until somebody serves the page at that same address. A passkey works for one address only |
+| Largesse's server is gone, and the website is still there | **Fine.** `/recover` doesn't need the server |
+
+"Lost" means the dollars stay in the account and nobody can move them: not the owner, not us, not Stellar. A budget that
+is still open settles as usual, and its refund goes to that same account.
+
+**We don't warn anybody whose passkey exists on one device only.** Browsers do say whether a passkey can be synchronised. The
+app doesn't read it yet. What protects a guest or a celebrant today is moving the money to a wallet on `/recover`
+soon after the party. That needs one approval.
 
 ## Interruptions
 
