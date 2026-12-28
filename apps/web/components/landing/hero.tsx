@@ -82,7 +82,9 @@ export function Hero() {
       <Rain source={play.source} area={area} maxNote={200} className={styles.rain} />
       <div className={styles.words}>
         <p className={styles.support}>{hero.support}</p>
-        <p className={styles.explain}>{hero.explain}</p>
+        <p className={styles.explain}>
+          {hero.explain} <b className="font-[700]">{hero.passkey}</b>
+        </p>
         <div className={styles.actions}>
           <ButtonLink href="/demo" tone="cream">
             {hero.demo}

@@ -1,0 +1,84 @@
+.slider.slider {
+  max-width: none;
+  margin-top: clamp(2rem, 5vw, 4rem);
+}
+
+.slider.slider input::-webkit-slider-runnable-track {
+  background: var(--color-ink);
+}
+
+.slider.slider input::-moz-range-track {
+  background: var(--color-ink);
+}
+
+.piles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(5rem, 14%);
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+.pile {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(1.1rem, 3.4vw, 3rem), 1fr));
+  gap: 0.3rem;
+  align-content: start;
+  min-height: 3rem;
+}
+
+/* One envelope for each payment. */
+.pile i {
+  aspect-ratio: 8 / 5;
+  border: 2px solid var(--color-ink-soft);
+  background:
+    linear-gradient(to top right, transparent 47%, var(--color-ink-soft) 48% 52%, transparent 53%) 0
+    0 / 50% 60% no-repeat,
+    linear-gradient(to top left, transparent 47%, var(--color-ink-soft) 48% 52%, transparent 53%)
+    100% 0 / 50% 60% no-repeat;
+  scale: 1 -1;
+}
+
+.pile[data-ours] {
+  grid-template-columns: 1fr;
+}
+
+.pile[data-ours] i {
+  background: url("/notes/20-small.webp") center / cover;
+  border: 0;
+  aspect-ratio: 2 / 1;
+  scale: none;
+}
+
+.table {
+  width: 100%;
+  margin-top: 2rem;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.table tr {
+  border-bottom: 2px solid var(--color-ink);
+}
+
+.table th,
+.table td {
+  padding: 0.8rem 0.75rem 0.8rem 0;
+  vertical-align: baseline;
+}
+
+.table th {
+  font-weight: 620;
+}
+
+.table td {
+  font-size: clamp(1.7rem, 6vw, 3.4rem);
+}
+
+.table td:last-child,
+.table th:last-child {
+  color: var(--color-brick-deep);
+}
+
+.table th:first-child {
+  width: 38%;
+}

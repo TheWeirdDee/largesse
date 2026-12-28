@@ -1,0 +1,84 @@
+.side {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  overflow: hidden;
+  padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 3.4vw, 3rem);
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: clamp(19rem, 32vw, 26rem);
+}
+
+.alert {
+  display: grid;
+  gap: 0.1rem;
+  max-width: 21rem;
+  margin-block: auto;
+  padding: 1rem 1.1rem;
+  border: 1.5px solid var(--color-paper-edge);
+  background: #fff;
+  font-size: 1.0625rem;
+}
+
+.alert b {
+  margin-bottom: 0.4rem;
+}
+
+.disc {
+  position: absolute;
+  top: -12%;
+  right: -10%;
+  width: min(80%, 34rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-brick);
+}
+
+.notes span {
+  position: absolute;
+  width: clamp(9rem, 38%, 17rem);
+  filter: drop-shadow(0 12px 14px rgb(12 15 8 / 0.4));
+}
+
+.notes span:nth-child(1) {
+  top: 0;
+  left: 4%;
+  rotate: -13deg;
+}
+
+.notes span:nth-child(2) {
+  top: 2%;
+  right: 4%;
+  rotate: 17deg;
+}
+
+.notes span:nth-child(3) {
+  top: 38%;
+  left: 30%;
+  rotate: 6deg;
+}
+
+.notes span:nth-child(4) {
+  right: 0;
+  bottom: 22%;
+  rotate: -21deg;
+}
+
+.name {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  margin-top: auto;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 1rem;
+  box-shadow: var(--shadow-lift);
+  font-size: clamp(1.7rem, 5vw, 3rem);
+}

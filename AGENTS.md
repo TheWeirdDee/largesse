@@ -10,7 +10,7 @@ code, person or agent.
 | Path | What it is |
 |---|---|
 | `apps/web` | Next.js app: landing page, guest, host, hall, demo, register, evidence, recovery |
-| `apps/web/content/copy.ts` | Every sentence the app shows |
+| `apps/web/content` | Every sentence the app shows. `copy.ts` has most of them, `landing.ts` and `architecture.ts` the longer parts of the front page |
 | `apps/web/lib/party` | The live connection, the spraying state machine, funding and recovery |
 | `apps/web/e2e` | Whole parties in real browsers, page checks and speed measurements |
 | `apps/relay` | Party server: Hono, WebSockets, SQLite and the settlement worker |
@@ -91,6 +91,6 @@ server.
 
 - TypeScript is strict. No `any`, no `@ts-ignore`, no `@ts-expect-error`, no swallowed errors.
 - Exact dependency versions, and few of them.
-- Sentences live in `copy.ts`: plain, short, dollars only.
+- Sentences live in `apps/web/content`: plain, short, dollars only.
 - Every page works from 320 pixels wide to a projector, with a keyboard, and with reduced motion.
 - One logical change per commit, with a short message that says what it does.

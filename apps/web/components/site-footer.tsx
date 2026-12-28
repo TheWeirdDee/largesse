@@ -23,6 +23,9 @@ const sides = [
     title: footer.notes,
     links: [
       { href: "/how", label: nav.how },
+      { href: "/#why-stellar", label: nav.why },
+      { href: "/#under-the-hood", label: footer.hood },
+      { href: "/#business", label: footer.business },
       { href: "/evidence", label: nav.evidence },
       { href: "/credits", label: footer.credits },
       { href: SOURCE_URL, label: footer.source },

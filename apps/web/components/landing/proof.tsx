@@ -1,22 +1,29 @@
-import { formatDollars } from "@largesse/core/money";
+import { formatDollars, parseAmount } from "@largesse/core/money";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { copy } from "@/content/copy";
-import { biggestBatch, biggestParty, runById, seconds } from "@/lib/evidence";
-import { explorerTransaction, shorten } from "@/lib/network";
+import { tested } from "@/content/landing";
+import { biggestBatch, biggestParty, runById, seconds, suitesIn } from "@/lib/evidence";
+import { explorerTransaction, SOURCE_URL, shorten } from "@/lib/network";
 
 const { proof } = copy.landing;
 
 /** A few recorded transactions, typed up like a ledger. Every figure comes from the evidence file. */
 export function Proof() {
   const [party, batch] = [biggestParty(), biggestBatch()];
-  const [recovery, bad] = [runById("recovery"), runById("bad-items")];
+  const [mixed, recovery, bad] = [runById("mixed"), runById("recovery"), runById("bad-items")];
   const rows = [
     party && {
       what: proof.rows.party(party.guests),
       note: proof.rows.partyNote(formatDollars(BigInt(party.total)), party.transactions.length),
       took: seconds(party.settleMs),
       hash: party.transactions[0],
+    },
+    mixed && {
+      what: tested.rows.mixed,
+      note: tested.rows.mixedNote(formatDollars(parseAmount(mixed.total ?? "0"))),
+      took: null,
+      hash: mixed.transactions.at(-1)?.hash,
     },
     batch && {
       what: proof.rows.batch(batch.guests),
@@ -78,7 +85,56 @@ export function Proof() {
             ) : null,
           )}
         </ul>
+        <Tested />
       </div>
     </section>
+  );
+}
+
+const places = ["code", "simulated", "deployed"] as const;
+
+/** How much was tried where. Kept apart, because a pretend ledger and a real phone aren't the same. */
+function Tested() {
+  const links = [
+    { href: `/r/${tested.register}`, label: tested.more.register },
+    { href: `${SOURCE_URL}/blob/main/docs/verification.md`, label: tested.more.check },
+    { href: SOURCE_URL, label: tested.more.source },
+  ];
+  return (
+    <div className="lg:col-span-12 lg:mt-8">
+      <h3 className="headline text-[clamp(1.75rem,5vw,2.5rem)]">{tested.title}</h3>
+      <p className="mt-2 text-lg">{tested.text}</p>
+      <dl className="mt-6 grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+        {places.map((where) => (
+          <div key={where} className="border-t-2 border-ink pt-4">
+            <dt className="font-[680]">{tested.where[where].title}</dt>
+            <dd>
+              <span className="figures my-2 block text-[2.4rem]">
+                {tested.tests(suitesIn(where).reduce((sum, { tests }) => sum + tests, 0))}
+              </span>
+              {tested.where[where].text}
+            </dd>
+          </div>
+        ))}
+        <div className="border-t-2 border-brick pt-4">
+          <dt className="font-[680]">{tested.phones}</dt>
+          <dd>
+            <span className="figures my-2 block text-[2.4rem]">{tested.few}</span>
+            {tested.phonesText}
+          </dd>
+        </div>
+      </dl>
+      <p className="mt-6 flex flex-wrap gap-x-8">
+        {links.map(({ href, label }) => (
+          <Link
+            key={href}
+            href={href}
+            className="link inline-flex min-h-11 items-center font-[640]"
+          >
+            {label}
+          </Link>
+        ))}
+      </p>
+    </div>
   );
 }

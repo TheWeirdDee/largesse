@@ -105,6 +105,12 @@ export default function HowPage() {
               <ButtonLink href="/demo" tone="cream">
                 {words.try}
               </ButtonLink>
+              <Link
+                href="/#under-the-hood"
+                className="link inline-flex min-h-11 items-center font-[650]"
+              >
+                {copy.site.footer.hood}
+              </Link>
               <Link href="/evidence" className="link inline-flex min-h-11 items-center font-[650]">
                 {copy.landing.proof.all}
               </Link>

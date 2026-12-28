@@ -11,6 +11,7 @@ import { ButtonLink } from "./button";
 const { nav } = copy.site;
 const links = [
   { href: "/how", label: nav.how },
+  { href: "/#why-stellar", label: nav.why },
   { href: "/#join", label: nav.join },
   { href: "/host", label: nav.host },
 ];

@@ -1,0 +1,101 @@
+import { expect, test } from "@playwright/test";
+import { parts, steps } from "../content/architecture";
+import { look } from "./look";
+
+/** The front page's drawing and slider, by mouse and by keyboard, moving and still. */
+const WIDE = { width: 1440, height: 900 };
+const PHONE = { width: 390, height: 844 };
+
+for (const [kind, size] of Object.entries({ wide: WIDE, phone: PHONE })) {
+  test(`every step under the hood says who sends what, ${kind}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const hood = page.locator("#under-the-hood");
+    for (const [i, step] of steps.entries()) {
+      await expect(hood.getByRole("heading", { name: step.title, exact: true })).toBeVisible();
+      await expect(hood.getByText(step.text)).toBeVisible();
+      for (const { label } of step.hops) {
+        await expect(
+          hood.getByText(label, { exact: true }).filter({ visible: true }).first(),
+        ).toBeVisible();
+      }
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide, step.title).toBeLessThanOrEqual(size.width);
+      if (i < steps.length - 1) await hood.getByRole("button", { name: "Next" }).click();
+    }
+    await expect(hood.getByRole("button", { name: "Next" })).toBeDisabled();
+    await hood.scrollIntoViewIfNeeded();
+    await look(page, `hood-${kind}`);
+  });
+}
+
+test("every part explains itself and links to its code", async ({ page }) => {
+  await page.setViewportSize(WIDE);
+  await page.goto("/");
+  const hood = page.locator("#under-the-hood");
+  for (const { name, text, code } of Object.values(parts)) {
+    const part = hood.getByRole("button", { name }).filter({ visible: true });
+    await part.focus();
+    await page.keyboard.press("Enter");
+    await expect(part).toHaveAttribute("aria-pressed", "true");
+    await expect(hood.getByText(text)).toBeVisible();
+    await expect(hood.getByRole("link", { name: /See the code/ })).toHaveAttribute(
+      "href",
+      new RegExp(`${code}$`),
+    );
+  }
+});
+
+test("it plays by itself only when asked, can be stopped, and ends", async ({ page }) => {
+  await page.clock.install();
+  await page.setViewportSize(WIDE);
+  await page.goto("/");
+  const hood = page.locator("#under-the-hood");
+  const at = (step: number) =>
+    expect(hood.getByText(`Step ${step} of ${steps.length}`, { exact: true })).toBeVisible();
+  await page.clock.runFor(30_000);
+  await at(1);
+
+  await hood.getByRole("button", { name: "Play", exact: true }).click();
+  await page.clock.runFor(6_500);
+  await at(2);
+  await hood.getByRole("button", { name: "Pause", exact: true }).click();
+  await page.clock.runFor(30_000);
+  await at(2);
+
+  await hood.getByRole("button", { name: "Play", exact: true }).click();
+  for (let i = 0; i < 40; i++) await page.clock.runFor(2_000);
+  await at(steps.length);
+  await hood.getByRole("button", { name: "Play again" }).click();
+  await at(1);
+});
+
+test("fifty notes cost fifty approvals with a payment link, and one here", async ({ page }) => {
+  await page.goto("/");
+  const slider = page.getByRole("slider", { name: /Notes you spray tonight/ });
+  const approvals = page.getByRole("row", { name: /Times you approve/ });
+  await expect(approvals).toContainText("501");
+  await slider.focus();
+  await page.keyboard.press("Home");
+  await expect(approvals.getByRole("cell")).toHaveText(["1", "1"]);
+  await page.keyboard.press("ArrowRight");
+  await expect(approvals.getByRole("cell")).toHaveText(["2", "1"]);
+});
+
+test("the menu and the footer lead to every section they name", async ({ page }) => {
+  await page.setViewportSize(WIDE);
+  await page.goto("/how");
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Why Stellar" })
+    .click();
+  await expect(page.getByRole("heading", { name: "Why Stellar?" })).toBeInViewport();
+  for (const [link, heading] of [
+    ["Under the hood", "Under the hood"],
+    ["How it could earn", "How it could earn its keep"],
+  ] as const) {
+    await page.getByRole("contentinfo").getByRole("link", { name: link }).click();
+    await expect(page.getByRole("heading", { name: heading })).toBeInViewport();
+  }
+});

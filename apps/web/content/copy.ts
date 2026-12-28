@@ -22,6 +22,7 @@ export const copy = {
     nav: {
       label: "Main",
       how: "How it works",
+      why: "Why Stellar",
       join: "Join a party",
       host: "Start a party",
       demo: "Try the demo",
@@ -50,6 +51,8 @@ export const copy = {
       guests: "Guests",
       hosts: "Hosts",
       notes: "Sleeve notes",
+      hood: "Under the hood",
+      business: "How it could earn",
       recover: "Take back a budget",
       credits: "Photo and music credits",
       source: "Source code",
@@ -68,9 +71,10 @@ export const copy = {
   landing: {
     hero: {
       title: ["Spray from", "anywhere."],
-      support: "Celebrate the people you love back home, even when you cannot be there.",
+      support: "Be there, even when you can't.",
       explain:
-        "Flick a note on your phone. It falls on the screen at the party with your name on it, and the person you're celebrating gets the money.",
+        "Set a budget once, then flick notes on your phone. Each one falls on the screen at the party with your name on it. When the party ends, the person you're celebrating is paid and what you didn't spray comes back.",
+      passkey: "No wallet? Your face or finger is enough.",
       demo: "Try the demo",
       host: "Start a party",
       code: "Have a party code?",
@@ -85,7 +89,7 @@ export const copy = {
       title: "You can be miles away without missing the moment.",
       paragraphs: [
         "At a Nigerian party you don't slip someone an envelope. You dance up to them and put money on them, note by note, while the band sings your name.",
-        "From abroad, that turns into a bank transfer nobody sees. Largesse gives you back the walk to the front.",
+        "From abroad you can send the money. You can't send the walk to the front. That walk is what Largesse gives back.",
       ],
       captions: {
         family: "Everybody dressed for it.",
@@ -121,7 +125,7 @@ export const copy = {
         },
         {
           title: "You set a budget",
-          text: "Pick what you're happy to spray tonight and approve it in your wallet. It waits in a contract that can only pay the celebrant or go back to you.",
+          text: "Pick what you're happy to spray tonight and approve it once, with your wallet or a passkey. It waits in a contract that can only pay the celebrant or go back to you.",
           object: "Budget",
         },
         {
