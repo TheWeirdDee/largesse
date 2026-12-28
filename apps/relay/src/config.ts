@@ -1,4 +1,5 @@
 import { Asset, Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
+import { GRANTS_PER_DAY, MOST_GRANTS_PER_DAY } from "./demo.js";
 
 export interface Config {
   port: number;
@@ -19,6 +20,8 @@ export interface Config {
   faucet: Keypair;
   /** Guests of the demo parties. */
   pool: Keypair[];
+  /** Test accounts opened and test dollars given in a day, to everybody together. */
+  grantsPerDay: number;
   /** An account of ours that stands in for a celebrant. */
   testCelebrant: string;
 }
@@ -51,6 +54,14 @@ export function readConfig(env: Environment): Config {
     if (passphrase !== Networks.TESTNET) throw new Error("Largesse only runs on Stellar testnet");
     return passphrase;
   };
+  const upTo = (name: string, most: number, usual: number): number => {
+    const value = env[name]?.trim();
+    if (!value) return usual;
+    if (!/^\d{1,6}$/.test(value) || Number(value) < 1 || Number(value) > most) {
+      throw new Error(`${name} has to be a whole number from 1 to ${most}`);
+    }
+    return Number(value);
+  };
   return {
     port: Number(env.PORT ?? env.RELAY_PORT ?? 8787),
     databasePath: need("RELAY_DATABASE_PATH"),
@@ -65,6 +76,7 @@ export function readConfig(env: Environment): Config {
     settler: key("RELAY_SETTLER_SECRET", need("RELAY_SETTLER_SECRET")),
     faucet: key("RELAY_FAUCET_SECRET", need("RELAY_FAUCET_SECRET")),
     pool: list("DEMO_POOL_SECRETS").map((secret) => key("DEMO_POOL_SECRETS", secret)),
+    grantsPerDay: upTo("RELAY_GRANTS_PER_DAY", MOST_GRANTS_PER_DAY, GRANTS_PER_DAY),
     testCelebrant: need("DEMO_CELEBRANT_ADDRESS"),
   };
 }

@@ -33,6 +33,17 @@ describe("the server's settings", () => {
     expect(() => readConfig(wrong)).toThrow("only runs on Stellar testnet");
   });
 
+  it("say how many new accounts a day may cost, within what the faucet can pay", () => {
+    const grants = (value?: string) =>
+      readConfig({ ...settings(), RELAY_GRANTS_PER_DAY: value }).grantsPerDay;
+    expect(grants()).toBe(600);
+    expect(grants("")).toBe(600);
+    expect(grants("750")).toBe(750);
+    for (const wrong of ["0", "-1", "2001", "1e3", "lots"]) {
+      expect(() => grants(wrong)).toThrow("whole number from 1 to 2000");
+    }
+  });
+
   it("never repeat a key that is wrong", () => {
     const mistyped = `${secret().slice(0, -1)}!`;
     const read = () => readConfig({ ...settings(), RELAY_SETTLER_SECRET: mistyped });

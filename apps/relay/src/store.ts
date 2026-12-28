@@ -228,6 +228,15 @@ const number = (row: Row, column: string): number => {
   if (typeof value !== "number") throw new TypeError(`${column} is not a number`);
   return value;
 };
+/** How many there were lately, and when the first of them was. */
+export interface Recent {
+  count: number;
+  first: number | null;
+}
+const recent = (row: Row | undefined): Recent => ({
+  count: row ? number(row, "n") : 0,
+  first: row && row.first !== null ? number(row, "first") : null,
+});
 const maybeUnits = (row: Row, column: string) =>
   row[column] === null ? null : BigInt(text(row, column));
 
@@ -447,11 +456,12 @@ export class Store {
       .map((row) => text(row, "code"));
   }
 
-  partiesSince(demo: boolean, since: number): number {
-    const row = this.#sql(
-      "SELECT count(*) AS n FROM parties WHERE demo = ? AND created_at >= ?",
-    ).get(demo ? 1 : 0, since);
-    return row ? number(row, "n") : 0;
+  recentParties(demo: boolean, since: number): Recent {
+    return recent(
+      this.#sql(
+        "SELECT count(*) AS n, min(created_at) AS first FROM parties WHERE demo = ? AND created_at >= ?",
+      ).get(demo ? 1 : 0, since),
+    );
   }
 
   // Guests
@@ -723,6 +733,29 @@ export class Store {
 
   addGrant(address: string) {
     this.#sql("INSERT INTO grants (address, at) VALUES (?, ?)").run(address, Date.now());
+  }
+
+  /** `G` for wallets and `C` for accounts that belong to a passkey. */
+  recentGrants(since: number, kind: "G" | "C"): Recent {
+    return recent(
+      this.#sql(
+        "SELECT count(*) AS n, min(at) AS first FROM grants WHERE at >= ? AND substr(address, 1, 1) = ?",
+      ).get(since, kind),
+    );
+  }
+
+  recentDemoBudgets(since: number): Recent {
+    return recent(
+      this.#sql("SELECT count(*) AS n, min(at) AS first FROM demo_budgets WHERE at >= ?").get(
+        since,
+      ),
+    );
+  }
+
+  recentSponsored(since: number): Recent {
+    return recent(
+      this.#sql("SELECT count(*) AS n, min(at) AS first FROM sponsored WHERE at >= ?").get(since),
+    );
   }
 
   countGrants(since: number, address?: string): number {

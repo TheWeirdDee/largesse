@@ -1,20 +1,26 @@
 import type { HttpBindings } from "@hono/node-server";
 import { hexToBytes, PUBLIC_KEY_BYTES } from "@largesse/core";
-import type { ApiError, JoinBody, NetworkReply, SponsorReply } from "@largesse/core/wire";
+import type {
+  AllowancesReply,
+  ApiError,
+  JoinBody,
+  NetworkReply,
+  SponsorReply,
+} from "@largesse/core/wire";
 import { StrKey } from "@stellar/stellar-sdk";
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import type { Chain } from "./chain.js";
-import { accountReply, type Demo } from "./demo.js";
+import { accountReply, allowanceOf, DAY, type Demo } from "./demo.js";
 import { messageOf, Refused } from "./errors.js";
 import type { Hub } from "./hub.js";
 import { Input } from "./input.js";
 import { type Allowances, clientOf, Doors } from "./limits.js";
 import { log } from "./log.js";
-import { type Parties, sha256 } from "./parties.js";
+import { PARTIES_PER_DAY, type Parties, sha256 } from "./parties.js";
 import type { Places } from "./places.js";
-import type { Sponsor } from "./sponsor.js";
+import { SPONSORED_PER_DAY, type Sponsor } from "./sponsor.js";
 import type { Store } from "./store.js";
 
 const STATUS: Record<ApiError, 400 | 403 | 404 | 409 | 429 | 502 | 503> = {
@@ -134,6 +140,14 @@ export function createHttp({
   };
 
   app.get("/health", (context) => context.json({ ok: true, watching: hub.watching }));
+  app.get("/allowances", (context) => {
+    const since = Date.now() - DAY;
+    return context.json({
+      ...demo.allowances(),
+      parties: allowanceOf(PARTIES_PER_DAY, store.recentParties(false, since)),
+      passkeyBudgets: allowanceOf(SPONSORED_PER_DAY, store.recentSponsored(since)),
+    } satisfies AllowancesReply);
+  });
   app.get("/network", (context) => context.json(network));
 
   app.get("/accounts/:address", async (context) => {

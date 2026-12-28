@@ -33,6 +33,7 @@ export interface RelayOptions {
   allowedOrigins: string[];
   addressHeader: string | null;
   network: NetworkReply;
+  grantsPerDay?: number;
   chain: Chain;
 }
 
@@ -43,7 +44,7 @@ export async function startRelay(options: RelayOptions) {
   const hub = new Hub();
   const settler: Settler = new Settler(store, chain, () => parties);
   const parties = new Parties(store, chain, hub, network, () => settler.kick());
-  const demo = new Demo(store, chain, parties, network.testCelebrant);
+  const demo = new Demo(store, chain, parties, network.testCelebrant, options.grantsPerDay);
   const places = new Places(store, chain, network.passphrase, (code, guest) =>
     parties.join(code, guest),
   );

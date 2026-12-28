@@ -74,7 +74,8 @@ export const ALLOWED = {
   party: [60, 40 / DAY],
   demo: [150, 100 / DAY],
   demoBudget: [400, 300 / DAY],
-  walletGrant: [160, 120 / DAY],
+  /** A new wallet takes two. Sixty people from one address at once, and thirty more a day. */
+  walletGrant: [120, 60 / DAY],
   /** Budgets opened with a passkey, where the fee is ours. */
   sponsored: [240, 200 / DAY],
   /** Questions we pass on to a public Stellar server. A join that works isn't counted. */

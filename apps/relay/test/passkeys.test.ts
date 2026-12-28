@@ -166,7 +166,9 @@ describe("an account for a passkey", () => {
 
   it("stops being free when the day's share is gone", async () => {
     const { chain, store, arrive } = await server();
-    for (let i = 0; i < GRANTS_PER_DAY; i++) store.addGrant("somebody");
+    const { address: somebody } = await arrive({ dollars: false });
+    chain.passkeys.clear();
+    for (let i = 1; i < GRANTS_PER_DAY; i++) store.addGrant(somebody);
     expect((await arrive()).reply).toMatchObject({ status: 503, body: { error: "busy" } });
     expect(chain.passkeys.size).toBe(0);
   });

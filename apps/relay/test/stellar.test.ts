@@ -31,6 +31,7 @@ const testnet = () =>
     settler: key,
     faucet: key,
     pool: [key],
+    grantsPerDay: 1,
     testCelebrant: key.publicKey(),
   });
 

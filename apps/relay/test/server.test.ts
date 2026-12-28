@@ -3,6 +3,7 @@ import { connect } from "node:net";
 import { dollars, hexToBytes } from "@largesse/core";
 import { verifyCommitment } from "@largesse/core/verify";
 import {
+  type AllowancesReply,
   type ClientMessage,
   MAX_GUESTS,
   type ServerMessage,
@@ -848,6 +849,43 @@ describe("limits", () => {
       status: 400,
       body: { error: "receive" },
     });
+  });
+
+  it("keep a way in for wallets when passkeys used up their share, and the other way round", async () => {
+    const server = await relay();
+    const wallet = Keypair.random().publicKey();
+    const passkey = newContract();
+    const left = async () => {
+      const reply: AllowancesReply = JSON.parse(
+        await (await fetch(`${server.base}/allowances`)).text(),
+      );
+      return reply;
+    };
+    expect(await left()).toMatchObject({
+      wallets: { limit: 480, left: 480, nextAt: null },
+      passkeys: { limit: 480, left: 480 },
+      demos: { limit: 500, left: 500 },
+    });
+    // Strangers from many addresses take everything one kind may have.
+    for (let i = 0; i < 480; i++) server.store.addGrant(passkey);
+    const { wallets, passkeys } = await left();
+    expect([wallets.left, passkeys.left]).toEqual([120, 0]);
+    expect(passkeys.nextAt).toBeGreaterThan(Date.now());
+
+    server.chain.holders.set(wallet, 0n);
+    expect((await server.post(`/accounts/${wallet}/dollars`, {})).status).toBe(200);
+    expect((await left()).wallets.left).toBe(119);
+    expect((await server.post("/demo", { token: TOKEN_A })).status).toBe(201);
+
+    for (let i = 0; i < 119; i++) server.store.addGrant(wallet);
+    const late = Keypair.random().publicKey();
+    server.chain.holders.set(late, 0n);
+    expect(await server.post(`/accounts/${late}/dollars`, {})).toMatchObject({
+      status: 503,
+      body: { error: "busy" },
+      retryAfter: 3600,
+    });
+    expect(server.chain.holders.get(late)).toBe(0n);
   });
 
   it("stop helping one wallet after a few times", async () => {

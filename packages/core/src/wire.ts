@@ -253,6 +253,25 @@ export interface BudgetReply {
 }
 
 /** Which of our accounts will open a passkey's account. Its address follows from this and the salt. */
+/** What is left of something we pay for, over the last 24 hours. */
+export interface Allowance {
+  limit: number;
+  left: number;
+  /** When the next one comes free, if any are in use. */
+  nextAt: number | null;
+}
+
+/** For whoever runs the server or is about to test on it. Nothing in it is about a visitor. */
+export interface AllowancesReply {
+  /** Test accounts opened and test dollars given. A new wallet or passkey takes two. */
+  wallets: Allowance;
+  passkeys: Allowance;
+  demos: Allowance;
+  demoBudgets: Allowance;
+  parties: Allowance;
+  passkeyBudgets: Allowance;
+}
+
 export interface SponsorReply {
   sponsor: string;
 }

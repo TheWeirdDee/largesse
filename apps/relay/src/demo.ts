@@ -1,14 +1,20 @@
 import { dollars, type Holder, hexToBytes, type Passkey } from "@largesse/core";
-import { type AccountReply, type BudgetReply, FEES } from "@largesse/core/wire";
+import {
+  type AccountReply,
+  type Allowance,
+  type AllowancesReply,
+  type BudgetReply,
+  FEES,
+} from "@largesse/core/wire";
 import { StrKey } from "@stellar/stellar-sdk";
 import type { Chain, Deployed } from "./chain.js";
 import { messageOf, Refused } from "./errors.js";
 import { Shared } from "./limits.js";
 import { log } from "./log.js";
 import { type Parties, sha256 } from "./parties.js";
-import type { Store } from "./store.js";
+import type { Recent, Store } from "./store.js";
 
-const DAY = 24 * 60 * 60 * 1000;
+export const DAY = 24 * 60 * 60 * 1000;
 /** Said when a day's total is used up. It frees up a little at a time. */
 const AN_HOUR = 3600;
 export const DEMO_BUDGET = dollars(200n);
@@ -26,6 +32,15 @@ export const BUDGETS_PER_DAY = 2000;
 export const GRANTS_PER_NEW_WALLET = 2;
 /** Room for a full party of new wallets. Opening an account costs our faucet 5 test lumens. */
 export const GRANTS_PER_DAY = 600;
+/** What a faucet filled by `relay-accounts.ts` can pay for in one day. */
+export const MOST_GRANTS_PER_DAY = 2000;
+/**
+ * Wallets and passkeys share the day's total, but neither can use the last fifth of it. Whatever
+ * happens to one of them, people can still come in the other way.
+ */
+const KEPT_FOR_THE_OTHER = 1 / 5;
+/** Said in the log while there is still time to do something about it. */
+const RUNNING_LOW = 1 / 4;
 /** Twice what it takes, for when Stellar fails us. */
 const GRANTS_PER_WALLET = 2 * GRANTS_PER_NEW_WALLET;
 /** An RPC node can be a ledger or two behind the one that confirmed what we sent. */
@@ -54,6 +69,7 @@ export class Demo {
     private readonly chain: Chain,
     private readonly parties: Parties,
     private readonly celebrant: string,
+    private readonly grantsPerDay = GRANTS_PER_DAY,
     private readonly pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)),
   ) {}
 
@@ -80,7 +96,7 @@ export class Demo {
   async #start(token: string): Promise<string> {
     const known = this.store.partyByToken(sha256(token));
     if (known) return known.code;
-    const today = this.store.partiesSince(true, Date.now() - DAY) + this.#starting;
+    const today = this.store.recentParties(true, Date.now() - DAY).count + this.#starting;
     if (today >= DEMOS_PER_DAY || this.store.isNearlyFull()) throw new Refused("busy", AN_HOUR);
     this.#starting++;
     try {
@@ -191,13 +207,41 @@ export class Demo {
 
   /** Counted before anything is sent, so an account that keeps failing doesn't cost for ever. */
   #grant(address: string) {
-    if (
-      this.store.countGrants(Date.now() - DAY) >= GRANTS_PER_DAY ||
-      this.store.countGrants(0, address) >= GRANTS_PER_WALLET
-    ) {
-      throw new Refused("busy", AN_HOUR);
+    const kind = StrKey.isValidContract(address) ? "passkeys" : "wallets";
+    const { left, limit, nextAt } = this.grants(kind);
+    if (left === 0) {
+      const wait = Math.ceil(((nextAt ?? 0) - Date.now()) / 1000);
+      throw new Refused("busy", Math.max(60, Math.min(wait, AN_HOUR)));
     }
+    if (this.store.countGrants(0, address) >= GRANTS_PER_WALLET) throw new Refused("busy", AN_HOUR);
     this.store.addGrant(address);
+    if (left - 1 === Math.floor(limit * RUNNING_LOW)) {
+      log("test dollars for new accounts run low", { kind, left: left - 1, limit });
+    }
+  }
+
+  /** What one kind of account can still get today. */
+  grants(kind: "wallets" | "passkeys"): Allowance {
+    const since = Date.now() - DAY;
+    const wallets = this.store.recentGrants(since, "G");
+    const passkeys = this.store.recentGrants(since, "C");
+    const mine = kind === "wallets" ? wallets : passkeys;
+    const limit = Math.ceil(this.grantsPerDay * (1 - KEPT_FOR_THE_OTHER));
+    const everybody = this.grantsPerDay - wallets.count - passkeys.count;
+    const left = Math.max(0, Math.min(limit - mine.count, everybody));
+    const first = limit <= mine.count ? mine.first : earliest(wallets.first, passkeys.first);
+    return { limit, left, nextAt: first === null ? null : first + DAY };
+  }
+
+  /** The rest of what is ours to give away in a day. */
+  allowances(): Pick<AllowancesReply, "wallets" | "passkeys" | "demos" | "demoBudgets"> {
+    const since = Date.now() - DAY;
+    return {
+      wallets: this.grants("wallets"),
+      passkeys: this.grants("passkeys"),
+      demos: allowanceOf(DEMOS_PER_DAY, this.store.recentParties(true, since)),
+      demoBudgets: allowanceOf(BUDGETS_PER_DAY, this.store.recentDemoBudgets(since)),
+    };
   }
 
   /** Does what an account needs, and answers with what the ledger shows afterwards. */
@@ -250,3 +294,12 @@ export const accountReply = ({ state, exists, dollars, lumens }: Holder): Accoun
   dollars: dollars === null ? null : String(dollars),
   lumens: String(lumens),
 });
+
+export const allowanceOf = (limit: number, { count, first }: Recent): Allowance => ({
+  limit,
+  left: Math.max(0, limit - count),
+  nextAt: first === null ? null : first + DAY,
+});
+
+const earliest = (a: number | null, b: number | null) =>
+  a === null || b === null ? (a ?? b) : Math.min(a, b);

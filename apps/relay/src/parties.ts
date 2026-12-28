@@ -72,7 +72,7 @@ export class Parties {
     const tokenHash = sha256(token);
     const known = this.store.partyByToken(tokenHash);
     if (known) return known.code;
-    const today = this.store.partiesSince(false, Date.now() - DAY) + this.#creating;
+    const today = this.store.recentParties(false, Date.now() - DAY).count + this.#creating;
     if (today >= PARTIES_PER_DAY || this.store.isNearlyFull()) throw new Refused("busy", AN_HOUR);
     this.#creating++;
     try {
