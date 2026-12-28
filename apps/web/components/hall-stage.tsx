@@ -101,7 +101,7 @@ export function HallStage({
                   <b>${last.denomination}</b>
                 </span>
               </p>
-            ) : (
+            ) : finale ? null : (
               <p className={styles.first}>{copy.hall.waiting}</p>
             )}
           </div>
