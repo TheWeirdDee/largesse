@@ -158,7 +158,7 @@ test("a phone that can't get through keeps its notes", async ({ browser }) => {
 
   reachable = false;
   await phone.reload();
-  await expect(phone.getByText("Reconnecting")).toBeVisible();
+  await expect(phone.getByRole("main").getByText("Reconnecting")).toBeVisible();
   await flick(phone, 5);
   await expect(
     phone.getByText("Saved on this phone. It hasn't reached the party yet."),

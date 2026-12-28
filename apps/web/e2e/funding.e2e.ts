@@ -152,7 +152,7 @@ test("a party that ends while the wallet is open takes nobody's money", async ({
   };
   await fund(phone);
   await expect.poll(() => wallet.asked).toBe(signatures + 1);
-  await expect(phone.getByRole("button", { name: "Fund $20" })).toHaveCount(0);
+  await expect(phone.getByText(/The party ended before you paid/)).toBeVisible();
   await look(phone, "funding-ended-meanwhile");
   expect(sent).toBe(0);
 });
