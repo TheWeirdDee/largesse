@@ -1,6 +1,6 @@
-import { randomBytes } from "node:crypto";
+import { generateKeyPairSync, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page, type Route, test } from "@playwright/test";
 import { NETWORK } from "../lib/network";
 import { look } from "./look";
 import { TestPasskeys } from "./passkey";
@@ -44,9 +44,8 @@ async function phoneOf(browser: Browser) {
   return { phone, passkeys: await TestPasskeys.on(phone) };
 }
 
-async function newParty(celebrantAddress?: string) {
+async function newParty(celebrantAddress?: string, token = randomBytes(32).toString("hex")) {
   const address = celebrantAddress ?? (await make(""));
-  const token = randomBytes(32).toString("hex");
   const details = { name: "Mama turns 60", celebrantName: "Mama", hostName: "Kemi", date: null };
   const response = await fetch(`${RELAY}/parties`, {
     method: "POST",
@@ -265,4 +264,98 @@ test("a server that claims more than the phone signed gets nothing on top", asyn
   await phone.getByRole("button", { name: "Download your signed total" }).click();
   const path = await (await file).path();
   expect(JSON.parse(readFileSync(path, "utf8")).totals[0].amount).toBe("200000000");
+});
+
+test("a passkey that is gone, or was never ours, says so and leaves other ways in", async ({
+  browser,
+}) => {
+  const { phone, passkeys } = await phoneOf(browser);
+  // On a device that remembers nothing, somebody picks a passkey without an account.
+  await passkeys.add({
+    credentialId: randomBytes(16).toString("base64"),
+    privateKey: generateKeyPairSync("ec", { namedCurve: "P-256" })
+      .privateKey.export({ format: "der", type: "pkcs8" })
+      .toString("base64"),
+    rpId: "localhost",
+    userHandle: randomBytes(32).toString("base64"),
+    signCount: 0,
+  });
+  await atTheBudget(phone, await newParty());
+  await phone.getByRole("button", { name: "A passkey you made here before" }).click();
+  await expect(phone.getByText("That passkey has no account here.")).toBeVisible();
+  await newPasskey(phone).click();
+  await expect(phone.getByText("$250 available")).toBeVisible();
+
+  // The browser still remembers this one, but its owner deleted it from the device.
+  await passkeys.forget();
+  await fund(phone).click();
+  await expect(phone.getByText("No passkey was used, so nothing happened.")).toBeVisible();
+  expect(await opened()).toBe("1 accounts, 0 budgets");
+  await phone.getByRole("button", { name: "Change wallet" }).click();
+  await expect(phone.getByRole("button", { name: "Albedo" })).toBeVisible();
+  await newPasskey(phone).click();
+  await fund(phone).click();
+  await expect(phone.getByText("Flick it up, or tap")).toBeVisible();
+});
+
+test("when nobody can pay the fees any more, nothing is funded and the page says when", async ({
+  browser,
+}) => {
+  const { phone } = await phoneOf(browser);
+  const busy = (route: Route) =>
+    route.fulfill({
+      status: 503,
+      headers: {
+        "access-control-allow-origin": "*",
+        "access-control-expose-headers": "retry-after",
+        "retry-after": "3600",
+      },
+      json: { error: "busy" },
+    });
+  await atTheBudget(phone, await newParty());
+  await newPasskey(phone).click();
+  await expect(phone.getByText("$250 available")).toBeVisible();
+  await phone.route(`${RELAY}/parties/*/budgets`, busy);
+  await fund(phone).click();
+  await expect(phone.getByText("We can't pay the fee for another budget right now.")).toBeVisible();
+  await look(phone, "passkey-no-sponsor");
+  await phone.unroute(`${RELAY}/parties/*/budgets`);
+  await fund(phone).click();
+  await expect(phone.getByText("Flick it up, or tap")).toBeVisible();
+  expect(await opened()).toBe("1 accounts, 1 budgets");
+});
+
+test("the receipt follows every dollar, and doesn't guess what the wallet holds", async ({
+  browser,
+}) => {
+  const { phone } = await phoneOf(browser);
+  const token = randomBytes(32).toString("hex");
+  const code = await newParty(undefined, token);
+  await atTheBudget(phone, code);
+  await newPasskey(phone).click();
+  await fund(phone).click();
+  await expect(phone.getByText("Flick it up, or tap")).toBeVisible();
+  await flick(phone, 20);
+  await sprayed(phone, "$20");
+  await phone.route(NETWORK.rpcUrl, (route) => route.abort());
+  const ended = await fetch(`${RELAY}/parties/${code}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: JSON.stringify({ do: "end" }),
+  });
+  expect(ended.ok).toBe(true);
+  await expect(phone.getByText("Settled. We read these amounts from Stellar.")).toBeVisible();
+  for (const [name, amount] of [
+    ["You put in", "$50"],
+    ["You sprayed", "$20"],
+    ["Paid to Mama", "$20"],
+    ["Came back to you", "$30"],
+    ["Still in your budget", "$0"],
+  ] as const) {
+    await expect(
+      phone.locator("dt", { hasText: name }).locator("xpath=following-sibling::dd"),
+    ).toHaveText(amount);
+  }
+  await expect(phone.getByText("We couldn't reach Stellar to read your wallet.")).toBeVisible();
+  await look(phone, "receipt");
 });

@@ -1,7 +1,7 @@
 import { formatDollars } from "@largesse/core/money";
-import { CloudOff, Hourglass, LoaderCircle } from "lucide-react";
+import { Check, CloudOff, Hourglass, LoaderCircle } from "lucide-react";
 import { copy } from "@/content/copy";
-import { explorerTransaction, shorten } from "@/lib/network";
+import { explorerTransaction } from "@/lib/network";
 import { payoutWaits } from "@/lib/party/books";
 import { type Slip, slips } from "@/lib/party/slips";
 import { undelivered } from "@/lib/party/sprayer";
@@ -10,6 +10,7 @@ import { ButtonLink } from "../button";
 import { TestnetMark } from "../testnet-mark";
 import styles from "./guest.module.css";
 import { ProofButton } from "./proof-button";
+import { WalletBalance } from "./wallet-balance";
 
 const words = copy.guest.ended;
 
@@ -34,6 +35,7 @@ export function Farewell({ party, guest, slip }: { party: Party; guest: Guest; s
       <div className={`${styles.receipt} ground-paper`}>
         <p className="headline text-2xl [overflow-wrap:anywhere]">{party.name}</p>
         <dl className="mt-4">
+          <Line name={words.budget} value={formatDollars(guest.deposit)} />
           <Line name={words.sprayed} value={formatDollars(guest.sprayed)} large />
           {settled || waiting ? (
             <>
@@ -42,13 +44,18 @@ export function Farewell({ party, guest, slip }: { party: Party; guest: Guest; s
                 value={formatDollars(guest.paid ?? 0n)}
               />
               <Line name={words.back} value={formatDollars(guest.returned ?? 0n)} />
-              {waiting ? (
-                <Line name={words.remaining} value={formatDollars(guest.remaining ?? 0n)} />
-              ) : null}
+              <Line name={words.remaining} value={formatDollars(guest.remaining ?? 0n)} />
             </>
           ) : null}
         </dl>
-        {settled ? null : (
+        {settled ? (
+          onItsWay ? null : (
+            <p role="status" className="mt-4 flex gap-3 text-lg font-[620]">
+              <Check aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-good" />
+              {words.settled}
+            </p>
+          )
+        ) : (
           <p role="status" className="mt-4 flex gap-3 text-lg font-[620]">
             {stuck ? (
               <Hourglass aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-wait" />
@@ -83,10 +90,11 @@ export function Farewell({ party, guest, slip }: { party: Party; guest: Guest; s
             rel="noreferrer"
             className="typed link mt-3 inline-flex min-h-11 items-center"
           >
-            {shorten(guest.settlementHash, 8)}
+            {copy.site.transaction}
             <span className="sr-only">{copy.site.opensNew}</span>
           </a>
         ) : null}
+        {settled && slip.funder && !slip.demo ? <WalletBalance address={slip.funder} /> : null}
         <TestnetMark className="mt-2" />
         {guest.sprayed > 0n ? (
           <div className="mt-5 border-t border-ink/35 pt-5">

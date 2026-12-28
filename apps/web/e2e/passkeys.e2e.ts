@@ -135,6 +135,7 @@ test("a party of people who never had a wallet, down to the last dollar", async 
   expect(await holds(guest)).toBe(dollars(213n));
   await phone.reload();
   await expect(phone.getByText("Thank you for coming")).toBeVisible();
+  await expect(phone.getByText("Your wallet holds $213 now")).toBeVisible();
   await look(phone, "passkey-farewell");
   const after = JSON.parse(await saved(phone, "Download your signed total"));
   expect(after).toEqual(mine);

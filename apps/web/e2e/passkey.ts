@@ -35,6 +35,11 @@ export class TestPasskeys {
     });
   }
 
+  /** Its owner deleted them all, or lost the device they were on. */
+  async forget() {
+    await this.session.send("WebAuthn.clearCredentials", { authenticatorId: this.id });
+  }
+
   async all() {
     const { credentials } = await this.session.send("WebAuthn.getCredentials", {
       authenticatorId: this.id,
