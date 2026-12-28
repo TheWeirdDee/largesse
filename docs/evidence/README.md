@@ -1,0 +1,94 @@
+# Evidence
+
+Everything here happened on Stellar testnet with test dollars. `scripts/evidence-index.ts` writes this
+page from the recorded files and the public registers. The [evidence page](https://web-production-d32b1011.up.railway.app/evidence) shows the
+same runs with a sentence about each, failures included.
+
+## Parties
+
+Each party code opens its register. "Created" is the transaction that made the party's contract.
+"Returned" went back to the guests in the settlement or, where a guest left early, before it.
+
+| Party | What it shows | Guests | Put in | Paid | Returned | Contract | Created | Settled in |
+|---|---|---|---|---|---|---|---|---|
+| [9UR6MK](https://web-production-d32b1011.up.railway.app/r/9UR6MK) | A hosted party with three new wallets. Before it ended, a guest's wallet paid the celebrant from the signed totals the host had downloaded, without the party server. | 3 | $300 | $127 | $173 | [CD4SI…E5TIX](https://stellar.expert/explorer/testnet/contract/CD4SIIEVGYH6YK2MGPAAP7B32LEHA5THQX75URHXSJAE5OIMBAXE5TIX) | [5801d70e](https://stellar.expert/explorer/testnet/tx/5801d70e6c3c2556c3ffc0a76a6f825ee89e540d6a2074b13d15a4dfeded6130) | [1dada5c2](https://stellar.expert/explorer/testnet/tx/1dada5c24e6ec64147d685bcc28b4cf3634d61f02bf1705d258cf6f1baa42772) |
+| [TCUT9F](https://web-production-d32b1011.up.railway.app/r/TCUT9F) | A hosted party with two new wallets. One wallet dropped the dollar, so its refund bounced. The party waited, the wallet took the dollar again and the refund arrived. | 2 | $200 | $127 | $73 | [CBMV4…TIKPQ](https://stellar.expert/explorer/testnet/contract/CBMV4LV75PNBSYHVKADDP74PBZOJOIT3X2NSG63CG6WOIXLCRT7TIKPQ) | [31a28c3f](https://stellar.expert/explorer/testnet/tx/31a28c3f86081e8203feb85f6a69a59916dc0f448dc2846f6fdd51a4a5cb3839) | [daa9fac9](https://stellar.expert/explorer/testnet/tx/daa9fac9d105374807a77576a5ae670d8c4ccd526650e6e1f06de8aed6cf8eed), [e6a7b2cb](https://stellar.expert/explorer/testnet/tx/e6a7b2cb116cd56029ceb325bc513ae263941460195257505e764356cebccc38) |
+| [M96EHR](https://web-production-d32b1011.up.railway.app/r/M96EHR) | A hosted party with four new wallets. One guest's refund and the celebrant's payout both bounced. The server was replaced by a new version while they waited. Then the celebrant was paid, and the guest took the refund out of the contract alone. | 4 | $400 | $185 | $215 | [CC5ZJ…EHK4J](https://stellar.expert/explorer/testnet/contract/CC5ZJF2RUVYC747WHQIV7AMZVUSVBMXRKAMVI5MOFHVNEWWMVGKEHK4J) | [1f543817](https://stellar.expert/explorer/testnet/tx/1f5438175de622c84102c1f24a6d1e48739b540eecb0a3b2f5fbb14240eebbe5) | [28f3e075](https://stellar.expert/explorer/testnet/tx/28f3e075fdb6b05b49ed501956eda65fef4cf04c3b63878ee38e76299e6b802e), [2b809ca8](https://stellar.expert/explorer/testnet/tx/2b809ca82624dc9925389bd7017fb311caea9943b81676624118ae422d71f064) |
+| [GK2UF2](https://web-production-d32b1011.up.railway.app/r/GK2UF2) | A demo party on the live server: two guests, one after another. | 2 | $400 | $127 | $273 | [CAAVB…DK6MP](https://stellar.expert/explorer/testnet/contract/CAAVBC5O4GQ45R3XDG4N7372AH6CP2SI53XBEOU6OLC5ZTVB4A6DK6MP) | [2605bf38](https://stellar.expert/explorer/testnet/tx/2605bf38202b1538c3ee03b07b8479aed734b394c014947c8f3d302221501de0) | [33b7937c](https://stellar.expert/explorer/testnet/tx/33b7937c84f5cf0f17dd743f162348d092d6294a06aac758921cfa1fb8ad1ca9) |
+| [Q3URQR](https://web-production-d32b1011.up.railway.app/r/Q3URQR) | A hosted party with twenty new wallets, all spraying at the same time. | 20 | $2,000 | $1,174 | $826 | [CCLSI…HSSTB](https://stellar.expert/explorer/testnet/contract/CCLSIYVZ6J2AV2G5AXFCG4JJO3DCQU7K2XWYGCJDEVV5UM3Y4GOHSSTB) | [c3600986](https://stellar.expert/explorer/testnet/tx/c360098605a264417cddf3b491948503b20053dc7184ade7f221905242ddece3) | [28b55e24](https://stellar.expert/explorer/testnet/tx/28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b), [de451e58](https://stellar.expert/explorer/testnet/tx/de451e58d0e7fcbb7d6ef89f966046c810d3511a3562b2f1e4f33a4ebcbae1e9) |
+| [U67JZK](https://web-production-d32b1011.up.railway.app/r/U67JZK) | Twenty guests with wallets of their own. Once the party is settled, the host, a guest and the network are asked for the settlement again | 20 | $2,000 | $1,174 | $826 | [CDJX7…XJCK4](https://stellar.expert/explorer/testnet/contract/CDJX7JLIPML6FXEV7YYEI5N257P72KA4JJYAGMFRCUB7RWCBAPPXJCK4) | [e2d46b2f](https://stellar.expert/explorer/testnet/tx/e2d46b2f34ecb04eabee02b95d76b9ccc8c25ff688c1c703334b5bec29182c6e) | [4c63a758](https://stellar.expert/explorer/testnet/tx/4c63a758459b7e67f1c4db8d993bafb022330eca8f54327d512b21771945b8bc), [5589232f](https://stellar.expert/explorer/testnet/tx/5589232f6d53c54aa6dda6c099fafd74c9f75282e739a732d4ca181391e49a8a) |
+| [BAN4QF](https://web-production-d32b1011.up.railway.app/r/BAN4QF) | The server is restarted halfway through a demo party | 5 | $1,000 | $249 | $751 | [CBNWE…HPKD6](https://stellar.expert/explorer/testnet/contract/CBNWESIYSWAWSFPIZWVGQD7K3CKSZCQ6HMWEPE3XF46QXDPUBSXHPKD6) | [80436d73](https://stellar.expert/explorer/testnet/tx/80436d7363e886fa5d9328233040b29c38b9bd5999ce523ae2554dd8b0aa941a) | [ec427e09](https://stellar.expert/explorer/testnet/tx/ec427e09fa04c1d3e4368cc3f830129921d5133d0836cc61c8265309278ab7c9) |
+| [BE3DRN](https://web-production-d32b1011.up.railway.app/r/BE3DRN) | One of four guests starts taking the budget back while the party goes on. The server notices, pays the celebrant what that guest had sprayed and returns the rest. The others spray on | 4 | $400 | $190 | $210 | [CD752…WWBAL](https://stellar.expert/explorer/testnet/contract/CD752QDBZ7IYHYV336NWX577NU3UIK4CWV6CUY2SMGVJPX37YPAWWBAL) | [1f50355e](https://stellar.expert/explorer/testnet/tx/1f50355ee0a0d89c09c113ed819298ff0a022b5ca28399621efec09942abbe33) | [54ae5b0b](https://stellar.expert/explorer/testnet/tx/54ae5b0bb2c0071d7551a21577e03a2a0ce68c60b3c81eac0c911fbdf7241ea2), [5201c855](https://stellar.expert/explorer/testnet/tx/5201c8558136564e1d3cd09897dbf73bc1a5b92a5caf9fd786a5c805e099cef9) |
+| [JT8PJQ](https://web-production-d32b1011.up.railway.app/r/JT8PJQ) | One guest with a passkey, one with a wallet, and a celebrant with only a passkey. | 2 | $100 | $42 | $58 | [CCJPN…PZP2I](https://stellar.expert/explorer/testnet/contract/CCJPNWDKTCFZKMH3NT3Q2COPJ7W5BZTP2RVFCBF3SYVAYGHTOBOPZP2I) | [32c02e3b](https://stellar.expert/explorer/testnet/tx/32c02e3bbfbba39106227ba8734885ae2debc4bffaac414f10a91446290d19e4) | [162e44d2](https://stellar.expert/explorer/testnet/tx/162e44d23037b801edb1486c9f6d1bf30901ca69e79868a9a4f4afb23e57a7c3) |
+| [YR9RYB](https://web-production-d32b1011.up.railway.app/r/YR9RYB) | `pnpm demo`, run from a fresh clone by following the README. | 2 | $400 | $127 | $273 | [CCYXF…7AOFQ](https://stellar.expert/explorer/testnet/contract/CCYXF2N4CBGUD6X3QMVCCSSB5PGYZRWUK3FECF5G74DVKYVTI7A7AOFQ) | [89abcc57](https://stellar.expert/explorer/testnet/tx/89abcc57960b9e155253fe64bd3ce1cea8db29cce1eea2b41dc7a85b15b10bda) | [bd35209a](https://stellar.expert/explorer/testnet/tx/bd35209a48695f3d9eff83b61fc40fbcca25aa45f73353f8eb1162f37bfb46b7) |
+| [BY59XG](https://web-production-d32b1011.up.railway.app/r/BY59XG) | The demo party in the README's pictures. | 3 | $600 | $225 | $375 | [CDO5E…MVKVM](https://stellar.expert/explorer/testnet/contract/CDO5EDPOJOZ5EBFZ2HWBB543MGMY2U2YFE2G3GGE4SA47MKZHXQMVKVM) | [a373e758](https://stellar.expert/explorer/testnet/tx/a373e758c409e99a5f17845bd855751e98405ebe5b07287a09c1da4c573549af) | [de83541f](https://stellar.expert/explorer/testnet/tx/de83541f1b77cbe984ca10331e3fd791b7c4d97af31bb84e4602ae35aef5a41b) |
+
+For each party, put in equals paid plus returned. The script stops if it doesn't.
+
+## Budgets funded
+
+One transaction for each guest. It makes the budget's contract and pays the deposit in.
+
+| Party | Funded in |
+|---|---|
+| 9UR6MK | [9e9558e4](https://stellar.expert/explorer/testnet/tx/9e9558e4894371132a6675ead7c9235c060a01f48dbd7506024d6262e09d6f59), [7b729264](https://stellar.expert/explorer/testnet/tx/7b7292646b04ed042ea681f58ed29bcccc2890f2d74707b919116737761e2a20), [89548bfe](https://stellar.expert/explorer/testnet/tx/89548bfee2d1bc19fa845561871378253810541e01ba1db0fd95b3eea6de1ec6) |
+| TCUT9F | [2a3cfa6d](https://stellar.expert/explorer/testnet/tx/2a3cfa6d9dab52665940035c1c665cb2bbf5bb1ae9f61db73e739bcd34589888), [6fa1c128](https://stellar.expert/explorer/testnet/tx/6fa1c128dd0b934d228b31d29887933080052c9aa919cb16686d329840361bc0) |
+| M96EHR | [1f878c54](https://stellar.expert/explorer/testnet/tx/1f878c540e591a69b24abed85392cb0b21e642d3ecde07ddba945af44cfc6f87), [0848db74](https://stellar.expert/explorer/testnet/tx/0848db74b5c632253c6a5de88947bdb5fdbcd5051c90b2be38cd8bb73aa8fd4a), [066e4a5f](https://stellar.expert/explorer/testnet/tx/066e4a5fed5d797ab79dcfb04ebc108e7af5536bc3910083f7b852c1fd81bee1), [49133fb5](https://stellar.expert/explorer/testnet/tx/49133fb5d5bb03919fe8d0ce5d6264f701f3c5c35da0134af33fcdf3085b3b83) |
+| GK2UF2 | [de3bb668](https://stellar.expert/explorer/testnet/tx/de3bb6688a3de73e92daa7ce3a638967b4afa819f201f28be5b1a961f79eba9c), [f8571f3b](https://stellar.expert/explorer/testnet/tx/f8571f3b89177436d09cb1a6536fcd6b97e19cbec98da20da4c604188c609d78) |
+| Q3URQR | [6fe6a504](https://stellar.expert/explorer/testnet/tx/6fe6a504d423f902a15416437ac216f61f9637af15f803f5581a33f27d096be6), [1b9ec8ca](https://stellar.expert/explorer/testnet/tx/1b9ec8ca82247b8644fe77bd4302b937e849fc011c178413fc176e86915e6f3d), [15a2423e](https://stellar.expert/explorer/testnet/tx/15a2423e70d2de56559c71c2f1e8fabb5dab0b9c6ac8b80d3b888f266770e814), [52454c56](https://stellar.expert/explorer/testnet/tx/52454c5686a7f361857ad5137455e4ff65ae643d2b8dbb7df42953594352623f), [63f03ed6](https://stellar.expert/explorer/testnet/tx/63f03ed69dbbe03d5166ea6dc60a11bf6164db40195a3bcc30ac2b248b0f333a), [0af011df](https://stellar.expert/explorer/testnet/tx/0af011df532c55ac711a96058c6827b06e5c67cff4a81818435c5ad0124eda0b), [1f2838d5](https://stellar.expert/explorer/testnet/tx/1f2838d53f86d9b40694949c3722c8b73bc7e055318494faaf98bb854805326b), [dca1993f](https://stellar.expert/explorer/testnet/tx/dca1993f46f3e657180bb1f39098557121a1db7db101d24ad906728f0cb1f5bf), [54761729](https://stellar.expert/explorer/testnet/tx/54761729543b8296eef14d3cab63e4725bf9bc3909540cb0e6399d03cb0801e9), [f02f2eb4](https://stellar.expert/explorer/testnet/tx/f02f2eb4bcdd7ee2f381b8658eb744f84759d0d97295dbc0999995a45a682469), [38bec1dd](https://stellar.expert/explorer/testnet/tx/38bec1dd70f498e9557f41333f2d3951446a341477cc56c4843a01d2d5b00f13), [7f621348](https://stellar.expert/explorer/testnet/tx/7f6213485bb384ac1cd8920e341e50e09dda32903d941649af9aeced3514b311), [daff651b](https://stellar.expert/explorer/testnet/tx/daff651b494632004f6082f39a16b2209c8bf684838bdc74eaba4643abbf0fac), [07b0b74d](https://stellar.expert/explorer/testnet/tx/07b0b74db901f360f030937c709d98a2562e6b99284f31c9b7ab67af2fd7c550), [0b7446e3](https://stellar.expert/explorer/testnet/tx/0b7446e3cc142d62c5296804a763de6de28547c4c1b7d5fe0b8bb32d8e366d80), [e526e4a3](https://stellar.expert/explorer/testnet/tx/e526e4a3c53510e362570f8fa5c3ab21033efc0d5431a497aa17cca8ef9e6548), [ca7890ed](https://stellar.expert/explorer/testnet/tx/ca7890ed2a46bbc9b40003efb1a4280c47a9e29d356a21a3d6fb305d0c27ad80), [686bd6bc](https://stellar.expert/explorer/testnet/tx/686bd6bc45dc8dbc9bfb317992b72318422537530d450d9c3221e00490b8b897), [edfd0213](https://stellar.expert/explorer/testnet/tx/edfd02130549556d13bd560b5a067e3a4da0be7d262d52e0f77d86f504f27df4), [285a38ce](https://stellar.expert/explorer/testnet/tx/285a38ce613f3255d03cec2e0a6243af4ffcf87bf4fe5dc514db4b97a76ef851) |
+| U67JZK | [bc803b45](https://stellar.expert/explorer/testnet/tx/bc803b45b0a2c7830b3bec452ea8233ab051bdc7d6d13ec29708e88f021a413f), [7b4921ff](https://stellar.expert/explorer/testnet/tx/7b4921ff26fa65611449b2b9fa34564d668f5718408e653166da0a0ca6f97166), [fb48cc83](https://stellar.expert/explorer/testnet/tx/fb48cc837812570d56f80c52ed16d25ff1c729d3d376f53ca481cef686334dd3), [cec0fa38](https://stellar.expert/explorer/testnet/tx/cec0fa38c3b02c3afe0152099078df7a5e5c2a94ff6f0dbbef825c90bba59bef), [aa637359](https://stellar.expert/explorer/testnet/tx/aa637359772aff575d448840518cb00b64a638732ca87ce83d3a765d7d079e7d), [bf594bd6](https://stellar.expert/explorer/testnet/tx/bf594bd6068f4f402b20187de90f8ab36da67e415b726bb930145f0ea67f8e6b), [e35337ab](https://stellar.expert/explorer/testnet/tx/e35337abab365c1fb133c126e686d8ae394c1a980ae8f82a0cc7e8c4855aa8fc), [0925461a](https://stellar.expert/explorer/testnet/tx/0925461a93d6dba1a32bb641b6e276455f860ab121155de0239f0170ace4efb7), [409e193b](https://stellar.expert/explorer/testnet/tx/409e193b80d9077bc727934829e370e426b6b25b4e9c30007d94fdcf830118d3), [103a633a](https://stellar.expert/explorer/testnet/tx/103a633a6e24707678ab413cb6c93a3705bac492e4b9314e469d5a62d627cb20), [e864e8f2](https://stellar.expert/explorer/testnet/tx/e864e8f254b92abed98d8bc17409dfba50a9217682ceb89bab487f848d44ff51), [4454c4f6](https://stellar.expert/explorer/testnet/tx/4454c4f6c4566b2c3e992931c75c855ba71e847c7ff35e8bb299009463f8f0fb), [6ae3b76e](https://stellar.expert/explorer/testnet/tx/6ae3b76e480ab4e2b18ad3da0fa8859587c56e218f7d8314f1578e2cf67637f6), [dd703faa](https://stellar.expert/explorer/testnet/tx/dd703faa9394976022c5bc521f5e6d87e33c2f9b9f537ba028ded682832d399a), [d8e3c501](https://stellar.expert/explorer/testnet/tx/d8e3c501551f3e013e4a7d42ae6ac24edfd5cf77d3a04787b1bf6f7811cacdda), [0efb0bdd](https://stellar.expert/explorer/testnet/tx/0efb0bdd30843cfd369bd451329be5ccd21fa4850affd475a6e621c9984d2788), [1908e77a](https://stellar.expert/explorer/testnet/tx/1908e77acd169254ac9adf349be2b96a7ded27cd8a569fa3328b95bcd46aa739), [3a98f8fc](https://stellar.expert/explorer/testnet/tx/3a98f8fc3b217daaef91c94aabd16ae59ada52293fb1f6425afdb780000b7246), [32e083e9](https://stellar.expert/explorer/testnet/tx/32e083e96fab30c4d080f853654810369b67ee1c7a83dc3c0bd2424046647e71), [4e165697](https://stellar.expert/explorer/testnet/tx/4e1656978b03c8613e2878aac0e2b5dcf19e9f8c770b666ee47732c24fa039c4) |
+| BAN4QF | [bb050661](https://stellar.expert/explorer/testnet/tx/bb050661e98aca29bb2059230cb8c052331d4a00121e2da9d27a09061554d635), [8048f319](https://stellar.expert/explorer/testnet/tx/8048f319f5cb96687ab1b7ee2403d0b8187732625ff9e0d961bc8de98bd3b08d), [943e705e](https://stellar.expert/explorer/testnet/tx/943e705eb6ea234dff21683f536949d68f65b618c7a61cd86ed91b634a70e7e8), [82686c8b](https://stellar.expert/explorer/testnet/tx/82686c8b581dca29be3af586723a642b01a73da0814d99ed819ac4b5ac319daf), [368607ec](https://stellar.expert/explorer/testnet/tx/368607ecbff14796a816da2d0d9d88033bcc03da7da90e2ba96bf95a38765286) |
+| BE3DRN | [f6da50ed](https://stellar.expert/explorer/testnet/tx/f6da50ed9658b131828bc9a92f9ef46e7e49c0d847018cde9a52ce48a9f8438c), [ca79839c](https://stellar.expert/explorer/testnet/tx/ca79839c9511c97398e2ab8c2fe2c8a8b61825e3015ff99c2a0aba7f1594fbfd), [2c3ba3bb](https://stellar.expert/explorer/testnet/tx/2c3ba3bb498c42eb280a86b30ce274cedf03747b3cd5ea3f4c574d2b401711aa), [f947d343](https://stellar.expert/explorer/testnet/tx/f947d34382212e38ae55a03f64a2d6a7136ca0c8fb4643e8572d59d769cd37ae) |
+| JT8PJQ | [be91985a](https://stellar.expert/explorer/testnet/tx/be91985ac251eaa4ed04cd8fb5213a5acdf6e58e62951fed4660d9316cc710df), [bff838ae](https://stellar.expert/explorer/testnet/tx/bff838aea323dedc7fb61eefdf11c96b15a87986642d899e5a06a1f235bb6c65) |
+| YR9RYB | [1e861612](https://stellar.expert/explorer/testnet/tx/1e861612095d894ebfbf2a806e641eda847fed330ce3cb0cd111a4a32ca9b2ea), [2b32336e](https://stellar.expert/explorer/testnet/tx/2b32336ea6aba40f66e9e6abd67d4f14174d76de296fcb1efd1ea4a27c709273) |
+| BY59XG | [ae620155](https://stellar.expert/explorer/testnet/tx/ae6201555f33afe7fd27d6f80afd7f9ac1c54c1d667b8410051a97173dca06fb), [67ce8d4d](https://stellar.expert/explorer/testnet/tx/67ce8d4d813af1c1a7efd1aa3972261c016371561fa2a3dd2334ca106376f711), [36738bd3](https://stellar.expert/explorer/testnet/tx/36738bd35cdbc17044cd998a6cd585806c51ab40a067bad35ec653f4d4a413d6) |
+
+## Money taken back without our server
+
+| What | Asked in | Returned in |
+|---|---|---|
+| A wallet, after a wait of a minute | [4f7fdd82](https://stellar.expert/explorer/testnet/tx/4f7fdd825bbe94d7cba342d645e59e6f8b59f304efaa4671b4be96519ef2151b) | [6cc1ed19](https://stellar.expert/explorer/testnet/tx/6cc1ed19a981a9d19bc4e19eb30172a2c6778bd8d5b4def3634ea9fd5169d048) |
+| A passkey, after a wait of a minute | [66fac3cb](https://stellar.expert/explorer/testnet/tx/66fac3cbbb25e2af116999c2fa8712e6ddbeaa09da3d6d6f85852797b18c8cd2) | [f9cb35bf](https://stellar.expert/explorer/testnet/tx/f9cb35bf4c0c8c1a3e495be0e4004a62fc8678179b7dde6e5abc8183be98b962) |
+
+## A signed total
+
+This is what a guest's phone signs with every note. It isn't secret: with it, anybody can make the
+budget pay this much to its party, and nothing else.
+
+```json
+{
+  "channel": "CBPEKAVUA4SKNJ4APIPLRCPI4S6I4EMDWKQ4EZC2ELXJ6SA2YT3O7R4B",
+  "amount": "370000000",
+  "signature": "0e6d44bed62f75309d44c488554d5ea01834ad094b50aa692436b62a49a7ce985c131b5d9cfa21a83fc53255d6f4a36b070b6782708f06d0dc2058fe2d052207"
+}
+```
+
+The amount is $37 in units of a ten millionth. [`totals/`](totals) has whole files of them.
+
+## Check a party yourself
+
+```sh
+pnpm install
+cat docs/evidence/totals/passkeys-host.json | pnpm verify-party --code JT8PJQ
+```
+
+[`verified/`](verified) has the output for four parties, one of them underpaid on purpose.
+[What the check can and can't see](../verification.md).
+
+## What is in each file
+
+| File | What it holds | Written by |
+|---|---|---|
+| [`live/`](live) | Whole parties on the deployed server | `scripts/live-party.ts` |
+| [`gate0/`](gate0) | The first experiments: opening, closing, batches, authority, ordinary payments | `scripts/gate0` |
+| [`passkey/`](passkey) | Passkey accounts, and 12 of them in one settlement | `scripts/passkey-experiment.ts` |
+| [`totals/`](totals) | Totals signed by guests | Downloads from the site, and the scripts above |
+| [`verified/`](verified) | What the independent check said | `scripts/verify-party.ts` |
+| [`probes.json`](probes.json) | Attempts to cheat the deployed server | `scripts/probe-relay.ts` |
+| [`tests.json`](tests.json) | Tests counted by running them | `scripts/count-tests.ts` |
+| [`settle-times.json`](settle-times.json) | How long settlements took, and why | `scripts/settle-times.ts` |
+| [`web-speed.json`](web-speed.json) | How fast the pages open on a slowed-down phone | `apps/web/e2e/speed.e2e.ts` |
+| [`crowd.json`](crowd.json) | A full party on a laptop with a pretend ledger | `apps/relay/test/crowd.ts` |
+
+Real phones are in the [device checklist](../device-checklist.md). How the parts fit together is in the
+[README](../../README.md#architecture), and what has to be trusted is in [security.md](../security.md).

@@ -6,7 +6,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "demo": "tsx live-party.ts https://relay-production-e4fe647a.up.railway.app https://web-production-d32b1011.up.railway.app",
-    "evidence": "tsx evidence.ts",
+    "evidence": "tsx evidence.ts && tsx evidence-index.ts",
     "count-tests": "tsx count-tests.ts",
     "pay-celebrant": "tsx pay-celebrant.ts",
     "verify-party": "tsx verify-party.ts"

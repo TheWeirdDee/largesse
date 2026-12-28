@@ -304,10 +304,11 @@ const recorded: Recorded = existsSync(recordedAt)
 
 /** Things nobody has run yet. Delete a line only when there is a record of it above. */
 const pending = [
-  "Any of this on a real phone. The phones in our tests are emulated by a desktop browser",
   "A passkey on a real phone. Ours was made by software in a desktop browser",
+  "Any of this on an Android phone. One party was held on an iPhone, with the xBull wallet",
+  "The latest version on a real phone. The iPhone tried an earlier one, on 27 December",
   "Flick speed on real phones, on mobile data",
-  "Funding a budget from a phone wallet, with Albedo and xBull",
+  "Funding a budget from a phone with Albedo",
   "Taking a budget back after the full 12 hours. It has been running since 27 December",
   "Settling or taking back a budget of ours that Stellar has archived. None is old enough yet",
   "A security audit of either contract",
