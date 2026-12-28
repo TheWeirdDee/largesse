@@ -489,7 +489,7 @@
       ]
     }
   ],
-  "at": "2026-12-28T18:20:33.023Z",
+  "at": "2026-12-28T20:46:05.947Z",
   "suites": [
     {
       "name": "Party contract",
@@ -529,7 +529,7 @@
     {
       "name": "Nights that go wrong",
       "where": "simulated",
-      "tests": 103,
+      "tests": 108,
       "what": "Refunds that bounce, payouts that can't land, lost connections, funding that is interrupted, passkeys that are refused, a server that claims too much, and long names on every size of screen.",
       "day": "2026-12-28"
     },
@@ -564,8 +564,8 @@
     {
       "name": "Every page on every screen",
       "where": "deployed",
-      "tests": 18,
-      "what": "Nine pages at nine sizes from a small phone to a projector, with nothing sticking out, and checked against the WCAG 2.2 AA rules a tool can test.",
+      "tests": 20,
+      "what": "Ten pages at nine sizes from a small phone to a projector, with nothing sticking out, and checked against the WCAG 2.2 AA rules a tool can test.",
       "day": "2026-12-28"
     },
     {
