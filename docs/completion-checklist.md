@@ -457,7 +457,7 @@ including that they haven't.
 | x | Unusual passkey cases: another device, a deleted passkey, a cancelled prompt | `e57fd3c` | [The table](passkeys.md#the-less-convenient-cases) |
 | x | Keyboard, focus in dialogs, reduced motion | `7fab447` | [`trouble.simulated.ts`](../apps/web/e2e/trouble.simulated.ts), and an accessibility scan of every page in [`pages.e2e.ts`](../apps/web/e2e/pages.e2e.ts) |
 | x | One real phone, one real party | `fa2910e` | The owner's iPhone on mobile data. It got stuck first, and worked after the correction |
-| **people** | The newest version on an iPhone, and anything on Android | | [15 minutes are enough](device-checklist.md#start-here-15-minutes-with-one-iphone) |
+| **people** | The newest version on an iPhone, and anything on Android | | [10 minutes are enough](device-checklist.md#start-here-10-minutes-with-one-iphone) |
 | **people** | Two or three people who had no part in building it | | None yet. [The script for it](user-test.md) |
 
 ## Gate 7. Final technical audit and submission readiness

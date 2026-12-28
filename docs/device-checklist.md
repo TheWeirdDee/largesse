@@ -38,23 +38,32 @@ has ever moved:
 | 20:39:20 | Refund, in the transaction that paid the celebrant $17 | + 3 | [`87b34892`](https://stellar.expert/explorer/testnet/tx/87b348928b5f76c8e066fa30cbc9923ae425257435af54b5a9b4c4b501b84891) |
 | | **What the wallet should hold, and does** | **233** | |
 
-So the refund on a real phone is confirmed. This was before passkeys, the volume control and the new
-receipt existed. Nothing newer than 20:41 UTC that day has been tried on a real phone, and nothing at
-all on Android.
+**So funding, spraying, going offline and the refund are confirmed on a real phone, with a wallet.** They don't need to be
+done again. That was the version deployed on the evening of 27 December. The one deployed now is newer:
+
+| | The version on the iPhone | The version now |
+|---|---|---|
+| Wallet, flicking, offline notes, settlement, refund | **Worked** | The same code for the money. Tested in desktop browsers on testnet |
+| Joining with a passkey | Didn't exist | Not tried on a real phone |
+| Music in the hall, with volume | Didn't exist | Not heard on a phone |
+| Receipt with every dollar | Didn't exist | Not seen on a phone |
+
+Nothing has been tried on Android.
 
 The steps further down weren't followed one by one, so their boxes stay empty.
 
-## Start here: 15 minutes with one iPhone
+## Start here: 10 minutes with one iPhone
 
-The six things that matter most, in this order. The long lists below are for later.
+This is all that is still needed from a real phone. It leaves out what already worked. Steps 1, 2, 3 and 5 are the ones that
+matter. The long lists below are for later.
 
 | | Do | It should | Result |
 |---|---|---|---|
 | 1 | On a laptop, `/host`, "Use our test celebrant", create the party, open the hall screen. On the iPhone, scan the code, join, "New passkey" | Ask for your face or finger once, then show "$250 available" within about 20 seconds | |
 | 2 | "Fund $20", and approve | Ask once more, then show the note to flick | |
 | 3 | Flick $5, then tap $5 | Show both in the hall with your name, at once. No scrolling and no zoom | |
-| 4 | Airplane mode on, flick $1 twice, airplane mode off | Say "Not sent yet", then send both, once each. The total is $12 | |
-| 5 | On the laptop, "End the party" | The iPhone shows $20 in, $12 sprayed, $8 back, $0 left, and "Your wallet holds $238 now" | |
+| 4 | Close the tab and open the invitation again | Know you, and still show $10 sprayed | |
+| 5 | On the laptop, "End the party" | The iPhone shows $20 in, $10 sprayed, $10 back, $0 left, and "Your wallet holds $240 now" | |
 | 6 | Open the hall screen of a new party on the iPhone and on the laptop. "Sound off", then the volume | A talking drum on both. The slider makes it louder and softer | |
 
 Write **pass** or **fail** and what you saw. If step 1 fails, take a picture and do the rest with xBull.
@@ -99,8 +108,8 @@ This has only ever run with a software passkey in a desktop browser. Use a phone
 
 ### Setting up a wallet
 
-Nobody has done these on a real phone since they were corrected on 27 December 2026. Use a new xBull
-wallet, and write down its address.
+The second line has worked on a real iPhone, at 20:28 UTC on 27 December 2026. The others haven't been tried on one. Use a
+new xBull wallet, and write down its address.
 
 | Do | It should | iPhone | Android |
 |---|---|---|---|

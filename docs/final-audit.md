@@ -167,14 +167,14 @@ checks and an audit, and that is most of the work of a real company.
 | Demo | https://web-production-d32b1011.up.railway.app/demo |
 | Repository | https://github.com/TheWeirdDee/largesse |
 | Evidence | https://web-production-d32b1011.up.railway.app/evidence and [`evidence/`](evidence) |
-| Architecture | [The front page](https://web-production-d32b1011.up.railway.app/#under-the-hood) and the [README](../README.md#architecture) |
+| Architecture | [The front page](https://web-production-d32b1011.up.railway.app/#under-the-hood) and the [README](../README.md#interactive-architecture) |
 | Transactions to show | [20 guests](https://stellar.expert/explorer/testnet/tx/28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b), [passkey and wallet](https://stellar.expert/explorer/testnet/tx/162e44d23037b801edb1486c9f6d1bf30901ca69e79868a9a4f4afb23e57a7c3) |
 | Deployed code | Site `ff66c44`, server `f765c8c`. Later commits change documents only |
 | Deployments | Site `92fdf07a-8f9f-4f73-898a-2335714bead5`, server `0b53a66e-e6e4-4caa-aa1a-657bed4342e9` |
 | Checks | [CI](https://github.com/TheWeirdDee/largesse/actions), [SonarCloud](https://sonarcloud.io/project/overview?id=TheWeirdDee_largesse) |
 | Licences | MIT. The channel contract Apache-2.0, photographs and music CC BY-SA 4.0, [all credited](photo-credits.md) |
 
-**Left for the owner:** 15 minutes [with an iPhone](device-checklist.md#start-here-15-minutes-with-one-iphone), passkey included. Listen to the
+**Left for the owner:** 10 minutes [with an iPhone](device-checklist.md#start-here-10-minutes-with-one-iphone), passkey included. Listen to the
 hall's music. Ask [two or three people](user-test.md) to try it. Allow a [backup](security.md#backups). Film and form.
 
 ## K. What is left

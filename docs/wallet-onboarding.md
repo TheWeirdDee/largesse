@@ -90,5 +90,9 @@ and approved the second. "iPhone profile" is WebKit on a computer, not an iPhone
 
 ## Not tested
 
-A real phone, Albedo and the real Freighter extension. The steps for a phone are in
-[device-checklist.md](device-checklist.md), "Setting up a wallet".
+Albedo and the real Freighter extension.
+
+**On a real phone** the owner did it with xBull on an iPhone, on mobile data, at 20:28 UTC on 27 December 2026, after
+these corrections: from approving the test dollar to a funded budget in 30 seconds. [What happened, with the
+transactions](device-checklist.md#what-people-have-found-so-far). Rejecting in the wallet first, and the celebrant's setup link, haven't
+been tried on a phone.

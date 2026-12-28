@@ -10,9 +10,10 @@ come from those files unless the text says otherwise.
 is needed.
 
 **Since then.** This report is kept as it was written, before the product. The party server and the site
-now run on Railway, so check 10 is settled. Checks 7 and 8 still wait for a real phone. They are done
-in the product itself now, and the separate probe built for them is gone, because it used another
-wallet library than the product does. Parties played on the deployed product are in
+now run on Railway, so check 10 is settled. Check 8 was done in the product itself: a guest set up xBull,
+funded a budget and got the refund [on a real iPhone](device-checklist.md#what-people-have-found-so-far) on
+27 December. Notes were flicked on it too, but nobody timed them, so check 7 is still not measured. The separate
+probe built for both is gone, because it used another wallet library than the product does. Parties played on the deployed product are in
 `docs/evidence/live/`.
 
 | Check | Result |
