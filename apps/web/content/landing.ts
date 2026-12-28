@@ -103,7 +103,7 @@ export const stellar = {
         "What the celebrant hadn't been paid yet goes back to you too, unless somebody kept the signed totals.",
       docs: `${DOCS}/learn/fundamentals/contract-development/authorization`,
       code: source("docs/recovery.md"),
-      run: "recovery",
+      run: "long-recovery",
     },
   ],
 } as const;

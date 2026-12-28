@@ -198,8 +198,16 @@ If our server disappears, a guest doesn't need us. On [/recover](https://web-pro
 budget for the money, and gets it after about 12 hours. That page talks to Stellar directly. When a party
 ends normally there is no wait.
 
-It has worked on testnet with a waiting period of a minute, with every request to our server blocked. The real 12 hours are
-[being waited out now](docs/recovery.md#the-12-hour-wait).
+**The real 12 hours have been waited out.** Three budgets of $50 were taken back on 28 December 2026 by their guest's wallet alone.
+Our server had no part in it, and never knew that party:
+
+| What happened to the signed totals | To the celebrant | Back to the guest | Transaction |
+|---|---|---|---|
+| Nobody kept them | $0 | $50 | [7557dda8](https://stellar.expert/explorer/testnet/tx/7557dda8e6f93a2b733ba32aa9a9b8c0bdb058ea2a089720e19ee3e44a0115b9) |
+| Handed in during the wait, $37 | $37 | $13 | [174ec822](https://stellar.expert/explorer/testnet/tx/174ec822a30495a4fa97c13dea3215c014890b625546e08f11616ca08d5855ac) |
+| Handed in after the wait, $20 | $20 | $30 | [faa5506c](https://stellar.expert/explorer/testnet/tx/faa5506c6eedcc61fa710ad5113ae995ff5fc6b1170f20d55844a11170c71cf3) |
+
+On the site itself it was tried with a waiting period of a minute and every request to our server blocked.
 
 Taking a budget back protects the guest and not the gift. What the celebrant hadn't been paid yet goes back too, unless
 somebody kept the signed totals. [Every place money can get stuck](docs/recovery.md) is listed with its way out, and with
@@ -233,9 +241,10 @@ it. Some of them:
 
 | Where | What | Tests |
 |---|---|---|
-| One computer, pretend ledger | Contracts 49, server 211, shared code 107, web app 165 | 532 |
-| One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, passkeys, keyboard, reduced motion | 69 |
+| One computer, pretend ledger | Contracts 49, server 211, shared code 110, web app 165 | 535 |
+| One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, passkeys, keyboard, reduced motion | 71 |
 | The deployed site, real browsers, testnet | Whole parties and recovery 5, funding 4, setting up a wallet 15, passkeys 2, every page 18 | 44 |
+| The deployed site in WebKit, the engine of Safari | Every page, and a whole demo party | 21 |
 | The deployed server, testnet | Attempts to cheat | 48 |
 | A real phone | [One party](docs/device-checklist.md#what-people-have-found-so-far) by the project's owner, on an iPhone over mobile data with the xBull wallet, down to the refund | 1 party |
 
@@ -366,8 +375,7 @@ Stellar confirmed. [Who may do what, and every limit](docs/security.md).
   mid-party, phones keep their notes and send them when it is back.
 - A budget is archived by Stellar after about seven days. It should come back by itself when it is used, which has
   only been [simulated](docs/recovery.md#archived-contracts).
-- Taking a budget back after the full 12 hours is [being tried now](docs/recovery.md#the-12-hour-wait). Shorter waits
-  have worked.
+- A guest sees the notes fall, and not the hall. There is no picture or sound from the party.
 - A guest can't top up a budget yet.
 
 ## Licence and attribution

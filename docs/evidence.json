@@ -336,6 +336,31 @@
       ]
     },
     {
+      "channels": 3,
+      "total": null,
+      "openMs": null,
+      "settleMs": null,
+      "id": "long-recovery",
+      "date": "2026-12-28T06:32:57.612Z",
+      "kind": "failure",
+      "what": "The real waiting period of about 12 hours, for a party our server never knew. The guest's wallet takes back what is left of 3 budgets of $50: $50, $13, $30. In the first one nobody had kept the signed total, so the celebrant got nothing from it.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "Refund, lost",
+          "hash": "7557dda8e6f93a2b733ba32aa9a9b8c0bdb058ea2a089720e19ee3e44a0115b9"
+        },
+        {
+          "label": "Refund, kept",
+          "hash": "174ec822a30495a4fa97c13dea3215c014890b625546e08f11616ca08d5855ac"
+        },
+        {
+          "label": "Refund, late",
+          "hash": "faa5506c6eedcc61fa710ad5113ae995ff5fc6b1170f20d55844a11170c71cf3"
+        }
+      ]
+    },
+    {
       "channels": null,
       "total": null,
       "openMs": null,
@@ -464,79 +489,91 @@
       ]
     }
   ],
-  "at": "2026-12-28T01:23:30.447Z",
+  "at": "2026-12-28T05:56:51.631Z",
   "suites": [
     {
       "name": "Party contract",
       "where": "code",
       "tests": 23,
-      "what": "Paying out in batches, skipping bad entries, and who may call what. One test runs the 18 example signatures below through the network's own check."
+      "what": "Paying out in batches, skipping bad entries, and who may call what. One test runs the 18 example signatures below through the network's own check.",
+      "day": "2026-12-28"
     },
     {
       "name": "Budget contract",
       "where": "code",
       "tests": 26,
-      "what": "The payment channel's own tests, from the Stellar repository it comes from."
+      "what": "The payment channel's own tests, from the Stellar repository it comes from.",
+      "day": "2026-12-28"
     },
     {
       "name": "Party server",
       "where": "code",
       "tests": 211,
-      "what": "Joining, spraying, settling, restarting halfway, and refusing what isn't allowed."
+      "what": "Joining, spraying, settling, restarting halfway, and refusing what isn't allowed.",
+      "day": "2026-12-28"
     },
     {
       "name": "Money and signatures",
       "where": "code",
-      "tests": 107,
-      "what": "Amounts, signed totals, reading budgets from the ledger, and catching a party that was settled wrongly. 18 example signatures, one honest and 17 forged, get the same answer here and from the network's own check."
+      "tests": 110,
+      "what": "Amounts, signed totals, reading budgets from the ledger, and catching a party that was settled wrongly. 18 example signatures, one honest and 17 forged, get the same answer here and from the network's own check.",
+      "day": "2026-12-28"
     },
     {
       "name": "Web app",
       "where": "code",
       "tests": 165,
-      "what": "Lost connections, notes sent twice, refused notes, browsers that can't save anything, and the register download."
+      "what": "Lost connections, notes sent twice, refused notes, browsers that can't save anything, and the register download.",
+      "day": "2026-12-28"
     },
     {
       "name": "Nights that go wrong",
       "where": "simulated",
-      "tests": 69,
-      "what": "Refunds that bounce, payouts that can't land, lost connections, funding that is interrupted, passkeys that are refused, a server that claims too much, and long names on every size of screen."
+      "tests": 71,
+      "what": "Refunds that bounce, payouts that can't land, lost connections, funding that is interrupted, passkeys that are refused, a server that claims too much, and long names on every size of screen.",
+      "day": "2026-12-28"
     },
     {
       "name": "Whole parties in a browser",
       "where": "deployed",
       "tests": 5,
-      "what": "A host, a hall and two guests with wallets on separate screens, the demo on a phone, and taking a budget back with nothing but the wallet, without the party server."
+      "what": "A host, a hall and two guests with wallets on separate screens, the demo on a phone, and taking a budget back with nothing but the wallet, without the party server.",
+      "day": "2026-12-28"
     },
     {
       "name": "Funding a budget",
       "where": "deployed",
       "tests": 4,
-      "what": "A page closed while Stellar confirms, a server that's away, a budget that comes too late, and a browser that can't save anything. Nobody pays twice."
+      "what": "A page closed while Stellar confirms, a server that's away, a budget that comes too late, and a browser that can't save anything. Nobody pays twice.",
+      "day": "2026-12-28"
     },
     {
       "name": "Setting up a wallet",
       "where": "deployed",
       "tests": 15,
-      "what": "Guests and celebrants with a new, an unfinished or a ready account, on a desktop and on the size of a phone, and the link a host sends to the celebrant. A stand-in for the wallet signs with real keys."
+      "what": "Guests and celebrants with a new, an unfinished or a ready account, on a desktop and on the size of a phone, and the link a host sends to the celebrant. A stand-in for the wallet signs with real keys.",
+      "day": "2026-12-28"
     },
     {
       "name": "Passkeys instead of a wallet",
       "where": "deployed",
       "tests": 2,
-      "what": "A guest and a celebrant who start with nothing, from the first tap to moving the money out, and a budget taken back on another device without the party server. The passkeys are made by software."
+      "what": "A guest and a celebrant who start with nothing, from the first tap to moving the money out, and a budget taken back on another device without the party server. The passkeys are made by software.",
+      "day": "2026-12-28"
     },
     {
       "name": "Every page on every screen",
       "where": "deployed",
       "tests": 18,
-      "what": "Nine pages at nine sizes from a small phone to a projector, with nothing sticking out, and checked against the WCAG 2.2 AA rules a tool can test."
+      "what": "Nine pages at nine sizes from a small phone to a projector, with nothing sticking out, and checked against the WCAG 2.2 AA rules a tool can test.",
+      "day": "2026-12-28"
     },
     {
       "name": "Attempts to cheat",
       "where": "deployed",
       "tests": 48,
-      "what": "Forged signatures, borrowed budgets, old totals, fake hosts and made-up addresses, with honest notes in between, sent to the deployed party server."
+      "what": "Forged signatures, borrowed budgets, old totals, fake hosts and made-up addresses, with honest notes in between, sent to the deployed party server.",
+      "day": "2026-12-28"
     }
   ],
   "speed": [
@@ -557,13 +594,13 @@
     },
     {
       "what": "The front page shows",
-      "value": "2.9 s",
-      "conditions": "A 2019 laptop slowed to half speed, on a 1.6 Mbps connection with a 150 ms delay. The biggest part was there after 4.6 s. 1172 KB in all, 262 KB of it code."
+      "value": "2.5 s",
+      "conditions": "A 2019 laptop slowed to half speed, on a 1.6 Mbps connection with a 150 ms delay. The biggest part was there after 4.6 s. 1011 KB in all, 285 KB of it code."
     },
     {
       "what": "The guest page shows",
-      "value": "1.9 s",
-      "conditions": "A 2019 laptop slowed to half speed, on a 1.6 Mbps connection with a 150 ms delay. The biggest part was there after 3.6 s. 655 KB in all, 204 KB of it code."
+      "value": "2.0 s",
+      "conditions": "A 2019 laptop slowed to half speed, on a 1.6 Mbps connection with a 150 ms delay. The biggest part was there after 2.8 s. 655 KB in all, 226 KB of it code."
     }
   ],
   "pending": [
@@ -572,7 +609,6 @@
     "The latest version on a real phone. The iPhone tried an earlier one, on 27 December",
     "Flick speed on real phones, on mobile data",
     "Funding a budget from a phone with Albedo",
-    "Taking a budget back after the full 12 hours. It has been running since 27 December",
     "Settling or taking back a budget of ours that Stellar has archived. None is old enough yet",
     "A security audit of either contract"
   ]

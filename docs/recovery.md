@@ -16,7 +16,7 @@ Two facts decide all of it:
 |---|---|---|---|---|
 | 1 | The party ended and everything works | Nobody. The server settles, and unused money comes back | Yes | Testnet: every party in [`docs/evidence/live`](evidence/live) |
 | 2 | A guest wants out while the party goes on | The guest, on `/recover` or in their wallet. The server sees it within five minutes, pays what was sprayed and returns the rest | No. With it, it takes minutes and not 12 hours | Testnet: [`leaves-4`](evidence/live/leaves-4.json). [Asked](https://stellar.expert/explorer/testnet/tx/0dab3693e9b35f616b413bbd4cab539d3e37f0f290f6ee2cb64e514a13389440) ([Horizon](https://horizon-testnet.stellar.org/transactions/0dab3693e9b35f616b413bbd4cab539d3e37f0f290f6ee2cb64e514a13389440/operations)), noticed after 75 s, [settled](https://stellar.expert/explorer/testnet/tx/54ae5b0bb2c0071d7551a21577e03a2a0ce68c60b3c81eac0c911fbdf7241ea2) ([Horizon](https://horizon-testnet.stellar.org/transactions/54ae5b0bb2c0071d7551a21577e03a2a0ce68c60b3c81eac0c911fbdf7241ea2/operations)). Pretend: "is settled right away while the party goes on" |
-| 3 | Largesse is gone, and nobody kept a total | The guest, on `/recover`: ask, wait, take | No | Testnet, with every request to the party server blocked and a wait of a minute: [`recovery.e2e.ts`](../apps/web/e2e/recovery.e2e.ts). With the full 12 hours: [see below](#the-12-hour-wait) |
+| 3 | Largesse is gone, and nobody kept a total | The guest, on `/recover`: ask, wait, take | No | Testnet, with every request to the party server blocked and a wait of a minute: [`recovery.e2e.ts`](../apps/web/e2e/recovery.e2e.ts). With the real 12 hours: [three budgets](#the-12-hour-wait), by a script |
 | 4 | Largesse is gone, and somebody has the signed totals | Anybody, with `pnpm pay-celebrant`. The celebrant is paid, then guests take the rest back as in 3 | No | Testnet: `without-us-3`. Pretend: "anyone can settle, and an old commitment does no harm" |
 | 5 | A budget was funded, but the guest never got into the party | The guest, on `/recover`. The page for a late guest links to it | No | Testnet: [`funding.e2e.ts`](../apps/web/e2e/funding.e2e.ts), "a budget that comes too late leads to where it can be taken back" |
 | 6 | The page closed while the budget was being funded | The guest opens it again. It finds the same budget and doesn't pay twice | Yes. Without it, as in 3 | Testnet: `funding.e2e.ts`, "a page closed while Stellar confirms finds its budget again" |
@@ -55,24 +55,35 @@ Tested with a pretend ledger: `passkeys.simulated.ts`, "nobody pays into a party
 
 ## The 12-hour wait
 
-Started on 27 December 2026 at 18:31 UTC by [`long-recovery.ts`](../scripts/long-recovery.ts), with a
-wallet made for it and a party the server has never heard of. Its settler's key was thrown away, so
-nobody but the guest can close anything. Three budgets of $50:
+**It worked, with the real wait.** Three budgets of $50 were asked for on 27 December 2026 at 18:31 UTC and taken back on 28 December at
+06:32 UTC, after 8,653 and 8,654 ledgers. The contract asks for 8,640. Done by [`long-recovery.ts`](../scripts/long-recovery.ts), with a
+wallet made for it. A refund asked for right away had been refused.
 
-| Budget | Signed | What happens during the wait | Should come back |
-|---|---|---|---|
-| Lost | $37 | Nobody hands in a total | $50 |
-| Kept | $37 | A stranger hands in an old $5, then the last $37 | $13 |
-| Late | $20 | The total is handed in after the wait, just before the guest takes the money | $30 |
+| Budget | Signed | What happened during the wait | To the celebrant | Back to the guest | Left |
+|---|---|---|---|---|---|
+| Lost | $37 | Nobody handed in a total | $0 | **$50** | $0 |
+| Kept | $37 | A stranger handed in an old $5, then the last $37 | $37 | **$13** | $0 |
+| Late | $20 | The total was handed in after the wait, just before the guest took the money | $20 | **$30** | $0 |
 
-A refund asked for right away was refused, as it should be. **The wait isn't over yet.** The money can be
-taken from about 06:35 UTC on 28 December 2026. Until then nothing here says that it worked.
+The guest had $150, put all of it into the budgets, and holds $93 now: 50, 13 and 30. The celebrant received the other $57. These figures
+are from Horizon and from the ledger, and not from the script.
 
-| Budget | Asked for it back |
-|---|---|
-| Lost | [ec5f3551](https://stellar.expert/explorer/testnet/tx/ec5f35518a51e6eb5a1c20c56cc141a9531222d6b22619bd496ce520b3a1a1f9) ([Horizon](https://horizon-testnet.stellar.org/transactions/ec5f35518a51e6eb5a1c20c56cc141a9531222d6b22619bd496ce520b3a1a1f9/operations)) |
-| Kept | [2835ce7e](https://stellar.expert/explorer/testnet/tx/2835ce7e660915e05f4ba4de7575d8ba7f8f6083142f9efa7c10888ca8385892) ([Horizon](https://horizon-testnet.stellar.org/transactions/2835ce7e660915e05f4ba4de7575d8ba7f8f6083142f9efa7c10888ca8385892/operations)) |
-| Late | [7ad00255](https://stellar.expert/explorer/testnet/tx/7ad002559e622724986817b64d8ff86ff1d67b4e12fb423e7b6851b99737d5c1) ([Horizon](https://horizon-testnet.stellar.org/transactions/7ad002559e622724986817b64d8ff86ff1d67b4e12fb423e7b6851b99737d5c1/operations)) |
+| Budget | Asked for it back | Taken back (UTC, 28 December) |
+|---|---|---|
+| Lost, `CB6QCU…2V7OR` | 18:31:30, [ec5f3551](https://stellar.expert/explorer/testnet/tx/ec5f35518a51e6eb5a1c20c56cc141a9531222d6b22619bd496ce520b3a1a1f9) ([Horizon](https://horizon-testnet.stellar.org/transactions/ec5f35518a51e6eb5a1c20c56cc141a9531222d6b22619bd496ce520b3a1a1f9/operations)) | 06:32:41, [7557dda8](https://stellar.expert/explorer/testnet/tx/7557dda8e6f93a2b733ba32aa9a9b8c0bdb058ea2a089720e19ee3e44a0115b9) ([Horizon](https://horizon-testnet.stellar.org/transactions/7557dda8e6f93a2b733ba32aa9a9b8c0bdb058ea2a089720e19ee3e44a0115b9/operations)) |
+| Kept, `CBYK4S…YMH7G` | 18:31:40, [2835ce7e](https://stellar.expert/explorer/testnet/tx/2835ce7e660915e05f4ba4de7575d8ba7f8f6083142f9efa7c10888ca8385892) ([Horizon](https://horizon-testnet.stellar.org/transactions/2835ce7e660915e05f4ba4de7575d8ba7f8f6083142f9efa7c10888ca8385892/operations)) | 06:32:51, [174ec822](https://stellar.expert/explorer/testnet/tx/174ec822a30495a4fa97c13dea3215c014890b625546e08f11616ca08d5855ac) ([Horizon](https://horizon-testnet.stellar.org/transactions/174ec822a30495a4fa97c13dea3215c014890b625546e08f11616ca08d5855ac/operations)) |
+| Late, `CDNTL4…WINHD` | 18:31:50, [7ad00255](https://stellar.expert/explorer/testnet/tx/7ad002559e622724986817b64d8ff86ff1d67b4e12fb423e7b6851b99737d5c1) ([Horizon](https://horizon-testnet.stellar.org/transactions/7ad002559e622724986817b64d8ff86ff1d67b4e12fb423e7b6851b99737d5c1/operations)) | 06:32:56, [faa5506c](https://stellar.expert/explorer/testnet/tx/faa5506c6eedcc61fa710ad5113ae995ff5fc6b1170f20d55844a11170c71cf3) ([Horizon](https://horizon-testnet.stellar.org/transactions/faa5506c6eedcc61fa710ad5113ae995ff5fc6b1170f20d55844a11170c71cf3/operations)) |
+
+Totals handed in: the old $5 [3d9a4c1b](https://stellar.expert/explorer/testnet/tx/3d9a4c1b8037fd09ea398952d3f52cc996abaccc1072de0b6f1ec7eda8f632d1), the last $37 [fe334c60](https://stellar.expert/explorer/testnet/tx/fe334c608b845e3da6165817e32474c9132999e0aced4aec7c9637710b0bd445), the late $20 [a2585781](https://stellar.expert/explorer/testnet/tx/a25857813d35973eeb6ea50828486703eb45e776517d3202a57541efe633b2be).
+
+**Where our server was.** It was running, for other parties. It had no part in this one: it was never told of the party, the script never
+asked it anything, and nothing about these budgets is in its log. It couldn't have helped or interfered either, because the key that may
+close these budgets was thrown away when the party was made. So this shows that a guest doesn't need the server. It wasn't done while the server
+was switched off. The same steps on the site, with every request to the server blocked, are row 3 of the table above.
+
+Anybody can check it: `cat docs/evidence/totals/long-recovery.json | pnpm verify-party`. The check ends with "something is
+wrong", and that is right. In the lost budget the guest had signed $37 and the celebrant got nothing, which is what happens when
+nobody keeps the totals. The other two are in order.
 
 ## Archived contracts
 

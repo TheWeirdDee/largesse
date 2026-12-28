@@ -206,7 +206,7 @@ export const copy = {
         batch: (guests: number) => `${guests} guest budgets settled in one transaction`,
         batchNote: "The most we tested. Real parties use 12 at a time, to leave room.",
         recover: "A budget taken back without us",
-        recoverNote: "No server involved, after the waiting period.",
+        recoverNote: "No server involved, and the full wait of about 12 hours.",
         refused: "A forged note, refused by the contract",
         refusedNote: "The same settlement paid everyone else.",
       },

@@ -11,7 +11,7 @@ const { proof } = copy.landing;
 /** A few recorded transactions, typed up like a ledger. Every figure comes from the evidence file. */
 export function Proof() {
   const [party, batch] = [biggestParty(), biggestBatch()];
-  const [mixed, recovery, bad] = [runById("mixed"), runById("recovery"), runById("bad-items")];
+  const [mixed, recovery, bad] = [runById("mixed"), runById("long-recovery"), runById("bad-items")];
   const rows = [
     party && {
       what: proof.rows.party(party.guests),
@@ -35,7 +35,7 @@ export function Proof() {
       what: proof.rows.recover,
       note: proof.rows.recoverNote,
       took: null,
-      hash: recovery.transactions.at(-1)?.hash,
+      hash: recovery.transactions[0]?.hash,
     },
     bad && {
       what: proof.rows.refused,

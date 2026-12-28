@@ -1,0 +1,67 @@
+{
+  "at": "2026-12-27T18:31:48.621Z",
+  "party": "CDLEJ746B462ZKSABMYVC2GGXENIHALOESFGVT6BNENCTF5655GHLQFB",
+  "createHash": "4eb0526b5529260822b8d23499dcebdf95f7e4e127b119814a1c4fe50316d817",
+  "celebrant": "GCSSDRJTPSLYXWY4PYMNKMPBO3JOZPB6PGYMUJXOQ7CA42X3E66MUW4K",
+  "guest": "GB23FP5RDPLJK6YPQOJXQU2D737O2WOSF46OWYDFRDKQFV5BZTUKJ3GN",
+  "waitLedgers": 8640,
+  "budgets": {
+    "lost": {
+      "channel": "CB6QCU6AJPK52XRMDMNVF3EAAGTJZXTWPXV7XKVPVFDFP2Q7QJM2V7OR",
+      "openHash": "60b971cf9b72d14465bbf90948cae3a4ce8e9061773059f538c218c4d506c00c",
+      "askHash": "ec5f35518a51e6eb5a1c20c56cc141a9531222d6b22619bd496ce520b3a1a1f9",
+      "readyAt": 6483166,
+      "signed": [
+        {
+          "total": "50000000",
+          "signature": "11d86b20207b62e3ecf2999713bbcbbc79a9e9384d79a7b1259df25d9500a479b16cab6b5f584f35a5f30fdf5664244c331f8363824965fc01fad60486e10903"
+        },
+        {
+          "total": "250000000",
+          "signature": "b232f3eb54f0fcb031e32e94b2ce195eef0e4f73bb0cdaf0056ec4e5b787efd3b7756125dd35041c5ccfbfb835a2394e6fd21d13ccf9219e016d86f28613a501"
+        },
+        {
+          "total": "370000000",
+          "signature": "c9e46614c3a8bc9729f48cbb9e4b0c5fa0a3ecc11447ee79dac84647a2e4a01db7a69b907df7bcdb337d7658caf1d8e92721ef76d9d326071a5a6430b49c550e"
+        }
+      ]
+    },
+    "kept": {
+      "channel": "CBYK4SXYYDVCHD3O6Q5J4OTYLMIPGITSHPSNDQ4FUHAMBBCS2S6YMH7G",
+      "openHash": "e1fd08b064832ed42f154a1ff5999426d80f1246df7af458036bcd8404f6c97d",
+      "askHash": "2835ce7e660915e05f4ba4de7575d8ba7f8f6083142f9efa7c10888ca8385892",
+      "readyAt": 6483168,
+      "signed": [
+        {
+          "total": "50000000",
+          "signature": "c4c1d666e8d9464a9a196c6f42c39043944cfb74e587bc9ff5ffaeb33ae73767ebec3c6e8c6634aa229c0fd626338556aef9818bf349b73a265ffc9d3c09cb01"
+        },
+        {
+          "total": "250000000",
+          "signature": "be4be9c6348a7d2ceee0f443d65c06d2bcdeea1642110de62a222956be3eda58cc7c551eb8ef8fafbde8c89bdd77888da45834c666949d57a96e378344a36902"
+        },
+        {
+          "total": "370000000",
+          "signature": "5bf9262828b05d64f746d1a647ab7e36d9d94c59bb5770f17a2c1960308a8d56199271ac4cd907e1338ab1f01ac0634ac1c570f5872247d013f59607a6d1ea09"
+        }
+      ]
+    },
+    "late": {
+      "channel": "CDNTL4ADZU5QPRFYAMOVPNCL3DKBNJOO33NBTZJSU5C3XUC5G4BWINHD",
+      "openHash": "a3ae569affa4e5950bb741dfadd21d4bfbff9678b002269ff082f388aedac975",
+      "askHash": "7ad002559e622724986817b64d8ff86ff1d67b4e12fb423e7b6851b99737d5c1",
+      "readyAt": 6483170,
+      "signed": [
+        {
+          "total": "200000000",
+          "signature": "1ba2ce41dff95fa09e07eaa0bf909ad0e35496aa7a3df13924ac3318ceab00c28cfa583465b09bca71364b3082b523f6069889fc76f2087f8144ed683d2bec06"
+        }
+      ]
+    }
+  },
+  "earlyRefund": "HostError: Error(Contract, #3)",
+  "collectedWhileWaiting": {
+    "oldTotal": "3d9a4c1b8037fd09ea398952d3f52cc996abaccc1072de0b6f1ec7eda8f632d1",
+    "lastTotal": "fe334c608b845e3da6165817e32474c9132999e0aced4aec7c9637710b0bd445"
+  }
+}

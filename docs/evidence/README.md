@@ -49,6 +49,9 @@ One transaction for each guest. It makes the budget's contract and pays the depo
 |---|---|---|
 | A wallet, after a wait of a minute | [4f7fdd82](https://stellar.expert/explorer/testnet/tx/4f7fdd825bbe94d7cba342d645e59e6f8b59f304efaa4671b4be96519ef2151b) | [6cc1ed19](https://stellar.expert/explorer/testnet/tx/6cc1ed19a981a9d19bc4e19eb30172a2c6778bd8d5b4def3634ea9fd5169d048) |
 | A passkey, after a wait of a minute | [66fac3cb](https://stellar.expert/explorer/testnet/tx/66fac3cbbb25e2af116999c2fa8712e6ddbeaa09da3d6d6f85852797b18c8cd2) | [f9cb35bf](https://stellar.expert/explorer/testnet/tx/f9cb35bf4c0c8c1a3e495be0e4004a62fc8678179b7dde6e5abc8183be98b962) |
+| The real 12 hours, "lost" | [ec5f3551](https://stellar.expert/explorer/testnet/tx/ec5f35518a51e6eb5a1c20c56cc141a9531222d6b22619bd496ce520b3a1a1f9) | [7557dda8](https://stellar.expert/explorer/testnet/tx/7557dda8e6f93a2b733ba32aa9a9b8c0bdb058ea2a089720e19ee3e44a0115b9) |
+| The real 12 hours, "kept" | [2835ce7e](https://stellar.expert/explorer/testnet/tx/2835ce7e660915e05f4ba4de7575d8ba7f8f6083142f9efa7c10888ca8385892) | [174ec822](https://stellar.expert/explorer/testnet/tx/174ec822a30495a4fa97c13dea3215c014890b625546e08f11616ca08d5855ac) |
+| The real 12 hours, "late" | [7ad00255](https://stellar.expert/explorer/testnet/tx/7ad002559e622724986817b64d8ff86ff1d67b4e12fb423e7b6851b99737d5c1) | [faa5506c](https://stellar.expert/explorer/testnet/tx/faa5506c6eedcc61fa710ad5113ae995ff5fc6b1170f20d55844a11170c71cf3) |
 
 ## A signed total
 
@@ -82,6 +85,7 @@ cat docs/evidence/totals/passkeys-host.json | pnpm verify-party --code JT8PJQ
 | [`live/`](live) | Whole parties on the deployed server | `scripts/live-party.ts` |
 | [`gate0/`](gate0) | The first experiments: opening, closing, batches, authority, ordinary payments | `scripts/gate0` |
 | [`passkey/`](passkey) | Passkey accounts, and 12 of them in one settlement | `scripts/passkey-experiment.ts` |
+| [`recovery/`](recovery) | Three budgets taken back after the real 12 hours | `scripts/long-recovery.ts` |
 | [`totals/`](totals) | Totals signed by guests | Downloads from the site, and the scripts above |
 | [`verified/`](verified) | What the independent check said | `scripts/verify-party.ts` |
 | [`probes.json`](probes.json) | Attempts to cheat the deployed server | `scripts/probe-relay.ts` |

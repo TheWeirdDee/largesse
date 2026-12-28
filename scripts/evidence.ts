@@ -53,6 +53,12 @@ const recovery = load<{
   refundHash: string;
   returned: string;
 }>("g06-recovery");
+/** Three budgets that waited the real 12 hours. No party server ever heard of them. */
+const long: {
+  at: string;
+  pass: boolean;
+  refunds: { name: string; hash: string; returned: string }[];
+} = JSON.parse(readFileSync(new URL("evidence/recovery/long-finish.json", root), "utf8"));
 const stale: { at: string; collected: string; budgets: object[]; transactions: Checked[] } =
   JSON.parse(readFileSync(new URL("evidence/verified/stale.json", root), "utf8"));
 /** A passkey guest and a wallet guest in one settlement, on the deployed version. */
@@ -246,6 +252,16 @@ const runs: Run[] = [
   },
   {
     ...none,
+    id: "long-recovery",
+    date: long.at,
+    kind: "failure",
+    what: `The real waiting period of about 12 hours, for a party our server never knew. The guest's wallet takes back what is left of ${long.refunds.length} budgets of $50: ${long.refunds.map(({ returned }) => returned).join(", ")}. In the first one nobody had kept the signed total, so the celebrant got nothing from it.`,
+    channels: long.refunds.length,
+    result: long.pass ? "pass" : "fail",
+    transactions: long.refunds.map(({ name, hash }) => ({ label: `Refund, ${name}`, hash })),
+  },
+  {
+    ...none,
     id: "baseline",
     date: baseline.startedAt,
     kind: "baseline",
@@ -309,7 +325,6 @@ const pending = [
   "The latest version on a real phone. The iPhone tried an earlier one, on 27 December",
   "Flick speed on real phones, on mobile data",
   "Funding a budget from a phone with Albedo",
-  "Taking a budget back after the full 12 hours. It has been running since 27 December",
   "Settling or taking back a budget of ours that Stellar has archived. None is old enough yet",
   "A security audit of either contract",
 ];
