@@ -74,9 +74,9 @@ Each line proves something else, so they aren't added up.
 |---|---|---|
 | One computer, pretend ledger | Contracts 49, server 233, shared code 122, web app 169 | 573 pass |
 | One computer, real browsers, pretend ledger | Things going wrong, the last place at a party, passkeys, the hall on a phone, sound, scripts that aren't ours, every size, keyboard and reduced motion | 108 pass |
-| The deployed site, version `7e92eb2`, real browsers, testnet. Pages and demo again on `b68ec30` | Every page with an accessibility scan 18, a demo party, a phone that is offline and a wrong code 3, passkeys 2, and two parties with a wallet, one of which lost the answer to its payment | 25 pass |
+| The deployed site, real browsers, testnet. Pages and demo on version `0dc1729`, the rest on `7e92eb2` | Every page with an accessibility scan 20, a demo party, a phone that is offline and a wrong code 3, passkeys 2, and two parties with a wallet, one of which lost the answer to its payment | 27 pass |
 | A separate server and site with the same code, real browsers, testnet | Whole parties and recovery without our server 5, funding 5, setting up a wallet 15, passkeys 2 | 27 pass |
-| The deployed site in WebKit, the engine of Safari, as an iPhone 15 | Every page at every size with an accessibility scan, a whole demo party on testnet, notes kept while offline. Not a real phone | 21 pass |
+| The deployed site in WebKit, the engine of Safari, as an iPhone 15 | Every page at every size with an accessibility scan, a whole demo party on testnet, notes kept while offline. Version `0dc1729`. Not a real phone | 23 pass |
 | The deployed server, testnet | Attempts to cheat, 13 of them with passkeys | 49 refused or answered as they should be |
 
 Outside testers: **none**. Real phones: **one party**, by the owner, on an iPhone, with an earlier version.
@@ -198,8 +198,8 @@ a hall that guests couldn't see.
 | Evidence | https://web-production-d32b1011.up.railway.app/evidence and [`evidence/`](evidence) |
 | Architecture | [Under the hood](https://web-production-d32b1011.up.railway.app/under-the-hood) and the [README](../README.md#interactive-architecture) |
 | Transactions to show | [20 guests](https://stellar.expert/explorer/testnet/tx/28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b), [passkey and wallet](https://stellar.expert/explorer/testnet/tx/162e44d23037b801edb1486c9f6d1bf30901ca69e79868a9a4f4afb23e57a7c3) |
-| Deployed code | Site `b68ec30`, server `7e92eb2`. Nothing the server runs changed in between, and later commits change documents only |
-| Deployments | Site `044025bb-146d-489f-bdb9-9bb492c93b61`, server `7bd99569-acae-4415-be00-4f6d26a00df2` |
+| Deployed code | Site `fb43a50`, server `7e92eb2`. Nothing the server runs changed in between, and later commits change documents only |
+| Deployments | Site `3960b82f-852f-4aa2-b1dc-8725a6609f79`, server `7bd99569-acae-4415-be00-4f6d26a00df2` |
 | Checks | [CI](https://github.com/TheWeirdDee/largesse/actions), [SonarCloud](https://sonarcloud.io/project/overview?id=TheWeirdDee_largesse) |
 | Licences | MIT. The channel contract Apache-2.0, photographs and music CC BY-SA 4.0, [all credited](photo-credits.md) |
 

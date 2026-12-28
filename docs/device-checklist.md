@@ -52,7 +52,7 @@ done again. That was the version deployed on the evening of 27 December. The one
 Nothing has been tried on Android.
 
 To leave less for a phone, the deployed site was also run in WebKit, the engine Safari uses, set up as an iPhone 15 on a
-computer: every page, a whole demo party on testnet, and notes kept while offline. All 21 tests passed on 28 December 2026. That is
+computer: every page, a whole demo party on testnet, and notes kept while offline. All 23 tests passed on 28 December 2026. That is
 still a computer. It can't ask for a face, use a real thumb or switch to a wallet app.
 
 The steps further down weren't followed one by one, so their boxes stay empty.

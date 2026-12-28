@@ -624,4 +624,8 @@ On the evening of 28 December 2026 the owner found the front page too long, its 
 | x | How a party goes fits one screen, moves on while scrolling, and stops when somebody picks a step | "how it works moves on while scrolling, until somebody picks a step" |
 | x | The long answers have [a page of their own](https://web-production-d32b1011.up.railway.app/under-the-hood). None was taken out, and old links still lead there | "an old link to the drawing still leads there" |
 
+Checking the deployed page found one fault of the change itself: the menu was 5 pixels too wide on a tablet. It was corrected in `0dc1729`,
+and "no page is wider than the screen it is on" now runs on every push. It fails on the old menu. After that, 108 tests passed over the
+pretend ledger, and 23 on the deployed site, both in Edge and in WebKit.
+
 Spraying by hand, on the poster and in the hall, stayed as it was. Three photographs that no page shows any more were removed.
