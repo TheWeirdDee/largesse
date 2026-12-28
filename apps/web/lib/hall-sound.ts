@@ -2,7 +2,7 @@
  * Where the music may go round. The file has a little more of the same on both sides, because
  * browsers disagree about the silence an MP3 starts with.
  */
-const LOOP = { start: 0.2, end: 34.28 };
+const LOOP = { start: 0.2, end: 27.66 };
 /** Where the volume starts. Loud enough for a hall, with room left to go up. */
 export const FIRST_VOLUME = 0.8;
 const FADE_SECONDS = 0.4;
@@ -18,7 +18,7 @@ function playLikeMusic() {
   if (typeof session === "object" && session !== null) Reflect.set(session, "type", "playback");
 }
 
-/** The hall's sound: a wedding band on a loop, and a soft paper rustle for every note. */
+/** The hall's sound: a talking drum on a loop, and a soft paper rustle for every note. */
 export class HallSound {
   #context: AudioContext | null = null;
   #noise: AudioBuffer | null = null;

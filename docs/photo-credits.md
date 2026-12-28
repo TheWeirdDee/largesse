@@ -19,15 +19,21 @@ licence.
 
 ## Music
 
-`apps/web/public/sound/wedding.mp3` is what the hall screen plays when its sound is on: a loop of 34
-seconds. It joins two recordings from Wikimedia Commons, both under
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). They were cut, mixed down to one
-channel, evened out in loudness and blended where they meet, and the result is shared under the same
-licence. The people heard in them have not endorsed Largesse.
+`apps/web/public/sound/talking-drum.mp3` is what the hall screen plays when its sound is on: a loop of
+27 seconds. It was cut from one recording on Wikimedia Commons, evened out in loudness and blended
+where it goes round, and the result is shared under the same licence,
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The drummer has not endorsed
+Largesse.
 
-| Part | Recording | Author |
-|---|---|---|
-| 12 seconds | [Live Band at a Traditional Marriage, Igbo Tribe, Imo State, Nigeria](https://commons.wikimedia.org/wiki/File:Live_Band_at_a_Traditional_Marriage_-_Igbo_Tribe_-_Imo_State_-_Nigeria.ogg) | Arch-Angel Raphael the Artist |
-| 22 seconds | [The sound of the talking drum when its been played](https://commons.wikimedia.org/wiki/File:The_sound_of_the_talking_drum_when_its_been_played.ogg) | Bamidele S. Ajayi |
+| Recording | Drummer and author |
+|---|---|
+| [The sound of the talking drum when its been played](https://commons.wikimedia.org/wiki/File:The_sound_of_the_talking_drum_when_its_been_played.ogg) | Bamidele S. Ajayi |
 
-Released songs were left out on purpose. A short piece of one still needs its owner's permission.
+Two things need a licence in a piece of music: the recording, and what is being played. Here one
+person answers for both. The uploader writes on the file's page that they played it themselves, and
+published it as their own work. It's a drum alone, with no song, singer or band in it. We take their
+word for that, as everybody does who uses Wikimedia Commons, and haven't asked them.
+
+Until 28 December 2026 the loop began with 12 seconds of a live band at a wedding. That recording has
+the same licence, but it comes from somebody who recorded the band. Nothing shows which tune the band
+played or whether its members agreed, so it was taken out. Released songs were never used.

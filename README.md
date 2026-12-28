@@ -309,9 +309,8 @@ Largesse is under the [MIT licence](LICENSE), except for three things that came 
   at commit `25dea1b`. It is copied without edits and stays under [Apache-2.0](contracts/channel/LICENSE).
 - The photographs are from Wikimedia Commons and stay under CC BY-SA 4.0, our edits of them included.
   [Each one is credited](docs/photo-credits.md). The people in them aren't Largesse customers.
-- The music on the hall screen joins two recordings from Nigeria, also from Wikimedia Commons and under
-  CC BY-SA 4.0: a live band at a traditional marriage in Imo State, and a talking drum.
-  [Both are credited](docs/photo-credits.md#music).
+- The music on the hall screen is a talking drum, also from Wikimedia Commons and under CC BY-SA 4.0.
+  The person who plays it shared it. [It is credited here](docs/photo-credits.md#music).
 
 Passkey accounts run contract code of Stellar's Smart Account Kit that was already on testnet. None of it is copied here.
 The banknotes, the textures and the rustle of a note were made for this project.

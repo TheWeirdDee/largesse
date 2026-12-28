@@ -992,6 +992,6 @@ export const copy = {
     source: "Original",
     music: "Music on the hall screen",
     musicIntro:
-      "Two short recordings made in Nigeria, joined into one loop. We cut them, evened out how loud they are and blended the ends. Our version is shared under the same licence as the originals.",
+      "A talking drum, recorded and shared by the person who plays it. We cut it into a loop and evened out how loud it is. Our version is shared under the same licence as the original.",
   },
 } as const;

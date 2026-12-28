@@ -13,7 +13,7 @@ import { LiveHall } from "./live-hall";
 const words = copy.hall;
 
 const REST_AFTER = 4000;
-const MUSIC_FILE = "/sound/wedding.mp3";
+const MUSIC_FILE = "/sound/talking-drum.mp3";
 
 type Sound = "off" | "starting" | "on" | "failed";
 
