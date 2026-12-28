@@ -43,7 +43,7 @@ every guest gets the rest of their budget back.
 2. Flick or tap a note. It falls on the hall screen on the same page. A $100 note asks for a second tap.
 3. Change to the other guest and spray some more.
 4. End the party. In a few seconds it's settled.
-5. Open the register. Every amount links to its transaction.
+5. Open the register. It links to every budget and to the settlement on Stellar.
 
 ![An invitation, the spraying screen and the receipt on a phone](docs/images/phones.webp)
 
