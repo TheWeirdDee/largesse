@@ -1,5 +1,5 @@
 import { dollars } from "@largesse/core";
-import { type BudgetReply, MAX_BUDGET, MIN_BUDGET } from "@largesse/core/wire";
+import { type BudgetReply, MAX_BUDGET, MAX_GUESTS, MIN_BUDGET } from "@largesse/core/wire";
 import { type Chain, ChainError, type Sponsored } from "./chain.js";
 import { messageOf, Refused } from "./errors.js";
 import { Shared } from "./limits.js";
@@ -48,6 +48,8 @@ export class Sponsor {
       if (budgets.has(channel)) return reply(channel, budget.deposit, null);
       const status = this.store.party(code)?.status;
       if (status !== "open" && status !== "paused") throw new Refused("closed");
+      // They couldn't join any more, and would wait 12 hours to get their money out again.
+      if (this.store.countGuests(code) >= MAX_GUESTS) throw new Refused("full");
       if (held < budget.deposit) throw new Refused("budget");
       this.#count(channel, budget.funder);
       const { contract, hash } = await this.chain.openSponsoredBudget(budget);

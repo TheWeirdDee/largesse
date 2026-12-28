@@ -359,3 +359,28 @@ test("the receipt follows every dollar, and doesn't guess what the wallet holds"
   await expect(phone.getByText("We couldn't reach Stellar to read your wallet.")).toBeVisible();
   await look(phone, "receipt");
 });
+
+test("nobody pays into a party that has no room for them", async ({ browser }) => {
+  const { phone } = await phoneOf(browser);
+  const code = await newParty();
+  await make(`fill/${code}`);
+  await atTheBudget(phone, code);
+  await expect(phone.getByText("This party is full")).toBeVisible();
+  await expect(newPasskey(phone)).toHaveCount(0);
+  await expect(phone.getByRole("button", { name: "Albedo" })).toHaveCount(0);
+
+  // One place is left when this guest starts, and gone when their budget is open.
+  const { phone: late } = await phoneOf(browser);
+  const other = await newParty();
+  await make(`fill/${other}-1`);
+  await atTheBudget(late, other);
+  await newPasskey(late).click();
+  await expect(late.getByText("$250 available")).toBeVisible();
+  await late.route(`${RELAY}/parties/*/guests`, async (route) => {
+    await make(`fill/${other}`);
+    await route.continue();
+  });
+  await fund(late).click();
+  await expect(late.getByText("The last place went to somebody else")).toBeVisible();
+  await expect(late.getByRole("link", { name: "Take the budget back" })).toBeVisible();
+});

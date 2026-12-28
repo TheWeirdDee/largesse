@@ -10,6 +10,9 @@ export type NoteValue = (typeof NOTES)[number];
 export const MIN_BUDGET = 1n;
 export const MAX_BUDGET = 1000n;
 
+/** More than this can't join one party. The app says so before anybody opens a budget for it. */
+export const MAX_GUESTS = 240;
+
 /** How long a budget waits before its guest can take it back alone. About 12 hours of ledgers. */
 export const WAIT_LEDGERS = 8640;
 export const SECONDS_PER_LEDGER = 5;

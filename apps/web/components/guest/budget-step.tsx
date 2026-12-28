@@ -15,6 +15,7 @@ import {
   type Funding,
   type FundingProblem,
   type FundingStep,
+  isFull,
   type Person,
   useFunding,
 } from "@/lib/party/funding";
@@ -95,6 +96,8 @@ export function BudgetStep({
           <p className="mt-4 text-lg">{words.explain}</p>
           {party.demo ? (
             <DemoBudget funding={funding} />
+          ) : isFull(party) ? (
+            <Problem text={words.full} />
           ) : funding.forgetful || problem === "forgetful" ? (
             <Forgetful code={party.code} />
           ) : (
@@ -102,7 +105,7 @@ export function BudgetStep({
           )}
         </>
       )}
-      {problem && problem !== "forgetful" && !stage ? (
+      {problem && problem !== "forgetful" && problem !== "full" && !stage ? (
         <Problem key={problem} text={sentence(problem, wait)} sudden />
       ) : null}
     </StepSheet>
@@ -362,7 +365,7 @@ function Progress({
 }
 
 function Unfinished({ slip, funding }: { slip: Slip; funding: Funding }) {
-  const tooLate = funding.problem === "tooLate";
+  const tooLate = funding.problem === "tooLate" || funding.problem === "filled";
   return (
     <div className="mt-6">
       <p className="text-lg">{words.existing(formatDollars(BigInt(slip.deposit)))}</p>

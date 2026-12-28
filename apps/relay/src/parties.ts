@@ -6,6 +6,7 @@ import {
   CODE_LENGTH,
   type JoinBody,
   MAX_BUDGET,
+  MAX_GUESTS,
   MIN_BUDGET,
   type NoteValue,
   type Refusal,
@@ -22,7 +23,6 @@ import { Limiter } from "./limits.js";
 import { log } from "./log.js";
 import type { GuestRow, PartyRow, Store } from "./store.js";
 
-export const MAX_GUESTS = 240;
 /** Each one costs us a contract. Far above what a testnet launch sees in a day. */
 export const PARTIES_PER_DAY = 300;
 const DAY = 24 * 60 * 60 * 1000;

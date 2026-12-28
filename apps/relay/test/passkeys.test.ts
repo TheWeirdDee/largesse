@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { dollars } from "@largesse/core";
+import { MAX_GUESTS } from "@largesse/core/wire";
 import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { GRANTS_PER_DAY } from "../src/demo.js";
@@ -182,6 +183,14 @@ describe("a budget opened with a passkey", () => {
     const open = (body: object = wish) => relay.ask(`/parties/${code}/budgets`, body);
     return { ...relay, address, code, host, phone, wish, open };
   }
+
+  it("isn't opened for a party nobody else fits into", async () => {
+    const { chain, address, store, open } = await ready();
+    vi.spyOn(store, "countGuests").mockReturnValue(MAX_GUESTS);
+    expect(await open()).toMatchObject({ status: 409, body: { error: "full" } });
+    expect(chain.sponsored).toHaveLength(0);
+    expect(chain.holders.get(address)).toBe(dollars(250n));
+  });
 
   it("takes the deposit once and joins the party like any other", async () => {
     const { chain, address, code, host, phone, wish, open, ask, store, settler } = await ready();

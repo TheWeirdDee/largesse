@@ -1,7 +1,7 @@
 "use client";
 
 import { dollars } from "@largesse/core/money";
-import type { AccountReply } from "@largesse/core/wire";
+import { type AccountReply, MAX_GUESTS } from "@largesse/core/wire";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isContractAddress } from "../address";
 import { StellarError, WalletError } from "../stellar/errors";
@@ -22,6 +22,10 @@ export type FundingProblem =
   | "unconfirmed"
   | "unchecked"
   | "tooLate"
+  /** Nobody else fits in. Found out before any money moved. */
+  | "full"
+  /** The same, found out when the budget was already open. */
+  | "filled"
   | "demoBusy"
   | "feesBusy"
   | "forgetful";
@@ -91,9 +95,13 @@ function problemOf(error: unknown): FundingProblem {
 /** The same for a budget the server pays the fee for. It says no before it sends anything. */
 function passkeyProblemOf(error: unknown): FundingProblem {
   if (!(error instanceof RelayError)) return problemOf(error);
-  if (error.reason === "busy" || error.reason === "full") return "feesBusy";
+  if (error.reason === "full") return "full";
+  if (error.reason === "busy") return "feesBusy";
   return REFUSALS[error.reason] ?? "failed";
 }
+
+/** Known before anybody pays, so no budget is opened that can't join. Demos have their own limit. */
+export const isFull = ({ demo, guests }: Party) => !demo && guests.length >= MAX_GUESTS;
 
 const loadStellar = () => import("../stellar/budgets");
 
@@ -150,6 +158,9 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
         onReady(ready);
       } catch (error) {
         setUnfinished(slip);
+        if (error instanceof RelayError && error.reason === "full") {
+          throw { problem: "filled" } satisfies Problem;
+        }
         if (error instanceof RelayError && error.reason !== "closed") {
           throw { problem: "unchecked" } satisfies Problem;
         }
@@ -281,6 +292,7 @@ export function useFunding(party: Party, person: Person, onReady: (slip: Slip) =
     return run(
       async () => {
         if (!connected) return;
+        if (isFull(party)) throw { problem: "full" } satisfies Problem;
         if (!slips.canKeep()) throw { problem: "forgetful" } satisfies Problem;
         await (passkey ? fundWithPasskey : fundWithWallet)(connected, dollars(amount));
       },

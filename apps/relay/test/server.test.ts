@@ -2,14 +2,19 @@ import { once } from "node:events";
 import { connect } from "node:net";
 import { dollars, hexToBytes } from "@largesse/core";
 import { verifyCommitment } from "@largesse/core/verify";
-import type { ClientMessage, ServerMessage, SignedTotals, WireParty } from "@largesse/core/wire";
+import {
+  type ClientMessage,
+  MAX_GUESTS,
+  type ServerMessage,
+  type SignedTotals,
+  type WireParty,
+} from "@largesse/core/wire";
 import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { WebSocket } from "ws";
 import { BUDGETS_PER_DEMO } from "../src/demo.js";
 import { ALLOWED } from "../src/limits.js";
 import { MESSAGES_AT_ONCE } from "../src/live.js";
-import { MAX_GUESTS } from "../src/parties.js";
 import { startRelay } from "../src/server.js";
 import { CHANNEL_WASM, FakeChain, newContract, PASSPHRASE, TOKEN } from "./fake-chain.js";
 import { CELEBRANT, Phone, temporaryDatabase } from "./setup.js";

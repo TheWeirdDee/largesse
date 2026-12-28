@@ -3,13 +3,15 @@
  * request: refunds that bounce, payouts that can't land, a network that goes quiet. It only ever
  * runs in tests. Nothing it settles is real, and none of it is recorded as evidence.
  */
+import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { MAX_GUESTS } from "@largesse/core/wire";
 import { Keypair } from "@stellar/stellar-sdk";
 import { startRelay } from "../src/server.js";
-import { CHANNEL_WASM, FakeChain, PASSPHRASE, TOKEN } from "./fake-chain.js";
+import { CHANNEL_WASM, FakeChain, newContract, PASSPHRASE, TOKEN } from "./fake-chain.js";
 
 const PORT = 8787;
 const CONTROL_PORT = 8788;
@@ -92,6 +94,23 @@ const orders: Record<string, (value: string) => unknown> = {
   },
   /** How many accounts and budgets passkeys have opened, to see that nothing happened twice. */
   passkeys: () => `${now.chain.passkeys.size} accounts, ${now.chain.sponsored.length} budgets`,
+  /** Everybody the party has room for is there already, except as many as asked. */
+  fill: (order) => {
+    const [code = "", free = "0"] = order.split("-");
+    for (let i = now.relay.store.countGuests(code); i < MAX_GUESTS - Number(free); i++) {
+      now.relay.store.addGuest({
+        id: randomUUID(),
+        code,
+        channel: newContract(),
+        commitmentKey: "11".repeat(32),
+        name: `Guest ${i}`,
+        place: null,
+        deposit: 10_000_000n,
+        signature: "11".repeat(64),
+        openHash: null,
+      });
+    }
+  },
   silence: () => {
     now.chain.trouble.unreachable = true;
   },

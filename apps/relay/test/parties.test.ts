@@ -1,7 +1,8 @@
 import { type Budget, dollars } from "@largesse/core";
+import { MAX_GUESTS } from "@largesse/core/wire";
 import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
-import { MAX_GUESTS, PARTIES_PER_DAY } from "../src/parties.js";
+import { PARTIES_PER_DAY } from "../src/parties.js";
 import { newContract, TOKEN } from "./fake-chain.js";
 import { DETAILS, newGuest, newParty, open, Phone, type Relay } from "./setup.js";
 

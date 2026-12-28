@@ -1,3 +1,4 @@
+import { MAX_GUESTS } from "@largesse/core/wire";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   BUDGETS_PER_DAY,
@@ -6,7 +7,7 @@ import {
   GRANTS_PER_NEW_WALLET,
 } from "../src/demo.js";
 import { ALLOWED, Allowances, AT_ONCE, Doors, Limiter, networkOf, Shared } from "../src/limits.js";
-import { MAX_GUESTS, PARTIES_PER_DAY } from "../src/parties.js";
+import { PARTIES_PER_DAY } from "../src/parties.js";
 import { SPONSORED_PER_DAY } from "../src/sponsor.js";
 
 describe("a limiter", () => {

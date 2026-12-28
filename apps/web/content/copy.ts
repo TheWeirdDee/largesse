@@ -499,6 +499,9 @@ export const copy = {
         "Stellar hasn't confirmed this yet. Don't fund again. Check once more in a moment.",
       unchecked: "Your budget is open on Stellar, but the party server hasn't checked it yet.",
       tooLate: "The party ended before your budget was checked. You can take it back yourself.",
+      full: "This party is full, so nobody else can spray at it. Nothing was funded.",
+      filled:
+        "The last place went to somebody else while your budget was opening. Nothing was sprayed. You can take the budget back yourself.",
       demoBusy: (wait: number | null) =>
         `There are no demo budgets free right now. ${tryAgain(wait)}`,
       feesBusy: (wait: number | null) =>
