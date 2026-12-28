@@ -606,6 +606,8 @@ has no place kept for it. A few busy addresses together can still use up a day's
 | The deployed server, testnet | Attempts to cheat, with a new one: paying without a place | 49 as they should be |
 | A separate server and site with the same code, testnet | Whole parties and recovery without our server 5, funding 5, setting up a wallet 15, passkeys 2 | 27 pass |
 
-The long suites ran on a separate server to leave the deployed one's wallets to people. Two things went wrong on the way. One new test looked for "Reconnecting", which is on the page twice now that the
+The long suites ran on a separate server to leave the deployed one's wallets to people. Three things went wrong on the way. One new test looked for "Reconnecting", which is on the page twice now that the
 hall is there too. The attempts to cheat didn't ask for a place, so the server refused them for that reason and not for the one they were
-meant to test. Both scripts were corrected, and nothing in the product had to change for it.
+meant to test. And two of three runs on CI failed on commits that changed no
+page: the accessibility scan sometimes measured the contrast of text that was still fading in. It waits for the fade now, and with the fade slowed
+down to 12 seconds it fails without that wait and passes with it. These were faults in our tests. Nothing in the product had to change.
