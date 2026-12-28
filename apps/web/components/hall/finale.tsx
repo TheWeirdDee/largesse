@@ -17,10 +17,11 @@ export function Finale({
   return (
     <div className={`${styles.finale} ground-brick`}>
       <div aria-hidden="true" className={`${styles.sun} worn`} />
-      <Poster text={words.thanks(celebrant)} className={styles.thanks ?? ""} />
+      {/* Above the thanks, because the notes that fell lie along the bottom. */}
       <p className={styles.line}>
         {guests > 0 ? words.settled(guests, transactions) : words.settledEmpty}
       </p>
+      <Poster text={words.thanks(celebrant)} className={styles.thanks ?? ""} />
     </div>
   );
 }
