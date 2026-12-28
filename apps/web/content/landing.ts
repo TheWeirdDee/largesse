@@ -149,7 +149,7 @@ export const tested = {
   text: "These aren't added up, because they don't prove the same thing.",
   phones: "On real phones",
   phonesText:
-    "One party by the owner, on an iPhone over mobile data with the xBull wallet, down to the refund. Passkeys and Android haven't been tried.",
+    "One party by the owner, on an iPhone over mobile data with the xBull wallet, down to the refund. That was the version before this one. Passkeys and Android haven't been tried.",
   /** The recorded party with a passkey guest and a wallet guest. */
   register: "JT8PJQ",
   tests: (count: number) => `${count} tests`,

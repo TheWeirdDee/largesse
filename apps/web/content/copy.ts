@@ -178,7 +178,7 @@ export const copy = {
         endsText:
           "The host ends the party. The contract pays the celebrant what you sprayed and returns the rest, in the same transaction.",
         vanishesText:
-          "Ask your own wallet for the budget. After about 12 hours you can take back whatever hasn't been paid out. You don't need us or this website.",
+          "Ask your own wallet or passkey for the budget. After about 12 hours you can take back whatever hasn't been paid out. You don't need our server. A passkey does need this website's address to stay up.",
       },
       facts: [
         {
