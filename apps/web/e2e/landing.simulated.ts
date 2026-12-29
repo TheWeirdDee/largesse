@@ -183,6 +183,14 @@ test("fifty notes cost fifty approvals with a payment link, and one here", async
   await expect(approvals.getByRole("cell")).toHaveText(["2", "1"]);
 });
 
+test("only the front page ends in the long footer", async ({ page }) => {
+  for (const path of [...PAGES, "/nowhere"]) {
+    await page.goto(path);
+    const long = page.getByRole("contentinfo").getByRole("heading", { name: "Sleeve notes" });
+    await expect(long, path).toHaveCount(path === "/" ? 1 : 0);
+  }
+});
+
 test("the menu and the footer lead to every section they name", async ({ page }) => {
   await page.setViewportSize(WIDE);
   await page.goto("/how");
@@ -195,6 +203,7 @@ test("the menu and the footer lead to every section they name", async ({ page })
     ["Under the hood", "A party, step by step"],
     ["How it could earn", "How it could earn its keep"],
   ] as const) {
+    await page.goto("/");
     await page.getByRole("contentinfo").getByRole("link", { name: link }).click();
     await expect(page.getByRole("heading", { name: heading })).toBeInViewport();
   }

@@ -34,6 +34,33 @@ const sides = [
   },
 ];
 
+/** The last line of a page somebody came to read. The whole sleeve is on the front page only. */
+export function PageFooter() {
+  return (
+    <footer className="no-print ground-dark">
+      <div className="shell flex flex-col gap-x-8 gap-y-1 py-4 lg:flex-row lg:items-center lg:justify-between">
+        <p className="small-print text-sage-light">{footer.network}</p>
+        <nav aria-label={footer.more} className="-mx-2 flex flex-wrap">
+          {[
+            { href: "/docs", label: nav.docs },
+            { href: "/evidence", label: nav.evidence },
+            { href: "/credits", label: footer.credits },
+            { href: SOURCE_URL, label: footer.source },
+          ].map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              className="inline-flex min-h-11 items-center px-2 text-[0.95rem] underline-offset-4 hover:underline"
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+    </footer>
+  );
+}
+
 /** Laid out like the back of a record sleeve. */
 export function SiteFooter() {
   return (

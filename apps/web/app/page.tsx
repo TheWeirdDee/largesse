@@ -17,7 +17,7 @@ const BELOW = { Problem, Story, Showcase, Trust, Who, Why, Closing };
  */
 export default function LandingPage() {
   return (
-    <PageShell>
+    <PageShell front>
       <Hero />
       {Object.entries(BELOW).map(([name, Section]) => (
         <div key={name} className="later">
