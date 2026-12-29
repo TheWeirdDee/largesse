@@ -236,17 +236,17 @@ it. Some of them:
 | What | Measured | How |
 |---|---|---|
 | A note is accepted | 217 ms median, 451 ms for the slowest 5 in 100 | 172 notes from 20 guests at once, from one laptop to a server in Amsterdam |
-| A party settles | 1.6 to 13.2 s | 15 parties of 2 to 20 guests. Most of it is waiting for a ledger to close ([figures](docs/evidence/settle-times.json)) |
+| A party settles | 1.6 to 13.2 s | 17 parties of 2 to 20 guests. Most of it is waiting for a ledger to close ([figures](docs/evidence/settle-times.json)) |
 | The hall screen | 60 frames per second | 12 guests spraying together at 1920 by 1080 |
-| Pages on a slow phone | First text after 2.0 to 2.5 s, the largest part after 2.1 to 4.6 s | Processor at half speed, 1.6 Mbps, 150 ms delay ([figures](docs/evidence/web-speed.json)) |
+| Pages on a slow phone | First text after 1.9 to 2.3 s, the largest part after 2.3 to 4.3 s. From the menu to another page 0.6 to 1.3 s | Processor at half speed, 1.6 Mbps, 150 ms delay ([figures](docs/evidence/web-speed.json)) |
 
 **Tests.** They aren't added up, because they don't prove the same thing.
 
 | Where | What | Tests |
 |---|---|---|
 | One computer, pretend ledger | Contracts 49, server 233, shared code 122, web app 178 | 582 |
-| One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, the last place at a party, passkeys, the hall on a phone, scripts that aren't ours, the docs, keyboard, reduced motion | 112 |
-| The deployed site, real browsers, testnet | Every page 26, a demo party, an offline phone and a wrong code 3, passkeys 2, parties with a wallet 2 | 33 |
+| One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, the last place at a party, passkeys, the hall on a phone, scripts that aren't ours, the docs, the app, the music, keyboard, reduced motion | 117 |
+| The deployed site, real browsers, testnet | Every page 26, a demo party, an offline phone and a wrong code 3, a party with wallets and one with only passkeys 2 | 31 |
 | The same code on a [server of its own](docs/deployment.md), real browsers, testnet | Whole parties and recovery 5, funding 5, setting up a wallet 15, passkeys 2 | 27 |
 | The deployed site in WebKit, the engine of Safari | Every page, a whole demo party, an offline phone and a wrong code | 29 |
 | The deployed server, testnet | Attempts to cheat | 49 |
@@ -390,8 +390,8 @@ Largesse is under the [MIT licence](LICENSE), except for three things that came 
   at commit `25dea1b`. It is copied without edits and stays under [Apache-2.0](contracts/channel/LICENSE).
 - The photographs are from Wikimedia Commons and stay under CC BY-SA 4.0, our edits of them included.
   [Each one is credited](docs/photo-credits.md). The people in them aren't Largesse customers.
-- The music on the hall screen is a talking drum, also from Wikimedia Commons and under CC BY-SA 4.0.
-  The person who plays it shared it. [It is credited here](docs/photo-credits.md#music).
+- The music in the hall and the demo is a highlife love song written for Largesse, played by sampled instruments under the MIT
+  licence. A host can play a song from their own device instead, and it stays there. [More about it](docs/photo-credits.md#music).
 
 Passkey accounts run contract code of Stellar's Smart Account Kit that was already on testnet. None of it is copied here.
 The banknotes, the textures and the rustle of a note were made for this project.

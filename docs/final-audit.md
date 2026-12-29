@@ -1,7 +1,8 @@
 # Final audit
 
-28 December 2026. This covers all seven gates of the [checklist](completion-checklist.md), and the
-[corrections after an outside reading of the source](completion-checklist.md#corrections-after-the-source-was-read). It was written by the people who built
+28 December 2026, brought up to date on 29 December. This covers all seven gates of the [checklist](completion-checklist.md), the
+[corrections after an outside reading of the source](completion-checklist.md#corrections-after-the-source-was-read), and the docs, the
+[app under `/app` and the faster pages](completion-checklist.md#docs-an-app-bar-and-less-waiting) that followed. It was written by the people who built
 Largesse, so it isn't an independent audit, and the scores in it are our own guess.
 
 **Statuses:** Passed, Passed with limitations, Pending, Failed, Not tested.
@@ -52,7 +53,7 @@ No gate failed.
 | Guest or celebrant joins with a passkey, and our server pays the fees | Browsers on testnet with a software passkey |
 | Flicking or tapping notes of $1, $5, $20 and $100, with a second tap for $100 | Browsers. One real iPhone |
 | Notes kept while the phone is offline, and sent later | Browsers. One real iPhone |
-| Hall screen: falling notes, names, total, music, volume, full screen | Browsers. The music has not been heard on a phone |
+| Hall screen: falling notes, names, total, music, volume, full screen, and a song of the host's own | Browsers. The music has not been heard on a phone |
 | The same hall, live, above a guest's notes, and over the whole phone when they want it | Browsers |
 | Host pauses, hides a name, ends, tries again | Browsers |
 | Settlement and refunds, 12 budgets to a transaction | Testnet, up to 20 guests |
@@ -62,6 +63,8 @@ No gate failed.
 | Register with every amount, CSV and print | Browsers on testnet |
 | Signed totals to keep, and `verify-party` | Testnet, on real and on spoiled evidence |
 | Demo with no wallet | Browsers on testnet, and one desktop user |
+| Everything somebody uses is under `/app`, with a bar on a laptop and tabs on a phone. Older addresses still lead there | Browsers |
+| Docs for guests, hosts, celebrants and developers, with a search | Browsers, and a test that follows every link in them |
 
 **Not built:** topping up a budget, a second server, a way back for a lost passkey, paying in or out with ordinary money, any
 fee for Largesse.
@@ -73,10 +76,10 @@ Each line proves something else, so they aren't added up.
 | Where | What | Result |
 |---|---|---|
 | One computer, pretend ledger | Contracts 49, server 233, shared code 122, web app 178 | 582 pass |
-| One computer, real browsers, pretend ledger | Things going wrong, the last place at a party, passkeys, the hall on a phone, sound, scripts that aren't ours, the docs, every size, keyboard and reduced motion | 112 pass |
-| The deployed site, real browsers, testnet. Pages and demo on version `6cd950d`, the rest on `7e92eb2` | Every page with an accessibility scan 26, a demo party, a phone that is offline and a wrong code 3, passkeys 2, and two parties with a wallet, one of which lost the answer to its payment | 33 pass |
-| A separate server and site with the same code, real browsers, testnet | Whole parties and recovery without our server 5, funding 5, setting up a wallet 15, passkeys 2 | 27 pass |
-| The deployed site in WebKit, the engine of Safari, as an iPhone 15 | Every page at every size with an accessibility scan, a whole demo party on testnet, notes kept while offline. Version `6cd950d`. Not a real phone | 29 pass |
+| One computer, real browsers, pretend ledger | Things going wrong, the last place at a party, passkeys, the hall on a phone, sound, scripts that aren't ours, the docs, the app, every size, keyboard and reduced motion | 117 pass |
+| The deployed site, version `5b13bc0`, real browsers, testnet, 29 December | Every page with an accessibility scan 26, a demo party, a phone that is offline and a wrong code 3. On `56db46c` the same morning, a party whose guests bring wallets and one where nobody has a wallet 2 | 31 pass |
+| A separate server and site with the same code, version `253d921`, real browsers, testnet, 29 December | Whole parties and recovery without our server 5, funding 5, setting up a wallet 15, passkeys 2 | 27 pass |
+| The deployed site in WebKit, the engine of Safari, as an iPhone 15 | Every page at every size with an accessibility scan, a whole demo party on testnet, notes kept while offline. Version `5b13bc0`, 29 December. Not a real phone | 29 pass |
 | The deployed server, testnet | Attempts to cheat, 13 of them with passkeys | 49 refused or answered as they should be |
 
 Outside testers: **none**. Real phones: **one party**, by the owner, on an iPhone, with an earlier version.
@@ -89,8 +92,10 @@ All test dollars, on testnet. Every other transaction of these parties is in [`e
 |---|---|---|---|
 | Normal settlement with exact refunds | [GK2UF2](https://web-production-d32b1011.up.railway.app/app/r/GK2UF2) | $400 in, $127 paid, $273 back | [33b7937c](https://stellar.expert/explorer/testnet/tx/33b7937c84f5cf0f17dd743f162348d092d6294a06aac758921cfa1fb8ad1ca9) |
 | A passkey and a wallet together | [JT8PJQ](https://web-production-d32b1011.up.railway.app/app/r/JT8PJQ) | $100 in, $42 paid, $58 back | [162e44d2](https://stellar.expert/explorer/testnet/tx/162e44d23037b801edb1486c9f6d1bf30901ca69e79868a9a4f4afb23e57a7c3) |
-| The version deployed now: a passkey and a wallet, and a celebrant with a passkey, checked without us | [4S57PX](https://web-production-d32b1011.up.railway.app/app/r/4S57PX) | $100 in, $42 paid, $58 back. Verified | [477647f8](https://stellar.expert/explorer/testnet/tx/477647f89d401cf0b368dcc74582d3ddeb9ea63a3f4ef496766ce814183e4094) |
-| The version deployed now: a wallet | [7EFDKE](https://web-production-d32b1011.up.railway.app/app/r/7EFDKE) | $20 in, $5 paid, $15 back | [f9522932](https://stellar.expert/explorer/testnet/tx/f95229322b9496ea48a885703fbccfc0a65a2cabc151cbb457e2cfa4f96402c2) |
+| The server deployed now: a passkey and a wallet, and a celebrant with a passkey, checked without us | [4S57PX](https://web-production-d32b1011.up.railway.app/app/r/4S57PX) | $100 in, $42 paid, $58 back. Verified | [477647f8](https://stellar.expert/explorer/testnet/tx/477647f89d401cf0b368dcc74582d3ddeb9ea63a3f4ef496766ce814183e4094) |
+| The server deployed now, on 29 December: five new wallets spraying together, 37 notes | [NCMUZT](https://web-production-d32b1011.up.railway.app/app/r/NCMUZT) | $500 in, $249 paid, $251 back, in 3.0 s | [0a74ab8d](https://stellar.expert/explorer/testnet/tx/0a74ab8d9d09d8258ff3078e3a242402c65a3b056a8ee8cb09d185ecfc1366a0) |
+| The server deployed now, on 29 December: a demo party | [UBBPA6](https://web-production-d32b1011.up.railway.app/app/r/UBBPA6) | $400 in, $127 paid, $273 back, in 5.5 s | [14dab261](https://stellar.expert/explorer/testnet/tx/14dab2617cbc07e0aa41ad2928f9427c5181dd93a10cc1b5b81ddc75c0490185) |
+| The server deployed now: a wallet | [7EFDKE](https://web-production-d32b1011.up.railway.app/app/r/7EFDKE) | $20 in, $5 paid, $15 back | [f9522932](https://stellar.expert/explorer/testnet/tx/f95229322b9496ea48a885703fbccfc0a65a2cabc151cbb457e2cfa4f96402c2) |
 | The answer to a payment is lost, and the party ends | [ZG4CCJ](https://web-production-d32b1011.up.railway.app/app/r/ZG4CCJ) | $20 in, $20 back at once, without the 12 hours | [60471e34](https://stellar.expert/explorer/testnet/tx/60471e34ad8da050f592ab41ea57dfe496ac076aba7628fde21de952084e5fbc) |
 | A passkey takes its budget back without our server, after a wait of about a minute | None. Our server never knew it | $20 back | [31dba4a8](https://stellar.expert/explorer/testnet/tx/31dba4a8005e58b441042cf1f31ef16137c72901fcd2609ccf7ac658edacb9ca) |
 | Many guests | [Q3URQR](https://web-production-d32b1011.up.railway.app/app/r/Q3URQR) | 20 guests, $2,000 in, $1,174 paid, $826 back | [28b55e24](https://stellar.expert/explorer/testnet/tx/28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b), [de451e58](https://stellar.expert/explorer/testnet/tx/de451e58d0e7fcbb7d6ef89f966046c810d3511a3562b2f1e4f33a4ebcbae1e9) |
@@ -103,7 +108,7 @@ All test dollars, on testnet. Every other transaction of these parties is in [`e
 | Taken back after the real 12 hours | None. Our server never knew it | Three budgets of $50: $57 paid, $93 back. In one the totals were lost on purpose, so $37 of the gift was too | [7557dda8](https://stellar.expert/explorer/testnet/tx/7557dda8e6f93a2b733ba32aa9a9b8c0bdb058ea2a089720e19ee3e44a0115b9), [174ec822](https://stellar.expert/explorer/testnet/tx/174ec822a30495a4fa97c13dea3215c014890b625546e08f11616ca08d5855ac), [faa5506c](https://stellar.expert/explorer/testnet/tx/faa5506c6eedcc61fa710ad5113ae995ff5fc6b1170f20d55844a11170c71cf3) |
 
 For each guest, deposit equals collected plus refunded plus what is still in the budget. For each party, collected equals what reached
-the celebrant plus what the party contract holds. The [index](evidence/README.md) is only written when the first sum is right for all 11
+the celebrant plus what the party contract holds. The [index](evidence/README.md) is only written when the first sum is right for all 13
 recorded parties, and `verify-party` checks both against the ledger.
 
 ## F. Security
@@ -146,11 +151,12 @@ shows an underpayment and can't undo it.
   earn money and the architecture, which can be played, moved to [a page of their own](https://web-production-d32b1011.up.railway.app/under-the-hood).
 - **Joining:** a wallet that isn't ready is guided through each step. The owner's phone was stuck for an hour and a half before that,
   and needed 30 seconds after it. With a passkey a guest needs two taps and two confirms.
-- **Hall:** music with volume, full screen, and a screen that stays on.
+- **Hall:** a love song written for it, or a song from the host's own device, with volume, full screen, and a screen that stays on. The demo
+  plays it too, from the first tap.
 - **Phones:** every page is tested from 320 pixels to a projector, with long names. These are emulated phones.
 - **Accessibility:** automatic scans, keyboard, focus, reduced motion and contrast are tested. Nobody who uses a screen reader has tried it.
 - **What still bothers:** a guest can't top up. Wallet users must leave the app to approve. The passkey isn't in the demo. The first
-  view of the front page takes about 4.6 seconds on a slow phone, because of its photograph.
+  view of the front page takes 2.3 to 4.3 seconds on a slow phone. The photograph is what comes last.
 
 ## H. The market
 
@@ -193,16 +199,17 @@ a hall that guests couldn't see.
 | | |
 |---|---|
 | Site | https://web-production-d32b1011.up.railway.app |
+| App | https://web-production-d32b1011.up.railway.app/app |
 | Demo | https://web-production-d32b1011.up.railway.app/app/demo |
 | Repository | https://github.com/TheWeirdDee/largesse |
 | Docs | https://web-production-d32b1011.up.railway.app/docs |
 | Evidence | https://web-production-d32b1011.up.railway.app/evidence and [`evidence/`](evidence) |
 | Architecture | [Under the hood](https://web-production-d32b1011.up.railway.app/under-the-hood) and the [README](../README.md#interactive-architecture) |
 | Transactions to show | [20 guests](https://stellar.expert/explorer/testnet/tx/28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b), [passkey and wallet](https://stellar.expert/explorer/testnet/tx/162e44d23037b801edb1486c9f6d1bf30901ca69e79868a9a4f4afb23e57a7c3) |
-| Deployed code | Site `9f0c603`, server `7e92eb2`. Nothing the server runs changed in between, and later commits change documents only |
-| Deployments | Site `4f213efa-81ba-4537-90cd-8a11eda5a558`, server `7bd99569-acae-4415-be00-4f6d26a00df2` |
+| Deployed code | Site `5b13bc0`, server `7e92eb2`. Nothing the server runs changed in between. Later commits only change records and documents |
+| Deployments | Site `3f23bc82-7283-4619-ac2b-5a451fb4dac3` and later ones with newer records, server `7bd99569-acae-4415-be00-4f6d26a00df2` |
 | Checks | [CI](https://github.com/TheWeirdDee/largesse/actions), [SonarCloud](https://sonarcloud.io/project/overview?id=TheWeirdDee_largesse) |
-| Licences | MIT. The channel contract Apache-2.0, photographs and music CC BY-SA 4.0, [all credited](photo-credits.md) |
+| Licences | MIT. The channel contract Apache-2.0, photographs CC BY-SA 4.0, the music our own, [all credited](photo-credits.md) |
 
 **Left for the owner:** 10 minutes [with an iPhone](device-checklist.md#start-here-10-minutes-with-one-iphone), passkey included. Listen to the
 hall's music. Ask [two or three people](user-test.md) to try it. Allow a [backup](security.md#backups). Film and form.

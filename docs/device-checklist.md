@@ -24,7 +24,7 @@ Only what somebody did on a device in their hands. Nothing here comes from our o
 |---|---|---|
 | 27 December 2026, 18:55 to 20:28 UTC | The owner, iPhone, Safari, on LTE, xBull wallet | **Got stuck.** The account ending in `LWA74H` was [opened](https://stellar.expert/explorer/testnet/tx/949a40918db9fdd011169a58265c400dd4ea0c33a7dd9481346ca5ccbc3bf86a) and nothing followed for an hour and a half. The app kept saying the account wasn't open, never said what the wallet had to approve, and showed budget errors during the setup |
 | 27 December 2026, 20:28 to 20:39 UTC | The same phone and wallet, after the [wallet setup was corrected](wallet-onboarding.md) at 19:50 UTC | **Worked.** From approving the test dollar to a funded budget took 30 seconds. Notes were flicked, kept while the phone was offline, and sent when it was back. $20 in, $17 to the celebrant, $3 back |
-| The same party | The hall, on a phone and a laptop | **Failed.** It said "Sound on" and nothing was heard. There was no music then, only a quiet rustle for each note. There is a talking drum now, and nobody has listened to it on a phone yet |
+| The same party | The hall, on a phone and a laptop | **Failed.** It said "Sound on" and nothing was heard. There was no music then, only a quiet rustle for each note. There is a love song now, and nobody has listened to it on a phone yet |
 
 The iPhone version, the network and the wallet are what the owner reported. The ledger can't show them.
 It does show the money. The wallet app said 233 USD afterwards, and this is every dollar that account
@@ -52,7 +52,7 @@ done again. That was the version deployed on the evening of 27 December. The one
 Nothing has been tried on Android.
 
 To leave less for a phone, the deployed site was also run in WebKit, the engine Safari uses, set up as an iPhone 15 on a
-computer: every page, a whole demo party on testnet, and notes kept while offline. All 23 tests passed on 28 December 2026. That is
+computer: every page, a whole demo party on testnet, and notes kept while offline. All 29 tests passed on 29 December 2026. That is
 still a computer. It can't ask for a face, use a real thumb or switch to a wallet app.
 
 The steps further down weren't followed one by one, so their boxes stay empty.
@@ -69,7 +69,7 @@ matter. The long lists below are for later.
 | 3 | Flick $5, then tap $5 | Show both in the hall, at once: on the laptop with your name, and in the small hall above the notes as "You". A tap on its corner opens it to the whole phone and closes it again. No scrolling and no zoom | |
 | 4 | Close the tab and open the invitation again | Know you, and still show $10 sprayed | |
 | 5 | On the laptop, "End the party" | The iPhone shows $20 in, $10 sprayed, $10 back, $0 left, and "Your wallet holds $240 now" | |
-| 6 | Open the hall screen of a new party on the iPhone and on the laptop. "Sound off", then the volume | A talking drum on both. The slider makes it louder and softer | |
+| 6 | Open the hall screen of a new party on the iPhone and on the laptop. "Sound off", then the volume | A slow highlife love song on both. The slider makes it louder and softer | |
 
 Write **pass** or **fail** and what you saw. If step 1 fails, take a picture and do the rest with xBull.
 
@@ -130,7 +130,7 @@ new xBull wallet, and write down its address.
 | "Pause spraying", then flick | Hold the note back and say so | | |
 | "Resume spraying" | Let the guest go on | | |
 | "Hide name" | Show "A guest" in the hall | | |
-| Hall screen on the phone, tap "Sound off", with the silent switch on and off | Play a talking drum until you tap again. Say "Sound on" only while it plays | | |
+| Hall screen on the phone, tap "Sound off", with the silent switch on and off | Play a love song until you tap again. Say "Sound on" only while it plays | | |
 | Somebody calls the phone while it plays | Say "No sound. Tap to try again", or carry on by itself | | |
 | The same on the laptop that is plugged into the speakers | The same, and a note can be heard over it | | |
 | "Download signed totals" | Save a file on the phone | | |

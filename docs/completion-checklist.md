@@ -647,5 +647,14 @@ use, and a faster site.
 What made it slow: a browser measured the whole long page before it showed the top, asked again for every picture on every page, and fetched a page
 only after the click. The speeds are from an emulated phone, not a real one.
 
-All 112 browser tests over the pretend ledger pass. On the deployed site, version `6cd950d`, every page and the demo party passed 29 checks in
-Edge and the same 29 in WebKit. The wording of the front page changed once more after that.
+The owner then found the [evidence page](https://web-production-d32b1011.up.railway.app/evidence) out of date, and was right. It showed no party from after the last changes and not the one held
+on a real iPhone, had old speeds, and gave no dates. It also counted suites that ran on a [server of their own](deployment.md) as if they had run on the
+live site. Two new parties were held on the live server, everything was measured again, and every suite now says where and when it last ran.
+
+The owner also missed music in the demo, and disliked the talking drum. The demo now plays from the first tap, and both play a highlife love
+song [written for Largesse](photo-credits.md#music). A song by a known singer wasn't used, because even a short piece needs permission. A host
+can play one from their own device. "the demo plays music from the first tap, until somebody stops it" and "a host plays a song of their
+own in the hall, and it never leaves the device" measure what reaches the speakers. Nobody has judged the song on a phone yet.
+
+All 117 browser tests over the pretend ledger pass. On the deployed site, version `5b13bc0`, every page and the demo party passed 29 checks in
+Edge and the same 29 in WebKit, and the two whole parties, with wallets and with only passkeys, passed too. 27 more tests passed on the server of their own.
