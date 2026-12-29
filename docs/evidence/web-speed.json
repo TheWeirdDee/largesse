@@ -19,7 +19,7 @@
       "totalKB": 625
     },
     {
-      "path": "/demo",
+      "path": "/app/demo",
       "firstPaint": 1796,
       "largestPaint": 2228,
       "layoutShift": 0,
@@ -45,11 +45,11 @@
       "milliseconds": 984
     },
     {
-      "to": "/host",
+      "to": "/app/host",
       "milliseconds": 826
     },
     {
-      "to": "/demo",
+      "to": "/app/demo",
       "milliseconds": 1093
     }
   ],

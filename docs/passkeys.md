@@ -98,7 +98,7 @@ found the first gap.
 
 **What is left.** Stellar's public server forgets transactions after about seven days. A browser that checked an account in time goes on using it.
 On a device that sees it for the first time after that, the page can't answer the second question. It says so and asks for a new passkey. In
-every refused case the owner can still move out what is in the account, on `/recover`.
+every refused case the owner can still move out what is in the account, on `/app/recover`.
 
 ## The experiment that came first
 
@@ -125,7 +125,7 @@ The deployed server is tried in the same way by [`probe-relay.ts`](../scripts/pr
 The app itself, on testnet, with a guest and a celebrant who start with nothing and a second guest with an
 ordinary wallet: [`passkeys.e2e.ts`](../apps/web/e2e/passkeys.e2e.ts). Balances are read from the ledger
 and not from our pages. This is party
-[JT8PJQ](https://web-production-d32b1011.up.railway.app/r/JT8PJQ), on the deployed site and server, on the night of
+[JT8PJQ](https://web-production-d32b1011.up.railway.app/app/r/JT8PJQ), on the deployed site and server, on the night of
 27 December 2026.
 
 | Step | Result | Transaction |
@@ -166,14 +166,14 @@ With real money four things would be different, and none is built:
 
 - **The passkey only works on this website's address.** If the address is lost for good, nobody can use
   the account again, though it is still on Stellar. An external wallet doesn't have this problem. That is
-  why `/recover` offers to move the money to any wallet.
+  why `/app/recover` offers to move the money to any wallet.
 - **Losing the passkey means losing the account.** There is no second key and no recovery phrase.
   [When exactly](#when-an-account-is-lost).
 - **The device doesn't say what is being approved.** It shows the website's name and not the amount. The
   page does, and the browser builds what is signed itself instead of signing what a server sends.
 - **The server can sit on an approval.** It could say a budget wasn't opened and still open it within about
   three minutes. The money is then in the guest's own budget at the right party. The guest finds it on
-  `/recover` and takes it back.
+  `/app/recover` and takes it back.
 - **An account older than about seven days can't be paid into from a new device.** [Why](#whose-account-it-is).
 - **Finding a forgotten budget goes back about seven days**, because Stellar's public server forgets events.
   The browser's own list and the budget's address have no such limit.
@@ -189,19 +189,19 @@ one without the passkey. So everything depends on whether the passkey still exis
 
 | What happened | The account |
 |---|---|
-| The phone is lost, and the passkey was synchronised to the owner's Apple, Google or password manager account | **Fine.** They sign in on a new device, open `/recover`, and choose "A passkey you made here before". The address is stored in the passkey itself |
+| The phone is lost, and the passkey was synchronised to the owner's Apple, Google or password manager account | **Fine.** They sign in on a new device, open `/app/recover`, and choose "A passkey you made here before". The address is stored in the passkey itself |
 | The phone is lost, and the passkey existed only there. Windows Hello and hardware keys often work like this | **Lost for good** |
 | The owner deleted the passkey, and it's gone from every synchronised device | **Lost for good**, unless their password manager can bring it back |
 | The owner lost the Apple or Google account that held it, and every device that had it | **Lost for good** |
 | The browser's storage was cleared | **Fine.** The passkey isn't kept there. The spraying key of an open budget is, so that budget can only be settled or taken back |
 | This website's address is gone for good | **Lost**, until somebody serves the page at that same address. A passkey works for one address only |
-| Largesse's server is gone, and the website is still there | **Fine.** `/recover` doesn't need the server |
+| Largesse's server is gone, and the website is still there | **Fine.** `/app/recover` doesn't need the server |
 
 "Lost" means the dollars stay in the account and nobody can move them: not the owner, not us, not Stellar. A budget that
 is still open settles as usual, and its refund goes to that same account.
 
 **We don't warn anybody whose passkey exists on one device only.** Browsers do say whether a passkey can be synchronised. The
-app doesn't read it yet. What protects a guest or a celebrant today is moving the money to a wallet on `/recover`
+app doesn't read it yet. What protects a guest or a celebrant today is moving the money to a wallet on `/app/recover`
 soon after the party. That needs one approval.
 
 ## Interruptions
@@ -226,7 +226,7 @@ With software passkeys in a desktop browser. None of this has been seen on a rea
 | Returning on the same browser | "Your passkey" is first in the list, and no prompt is needed to look | Pretend ledger |
 | The page is loaded again during the party | Straight back to spraying, with the total they had | Testnet |
 | The browser's storage was cleared | "A passkey you made here before" finds the account again. The spraying key of an open budget is gone, so that budget can only be settled or taken back | Pretend ledger, and testnet for finding the account |
-| Another device that shares the passkey | The same account, once Stellar shows that nobody else has a key to it, and its budgets on `/recover` | Testnet, with a copied software passkey |
+| Another device that shares the passkey | The same account, once Stellar shows that nobody else has a key to it, and its budgets on `/app/recover` | Testnet, with a copied software passkey |
 | A passkey that was deleted, or isn't on this device | "No passkey was used, so nothing happened." A new one or a wallet can be chosen | Pretend ledger |
 | A passkey that was never used here | "That passkey has no account here" | Pretend ledger |
 | Nobody can pay the fees any more | "We can't pay the fee for another budget right now. Nothing was funded", and when to try again | Pretend ledger |

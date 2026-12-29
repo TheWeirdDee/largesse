@@ -12,7 +12,7 @@ Who to ask, one of each if you can:
 
 ## Before they arrive
 
-- A laptop with the hall screen of a new party: `/host`, "Use our test celebrant". Sound on.
+- A laptop with the hall screen of a new party: `/app/host`, "Use our test celebrant". Sound on.
 - Their own phone, on mobile data. Not yours.
 - A clock, this page, and their agreement that you take notes. Write "Guest 1", not their name.
 

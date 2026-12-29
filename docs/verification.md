@@ -110,15 +110,15 @@ All on Stellar testnet, on 27 December 2026. The full output is in
 
 | Party | Evidence | Result |
 |---|---|---|
-| [BE3DRN](https://web-production-d32b1011.up.railway.app/r/BE3DRN), four guests, one left early | The host's file and the register | **Verified.** $400 in, $190 collected and received, $210 back. One guest is listed with $0, which is marked as claimed |
+| [BE3DRN](https://web-production-d32b1011.up.railway.app/app/r/BE3DRN), four guests, one left early | The host's file and the register | **Verified.** $400 in, $190 collected and received, $210 back. One guest is listed with $0, which is marked as claimed |
 | The same, with one character of a signature changed | A spoiled copy | **Wrong:** "A total of $64 isn't signed by this guest" |
 | The same, with one guest left out | A spoiled copy | **Wrong:** "This guest sprayed at least $64, and no valid total is here" |
 | A throwaway party we closed on purpose with an old total | The signed totals | **Disputed:** "$37 was signed and $25 collected. $12 is out of reach." No server ever had this party, so nothing can show that the $37 was accepted. Until 28 December the script called this wrong, which said more than it knew |
-| [7B82G9](https://web-production-d32b1011.up.railway.app/r/7B82G9), the reviewer's own demo party on a desktop | The register only | $400 in, $146 received, $254 back, and nothing wrong. **Not everything proven**, because nobody kept its signed totals |
+| [7B82G9](https://web-production-d32b1011.up.railway.app/app/r/7B82G9), the reviewer's own demo party on a desktop | The register only | $400 in, $146 received, $254 back, and nothing wrong. **Not everything proven**, because nobody kept its signed totals |
 
 ### A guest's own file
 
-Party [JT8PJQ](https://web-production-d32b1011.up.railway.app/r/JT8PJQ), with a guest who paid with a [passkey](passkeys.md#a-whole-party) and one with a wallet. The
+Party [JT8PJQ](https://web-production-d32b1011.up.railway.app/app/r/JT8PJQ), with a guest who paid with a [passkey](passkeys.md#a-whole-party) and one with a wallet. The
 passkey guest signed $37 and the other $5.
 
 | Evidence | Result |

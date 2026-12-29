@@ -50,7 +50,7 @@ Stellar archives a contract when its paid time runs out. Read from testnet on 27
   The public Stellar server still returned all 34 with their contents, and simulating a call put them on
   the transaction's restore list. The network then restores them when the transaction runs, and
   whoever sends it pays a little more.
-- The settlement and `/recover` both build their transactions from that simulation, so both should work on
+- The settlement and `/app/recover` both build their transactions from that simulation, so both should work on
   an archived budget. Tests hold them to it, with an answer from Stellar that is made up. **It hasn't been
   done with a budget of ours**, because none is old enough.
 - A party without a note for three days ends by itself. So only a party that is kept going for a week
@@ -246,7 +246,7 @@ The faucet can't lose more than one day's total, and only to accounts on testnet
   [takes the budget back](recovery.md#a-party-that-fills-up-or-ends-while-somebody-pays) after about 12 hours. For the same
   reason a stranger can hold places for eight minutes without paying.
 - **The host's key is a link.** Whoever has the link is the host.
-- **A celebrant's setup link is not a key.** `/receive#G…` holds an address and nothing secret, and the
+- **A celebrant's setup link is not a key.** `/app/receive#G…` holds an address and nothing secret, and the
   part after the # isn't sent to a server. Whoever opens it can only prepare a wallet of their own, and
   can't change who a party pays. When a wallet with another address is connected, the page says so and
   changes nothing by itself.

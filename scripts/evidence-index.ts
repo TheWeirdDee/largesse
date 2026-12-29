@@ -48,7 +48,7 @@ for (const { code, what } of parties) {
   if (found.status !== "settled" || deposited !== paid + returned)
     throw new Error(`${code} isn't finished, or its sums don't add up`);
   rows.push(
-    `| [${code}](${SITE}/r/${code}) | ${what} | ${guests.length} | ${formatDollars(deposited)} | ${formatDollars(paid)} | ${formatDollars(returned)} | ${contract(found.contract)} | ${tx(found.createHash)} | ${(settlement?.hashes ?? []).map(tx).join(", ")} |`,
+    `| [${code}](${SITE}/app/r/${code}) | ${what} | ${guests.length} | ${formatDollars(deposited)} | ${formatDollars(paid)} | ${formatDollars(returned)} | ${contract(found.contract)} | ${tx(found.createHash)} | ${(settlement?.hashes ?? []).map(tx).join(", ")} |`,
   );
   funding.push(`| ${code} | ${guests.map((guest) => tx(guest.openHash)).join(", ")} |`);
 }

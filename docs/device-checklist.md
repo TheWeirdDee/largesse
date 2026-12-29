@@ -64,7 +64,7 @@ matter. The long lists below are for later.
 
 | | Do | It should | Result |
 |---|---|---|---|
-| 1 | On a laptop, `/host`, "Use our test celebrant", create the party, open the hall screen. On the iPhone, scan the code, join, "New passkey" | Ask for your face or finger once, then show "$250 available" within about 20 seconds | |
+| 1 | On a laptop, `/app/host`, "Use our test celebrant", create the party, open the hall screen. On the iPhone, scan the code, join, "New passkey" | Ask for your face or finger once, then show "$250 available" within about 20 seconds | |
 | 2 | "Fund $20", and approve | Ask once more, then show the note to flick | |
 | 3 | Flick $5, then tap $5 | Show both in the hall, at once: on the laptop with your name, and in the small hall above the notes as "You". A tap on its corner opens it to the whole phone and closes it again. No scrolling and no zoom | |
 | 4 | Close the tab and open the invitation again | Know you, and still show $10 sprayed | |
@@ -77,7 +77,7 @@ Write **pass** or **fail** and what you saw. If step 1 fails, take a picture and
 
 | Do | It should | iPhone | Android |
 |---|---|---|---|
-| Open `/demo` and tap "Open the demo party" | Show each step, and open within about 20 seconds | | |
+| Open `/app/demo` and tap "Open the demo party" | Show each step, and open within about 20 seconds | | |
 | Flick 10 notes upwards, slowly, then 10 fast | Send one note per flick. The page doesn't scroll, zoom or go back | | |
 | Change the note between $1, $5, $20 and $100 | Send the note that is shown. $100 needs a throw or a second tap. The total adds up | | |
 | End the party and open the register | Show the same total as the phone, and "Settled" | | |
@@ -88,7 +88,7 @@ Host on a laptop or on the second phone. Open the hall on a third screen if you 
 
 | Do | It should | iPhone | Android |
 |---|---|---|---|
-| `/host`: create a party with "Use our test celebrant" | Open the host page within about 10 seconds | | |
+| `/app/host`: create a party with "Use our test celebrant" | Open the host page within about 10 seconds | | |
 | "Open the hall screen" on another device | Show the party's name and a code to scan | | |
 | Scan the code with the phone and join | Open the invitation | | |
 | Connect Albedo or xBull, on testnet, and use the free test dollars | Open the wallet and come back to the party. Note the wallet's name | | |
@@ -107,9 +107,9 @@ This has only ever run with a software passkey in a desktop browser. Use a phone
 | "Fund $50" and approve | Show the note to flick | | |
 | Flick a few notes, close the tab, open the invitation again | Know you and your total | | |
 | Budget details, "Download your signed total" | Save a file on the phone | | |
-| `/receive` on the other phone, "New passkey". Use the address it shows as the celebrant of a new party | Say the account can receive dollars, on both screens | | |
-| End that party. On the celebrant's phone open `/recover`, "A passkey you made here before", and move the money to a wallet | Say it was moved. The wallet agrees | | |
-| Open `/recover` on a second device with the same Apple or Google account | Offer the same passkey, and show the same account | | |
+| `/app/receive` on the other phone, "New passkey". Use the address it shows as the celebrant of a new party | Say the account can receive dollars, on both screens | | |
+| End that party. On the celebrant's phone open `/app/recover`, "A passkey you made here before", and move the money to a wallet | Say it was moved. The wallet agrees | | |
+| Open `/app/recover` on a second device with the same Apple or Google account | Offer the same passkey, and show the same account | | |
 
 ### Setting up a wallet
 
@@ -120,7 +120,7 @@ new xBull wallet, and write down its address.
 |---|---|---|---|
 | As a guest, connect xBull, "Set it up with free test dollars", open xBull and press Reject | Say the wallet declined and that the account is open with one step left. Not "no testnet account" | | |
 | Do it again and approve: Continue, Accept, password, Confirm | Close xBull by itself and show "$250 available" | | |
-| `/host`: type the address of another new wallet and "Copy a setup link for the celebrant" | Say nobody has opened the account yet | | |
+| `/app/host`: type the address of another new wallet and "Copy a setup link for the celebrant" | Say nobody has opened the account yet | | |
 | Open the link on the phone that has that wallet, connect and approve | Say the account can receive dollars. The host's page says the same within a few seconds | | |
 
 ## 3. Host controls
@@ -162,7 +162,7 @@ The server settles any budget it knows about, so this needs one that it never he
 | Do | It should | iPhone | Android |
 |---|---|---|---|
 | In a new party, fund $10. Approve in the wallet, and close the party's tab as soon as you have, before the budget shows | | | |
-| Open `/recover` on the same phone, not the party | List the budget under "Budgets on this device" | | |
+| Open `/app/recover` on the same phone, not the party | List the budget under "Budgets on this device" | | |
 | "Ask for it back" and approve | Say that the wait is about 12 hours | | |
 | Return after 12 hours, "Take back $10" and approve | Say it is back in your wallet. The wallet agrees | | |
 

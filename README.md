@@ -5,7 +5,7 @@
 [![The front page of Largesse](docs/images/front.webp)](https://web-production-d32b1011.up.railway.app)
 
 - **Live:** https://web-production-d32b1011.up.railway.app
-- **Try it in two minutes:** [/demo](https://web-production-d32b1011.up.railway.app/demo). No wallet, no
+- **Try it in two minutes:** [/app/demo](https://web-production-d32b1011.up.railway.app/app/demo). No wallet, no
   sign-up. You play two guests and the host, and every transaction is real, on Stellar testnet.
 - **Read the docs:** [/docs](https://web-production-d32b1011.up.railway.app/docs). A guide for guests, hosts and celebrants, and a tab for
   developers.
@@ -76,21 +76,21 @@ Payment channels, passkeys and sponsored fees existed before us. What we added:
 
 **Try it in two minutes, without a wallet:**
 
-1. Open [/demo](https://web-production-d32b1011.up.railway.app/demo) and start a party. It takes a few seconds,
+1. Open [/app/demo](https://web-production-d32b1011.up.railway.app/app/demo) and start a party. It takes a few seconds,
    because it makes a real contract.
 2. Flick or tap a note. It falls on the hall screen on the same page. A $100 note asks for a second tap.
 3. Change to the other guest and spray some more.
 4. End the party. In a few seconds it's settled.
 5. Open the register. It links to every budget and to the settlement on Stellar.
 
-A party of your own goes like this: the host makes it at [/host](https://web-production-d32b1011.up.railway.app/host) and gets a code, an invitation and a hall
+A party of your own goes like this: the host makes it at [/app/host](https://web-production-d32b1011.up.railway.app/app/host) and gets a code, an invitation and a hall
 screen. Guests open the invitation, type a name and fund a budget. They spray, with the same live hall above their notes: the total,
 who sprayed last, and their own notes landing. It opens to the whole screen, with sound for those who want it. The host ends the party, and everybody
 sees what was paid and what came back.
 
 ![An invitation, the spraying screen and the receipt on a phone](docs/images/phones.webp)
 
-These are pictures of a party on testnet, [3FCPXG](https://web-production-d32b1011.up.railway.app/r/3FCPXG), with an
+These are pictures of a party on testnet, [3FCPXG](https://web-production-d32b1011.up.railway.app/app/r/3FCPXG), with an
 emulated phone. [How it works](https://web-production-d32b1011.up.railway.app/how)
 explains the rest without technical words.
 
@@ -108,7 +108,7 @@ it's three of each, after installing it.
   money goes in, every time, the page reads the account from Stellar and stops unless the passkey is the only key.
 - **Losing the passkey loses the account.** There is no second key and no recovery phrase. Passkeys in an Apple or Google
   account come back with that account. One that lived only on the lost device is gone, and so is the money in its account. That is why
-  [/recover](https://web-production-d32b1011.up.railway.app/recover) offers to move it to a wallet.
+  [/app/recover](https://web-production-d32b1011.up.railway.app/app/recover) offers to move it to a wallet.
 
 Freighter, Albedo and xBull work as well. Passkeys are an experiment, and they haven't been tried on a real phone.
 [What was tried on testnet, and what a passkey can't do](docs/passkeys.md).
@@ -197,7 +197,7 @@ We closed a throwaway party with an old total on purpose, and it named the missi
 
 ## Recovery
 
-If our server disappears, a guest doesn't need us. On [/recover](https://web-production-d32b1011.up.railway.app/recover) their own wallet or passkey asks the
+If our server disappears, a guest doesn't need us. On [/app/recover](https://web-production-d32b1011.up.railway.app/app/recover) their own wallet or passkey asks the
 budget for the money, and gets it after about 12 hours. That page talks to Stellar directly. When a party
 ends normally there is no wait.
 

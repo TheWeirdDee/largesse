@@ -46,9 +46,9 @@ sum holds exactly. Anything else is `partial`.
 | x | Don't mark a budget "Complete" in the register while the payout waits | `bbfc2e1` | [`books.test.ts`](../apps/web/lib/party/books.test.ts), [`csv.test.ts`](../apps/web/lib/party/csv.test.ts) |
 | x | Name money that was sprayed and can no longer be collected | `bbfc2e1` | "money that was sprayed and never collected is named" |
 | x | Survive a restart at any point, and an upgrade of the database | `5b2a6c4`, `bbfc2e1` | "restarting during a settlement", [`store.test.ts`](../apps/relay/test/store.test.ts). Live: `mixed-4`, `restart-5` |
-| x | Settle several guests with different outcomes in one party | `bbfc2e1`, `6ee8284` | "one party where everything happens at once". Live: `mixed-4`, party [`M96EHR`](https://web-production-d32b1011.up.railway.app/r/M96EHR) |
-| x | Run a new demo party on the deployed version and compare the register with Stellar | `6ee8284` | Party [`GK2UF2`](https://web-production-d32b1011.up.railway.app/r/GK2UF2): $400 in, $127 collected and paid, $273 back, nothing left, in [`33b7937c`](https://stellar.expert/explorer/testnet/tx/33b7937c84f5cf0f17dd743f162348d092d6294a06aac758921cfa1fb8ad1ca9). Every line of the register matches the transfers Horizon lists |
-| x | Settle in more than one transaction on the deployed version | `6ee8284` | Party [`Q3URQR`](https://web-production-d32b1011.up.railway.app/r/Q3URQR): 20 guests, $1,174 paid in [`28b55e24`](https://stellar.expert/explorer/testnet/tx/28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b) and [`de451e58`](https://stellar.expert/explorer/testnet/tx/de451e58d0e7fcbb7d6ef89f966046c810d3511a3562b2f1e4f33a4ebcbae1e9) |
+| x | Settle several guests with different outcomes in one party | `bbfc2e1`, `6ee8284` | "one party where everything happens at once". Live: `mixed-4`, party [`M96EHR`](https://web-production-d32b1011.up.railway.app/app/r/M96EHR) |
+| x | Run a new demo party on the deployed version and compare the register with Stellar | `6ee8284` | Party [`GK2UF2`](https://web-production-d32b1011.up.railway.app/app/r/GK2UF2): $400 in, $127 collected and paid, $273 back, nothing left, in [`33b7937c`](https://stellar.expert/explorer/testnet/tx/33b7937c84f5cf0f17dd743f162348d092d6294a06aac758921cfa1fb8ad1ca9). Every line of the register matches the transfers Horizon lists |
+| x | Settle in more than one transaction on the deployed version | `6ee8284` | Party [`Q3URQR`](https://web-production-d32b1011.up.railway.app/app/r/Q3URQR): 20 guests, $1,174 paid in [`28b55e24`](https://stellar.expert/explorer/testnet/tx/28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b) and [`de451e58`](https://stellar.expert/explorer/testnet/tx/de451e58d0e7fcbb7d6ef89f966046c810d3511a3562b2f1e4f33a4ebcbae1e9) |
 
 The cases this gate had to cover, and the test for each. Live runs are real testnet parties.
 
@@ -166,7 +166,7 @@ Simulated means real code with a pretend ledger. Live means Stellar testnet and 
 ### Asking for a finished settlement again
 
 Left over from gate 1, now done on testnet. Party
-[`U67JZK`](https://web-production-d32b1011.up.railway.app/r/U67JZK) had 20 guests with wallets of their
+[`U67JZK`](https://web-production-d32b1011.up.railway.app/app/r/U67JZK) had 20 guests with wallets of their
 own. $2,000 went in, $1,174 was paid and $826 came back, in
 [`4c63a758`](https://stellar.expert/explorer/testnet/tx/4c63a758459b7e67f1c4db8d993bafb022330eca8f54327d512b21771945b8bc)
 and [`5589232f`](https://stellar.expert/explorer/testnet/tx/5589232f6d53c54aa6dda6c099fafd74c9f75282e739a732d4ca181391e49a8a).
@@ -239,9 +239,9 @@ Nothing was excluded from a scanner, no test was switched off and no threshold w
 The database was upgraded in place, and parties from before are still there. The diagnostic server
 answers 404 now. Its service, disk and settings weren't deleted, and its results are kept privately.
 
-New live parties: [`U67JZK`](https://web-production-d32b1011.up.railway.app/r/U67JZK) (settled, then asked
-again), [`BAN4QF`](https://web-production-d32b1011.up.railway.app/r/BAN4QF) (server restarted halfway),
-[`WSBTTN`](https://web-production-d32b1011.up.railway.app/r/WSBTTN) (attempts to cheat), and the nine in
+New live parties: [`U67JZK`](https://web-production-d32b1011.up.railway.app/app/r/U67JZK) (settled, then asked
+again), [`BAN4QF`](https://web-production-d32b1011.up.railway.app/app/r/BAN4QF) (server restarted halfway),
+[`WSBTTN`](https://web-production-d32b1011.up.railway.app/app/r/WSBTTN) (attempts to cheat), and the nine in
 `settle-times.json`.
 
 ### Reconciliation
@@ -310,7 +310,7 @@ and named when they never arrived (`96f8faa`), browser tests for funding that is
 | x | Every way money can be left behind is listed, each with its way out and where it was tried | `840bf84` | [`recovery.md`](recovery.md): 14 with a way out, 4 without |
 | x | A guest takes a budget back while the party goes on, on testnet | `af23d49` | [`leaves-4`](evidence/live/leaves-4.json). Noticed after 75 s, settled alone, and the party went on |
 | x | Recovery without the party server | `7854131` | [`recovery.e2e.ts`](../apps/web/e2e/recovery.e2e.ts): a real wallet and real transactions, an empty browser, every request to the party server blocked, none made. The server itself kept running for everybody else |
-| x | A link to Horizon next to every link to StellarExpert | `35ca28f` | The register, the demo, the host page, `/recover` and `/evidence` |
+| x | A link to Horizon next to every link to StellarExpert | `35ca28f` | The register, the demo, the host page, `/app/recover` and `/evidence` |
 | x | The whole recovery with the real 12 hour wait | `3b0a908` | Asked on 27 December at 18:31 UTC, taken back on 28 December at 06:32 UTC. $50, $13 and $30 came back, as they should. [Every transaction](recovery.md#the-12-hour-wait) |
 | **simulated only** | Settle and take back an archived budget | `d8270ad` | None of ours is old enough before 2 January 2027. [What there is instead](recovery.md#archived-contracts) |
 
@@ -318,7 +318,7 @@ and named when they never arrived (`96f8faa`), browser tests for funding that is
 
 | Problem | Commit |
 |---|---|
-| A guest whose browser forgot everything, without the budget's address, had no way to find it when the server is gone. `/recover` now finds budgets with the wallet alone | `7854131` |
+| A guest whose browser forgot everything, without the budget's address, had no way to find it when the server is gone. `/app/recover` now finds budgets with the wallet alone | `7854131` |
 | `pay-celebrant` couldn't push out money the party contract already held. Now it can. Tried on testnet: [bounced](https://stellar.expert/explorer/testnet/tx/7f4869610ea901b685b63366426cebdfd7a053094070fd15ebe1cdd0276fa74c), [paid](https://stellar.expert/explorer/testnet/tx/9df7d4f1381f0f4ffcf375ef05713e0a46cb389eaf8dd83066a500455fc8e91b) | `95fb61b` |
 | `security.md` said that anyone can have the celebrant paid from a guest's own browser. The browser keeps the total, but nothing in the app hands it over | `840bf84` |
 | No test covered a party its host never ends | `33c1eab` |
@@ -343,7 +343,7 @@ tests are counted here too.
 
 ### An independent smoke test
 
-The reviewer played a demo party on a desktop, [7B82G9](https://web-production-d32b1011.up.railway.app/r/7B82G9):
+The reviewer played a demo party on a desktop, [7B82G9](https://web-production-d32b1011.up.railway.app/app/r/7B82G9):
 $400 funded, $146 paid, $254 refunded, in test dollars. The ledger agrees
 ([StellarExpert](https://stellar.expert/explorer/testnet/tx/69649f7db2a6ff8af6e942043cbe7dbfe297a88f9e4b1f495a718099c7b72165),
 [Horizon](https://horizon-testnet.stellar.org/transactions/69649f7db2a6ff8af6e942043cbe7dbfe297a88f9e4b1f495a718099c7b72165/operations)).
@@ -455,7 +455,7 @@ including that they haven't.
 | x | Spraying: a $100 note needs a second tap within four seconds | `a1c8e58` | [`flick.ts`](../apps/web/lib/flick.ts). Every browser test that sprays $100 taps twice, through [`play.ts`](../apps/web/e2e/play.ts) |
 | x | Receipt: put in, sprayed, paid, came back, still in the budget, and what the wallet holds now, read from Stellar | `3d70994` | The owner's phone showed 233 dollars and nothing explained them. [Every dollar of that wallet](device-checklist.md#what-people-have-found-so-far) |
 | x | When money comes back: seconds after a party, minutes when leaving early, 12 hours only when the server is gone | `e76e012` | [How it works](https://web-production-d32b1011.up.railway.app/how) |
-| x | A passkey guest and a wallet guest at one party | `fae700c`, `5f81d72` | [JT8PJQ](https://web-production-d32b1011.up.railway.app/r/JT8PJQ) |
+| x | A passkey guest and a wallet guest at one party | `fae700c`, `5f81d72` | [JT8PJQ](https://web-production-d32b1011.up.railway.app/app/r/JT8PJQ) |
 | x | Unusual passkey cases: another device, a deleted passkey, a cancelled prompt | `e57fd3c` | [The table](passkeys.md#the-less-convenient-cases) |
 | x | Keyboard, focus in dialogs, reduced motion | `7fab447` | [`trouble.simulated.ts`](../apps/web/e2e/trouble.simulated.ts), and an accessibility scan of every page in [`pages.e2e.ts`](../apps/web/e2e/pages.e2e.ts) |
 | x | One real phone, one real party | `fa2910e` | The owner's iPhone on mobile data. It got stuck first, and worked after the correction |
@@ -500,7 +500,7 @@ On Windows, 28 December 2026. Times are of this laptop.
 | Step | Time | Result |
 |---|---|---|
 | Clone and install | 38 s | |
-| `pnpm demo` | 30 s | Party [YR9RYB](https://web-production-d32b1011.up.railway.app/r/YR9RYB), $127 paid, $273 returned |
+| `pnpm demo` | 30 s | Party [YR9RYB](https://web-production-d32b1011.up.railway.app/app/r/YR9RYB), $127 paid, $273 returned |
 | `pnpm verify-party --code YR9RYB` | 17 s | Nothing wrong, not everything proven, as it should be without the signed totals |
 | Lint, build, types, tests | 48 s | Pass |
 | `cargo test --locked` | 4 min | 49 pass |
@@ -639,7 +639,8 @@ use, and a faster site.
 |---|---|---|
 | x | On a phone the four steps are swiped sideways, and the paper follows the thumb | "on a phone how it works is swiped sideways, and the paper follows" |
 | x | [Docs](https://web-production-d32b1011.up.railway.app/docs): a guide for guests, hosts and celebrants, and a tab for developers, with a search | "every docs page fits a small phone and a laptop, and can be read by everybody". `docs.test.ts` fails on a link to a page, a heading or a file that doesn't exist |
-| x | The demo, joining, hosting and refunds share a bar on a laptop and tabs on a phone. The long footer stays on the pages people read | Every page check covers them, `/join` included |
+| x | The product is under [`/app`](https://web-production-d32b1011.up.railway.app/app): joining, the demo, hosting, refunds and the register share a bar on a laptop and tabs on a phone, and have no footer. Everything outside it keeps its normal header and footer | "the app has its own bar and no footer, and what people read has the footer" |
+| x | Addresses from before the move still work, with the host's key in them, because invitations and records name them | "addresses from before the app moved still lead to it" |
 | x | Going from one page to another took 0.8 to 1 second and takes 0.1 to 0.4 | A browser with half a laptop's speed and 200 ms of delay, on the deployed site |
 | x | On a slow phone the front page showed something after 7.3 seconds and does after 3.8 | A quarter of a laptop's speed and 1.6 Mbit/s, the middle of three loads |
 
