@@ -32,7 +32,7 @@ export function AppBar() {
       >
         {copy.site.skip}
       </a>
-      <div className="shell flex h-16 items-center justify-between gap-6">
+      <div className="shell flex h-[calc(4rem-1px)] items-center justify-between gap-6">
         <div className="flex items-center gap-4">
           <HomeLink />
           <TestnetMark brief />
