@@ -244,11 +244,11 @@ it. Some of them:
 
 | Where | What | Tests |
 |---|---|---|
-| One computer, pretend ledger | Contracts 49, server 233, shared code 122, web app 169 | 573 |
-| One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, the last place at a party, passkeys, the hall on a phone, scripts that aren't ours, keyboard, reduced motion | 108 |
-| The deployed site, real browsers, testnet | Every page 20, a demo party, an offline phone and a wrong code 3, passkeys 2, parties with a wallet 2 | 27 |
+| One computer, pretend ledger | Contracts 49, server 233, shared code 122, web app 178 | 582 |
+| One computer, real browsers, pretend ledger | Bounced refunds, lost connections, interrupted funding, the last place at a party, passkeys, the hall on a phone, scripts that aren't ours, the docs, keyboard, reduced motion | 112 |
+| The deployed site, real browsers, testnet | Every page 26, a demo party, an offline phone and a wrong code 3, passkeys 2, parties with a wallet 2 | 33 |
 | The same code on a [server of its own](docs/deployment.md), real browsers, testnet | Whole parties and recovery 5, funding 5, setting up a wallet 15, passkeys 2 | 27 |
-| The deployed site in WebKit, the engine of Safari | Every page, and a whole demo party | 21 |
+| The deployed site in WebKit, the engine of Safari | Every page, a whole demo party, an offline phone and a wrong code | 29 |
 | The deployed server, testnet | Attempts to cheat | 49 |
 | A real phone | [One party](docs/device-checklist.md#what-people-have-found-so-far) by the project's owner, on an iPhone over mobile data with the xBull wallet, down to the refund | 1 party |
 

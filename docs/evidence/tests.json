@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T20:46:05.947Z",
+  "at": "2026-12-29T06:02:06.190Z",
   "suites": [
     {
       "name": "Party contract",
@@ -32,16 +32,16 @@
     {
       "name": "Web app",
       "where": "code",
-      "tests": 169,
+      "tests": 178,
       "what": "Lost connections, notes sent twice, refused notes, browsers that can't save anything, and the register download.",
-      "day": "2026-12-28"
+      "day": "2026-12-29"
     },
     {
       "name": "Nights that go wrong",
       "where": "simulated",
-      "tests": 108,
+      "tests": 112,
       "what": "Refunds that bounce, payouts that can't land, lost connections, funding that is interrupted, passkeys that are refused, a server that claims too much, and long names on every size of screen.",
-      "day": "2026-12-28"
+      "day": "2026-12-29"
     },
     {
       "name": "Whole parties in a browser",
@@ -74,8 +74,8 @@
     {
       "name": "Every page on every screen",
       "where": "deployed",
-      "tests": 20,
-      "what": "Ten pages at nine sizes from a small phone to a projector, with nothing sticking out, and checked against the WCAG 2.2 AA rules a tool can test.",
+      "tests": 26,
+      "what": "Thirteen pages at nine sizes from a small phone to a projector, with nothing sticking out, and checked against the WCAG 2.2 AA rules a tool can test.",
       "day": "2026-12-28"
     },
     {

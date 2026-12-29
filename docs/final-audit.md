@@ -72,11 +72,11 @@ Each line proves something else, so they aren't added up.
 
 | Where | What | Result |
 |---|---|---|
-| One computer, pretend ledger | Contracts 49, server 233, shared code 122, web app 169 | 573 pass |
-| One computer, real browsers, pretend ledger | Things going wrong, the last place at a party, passkeys, the hall on a phone, sound, scripts that aren't ours, every size, keyboard and reduced motion | 108 pass |
-| The deployed site, real browsers, testnet. Pages and demo on version `0dc1729`, the rest on `7e92eb2` | Every page with an accessibility scan 20, a demo party, a phone that is offline and a wrong code 3, passkeys 2, and two parties with a wallet, one of which lost the answer to its payment | 27 pass |
+| One computer, pretend ledger | Contracts 49, server 233, shared code 122, web app 178 | 582 pass |
+| One computer, real browsers, pretend ledger | Things going wrong, the last place at a party, passkeys, the hall on a phone, sound, scripts that aren't ours, the docs, every size, keyboard and reduced motion | 112 pass |
+| The deployed site, real browsers, testnet. Pages and demo on version `6cd950d`, the rest on `7e92eb2` | Every page with an accessibility scan 26, a demo party, a phone that is offline and a wrong code 3, passkeys 2, and two parties with a wallet, one of which lost the answer to its payment | 33 pass |
 | A separate server and site with the same code, real browsers, testnet | Whole parties and recovery without our server 5, funding 5, setting up a wallet 15, passkeys 2 | 27 pass |
-| The deployed site in WebKit, the engine of Safari, as an iPhone 15 | Every page at every size with an accessibility scan, a whole demo party on testnet, notes kept while offline. Version `0dc1729`. Not a real phone | 23 pass |
+| The deployed site in WebKit, the engine of Safari, as an iPhone 15 | Every page at every size with an accessibility scan, a whole demo party on testnet, notes kept while offline. Version `6cd950d`. Not a real phone | 29 pass |
 | The deployed server, testnet | Attempts to cheat, 13 of them with passkeys | 49 refused or answered as they should be |
 
 Outside testers: **none**. Real phones: **one party**, by the owner, on an iPhone, with an earlier version.

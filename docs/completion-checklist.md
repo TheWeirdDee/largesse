@@ -629,3 +629,22 @@ and "no page is wider than the screen it is on" now runs on every push. It fails
 pretend ledger, and 23 on the deployed site, both in Edge and in WebKit.
 
 Spraying by hand, on the poster and in the hall, stayed as it was. Three photographs that no page shows any more were removed.
+
+## Docs, an app bar and less waiting
+
+Later the same evening the owner asked for four more things: to swipe through "How it works" on a phone, proper docs, no footer on the pages people
+use, and a faster site.
+
+| | What changed | Evidence |
+|---|---|---|
+| x | On a phone the four steps are swiped sideways, and the paper follows the thumb | "on a phone how it works is swiped sideways, and the paper follows" |
+| x | [Docs](https://web-production-d32b1011.up.railway.app/docs): a guide for guests, hosts and celebrants, and a tab for developers, with a search | "every docs page fits a small phone and a laptop, and can be read by everybody". `docs.test.ts` fails on a link to a page, a heading or a file that doesn't exist |
+| x | The demo, joining, hosting and refunds share a bar on a laptop and tabs on a phone. The long footer stays on the pages people read | Every page check covers them, `/join` included |
+| x | Going from one page to another took 0.8 to 1 second and takes 0.1 to 0.4 | A browser with half a laptop's speed and 200 ms of delay, on the deployed site |
+| x | On a slow phone the front page showed something after 7.3 seconds and does after 3.8 | A quarter of a laptop's speed and 1.6 Mbit/s, the middle of three loads |
+
+What made it slow: a browser measured the whole long page before it showed the top, asked again for every picture on every page, and fetched a page
+only after the click. The speeds are from an emulated phone, not a real one.
+
+All 112 browser tests over the pretend ledger pass. On the deployed site, version `6cd950d`, every page and the demo party passed 29 checks in
+Edge and the same 29 in WebKit. The wording of the front page changed once more after that.
