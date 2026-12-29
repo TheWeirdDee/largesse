@@ -22,17 +22,30 @@ interface PageSpeed {
   totalKB: number;
 }
 
-const record: { at: string; site: string; pages: PageSpeed[]; hall: object | null } = {
+/** Milliseconds from a tap on the front page's menu to the title of the next page. Median of three. */
+interface Click {
+  to: string;
+  milliseconds: number;
+}
+
+const record: {
+  at: string;
+  site: string;
+  pages: PageSpeed[];
+  clicks: Click[];
+  hall: object | null;
+} = {
   at: new Date().toISOString(),
   site: process.env.E2E_URL ?? "http://localhost:3000",
   pages: [],
+  clicks: [],
   hall: null,
 };
 
 const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1] ?? 0;
 
-/** One visit by somebody who has never been here. */
-async function visit(browser: Browser, path: string) {
+/** A phone nobody has opened the site on: a small screen, a slow processor and a slow connection. */
+async function slowPhone(browser: Browser) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
@@ -49,6 +62,12 @@ async function visit(browser: Browser, path: string) {
     uploadThroughput: (750 * 1024) / 8,
   });
   await session.send("Emulation.setCPUThrottlingRate", { rate: 2 });
+  return { context, page, session };
+}
+
+/** One visit by somebody who has never been here. */
+async function visit(browser: Browser, path: string) {
+  const { context, page, session } = await slowPhone(browser);
   const scripts = new Set<string>();
   let script = 0;
   let total = 0;
@@ -118,6 +137,33 @@ for (const path of PAGES) {
     expect(page.layoutShift).toBeLessThan(0.1);
   });
 }
+
+test("from the front page to the others", async ({ browser }) => {
+  for (const [to, name] of [
+    ["/how", "How it works"],
+    ["/docs", "Docs"],
+    ["/host", "Start a party"],
+    ["/demo", "Try the demo"],
+  ] as const) {
+    const times = [];
+    for (let i = 0; i < 3; i++) {
+      const { context, page } = await slowPhone(browser);
+      await page.goto("/", { waitUntil: "load" });
+      await page.getByRole("button", { name: "Menu" }).click();
+      const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name });
+      // Somebody reads the menu before choosing.
+      await page.waitForTimeout(1500);
+      const before = await page.evaluate(() => performance.now());
+      await link.click();
+      await page.waitForFunction((path) => location.pathname === path, to, { polling: "raf" });
+      await expect(page.locator("main h1").first()).toBeVisible();
+      times.push((await page.evaluate(() => performance.now())) - before);
+      await context.close();
+    }
+    record.clicks.push({ to, milliseconds: Math.round(median(times)) });
+  }
+  console.log(JSON.stringify(record.clicks));
+});
 
 /** Counts the frames a hall screen draws while twelve guests spray at the same time. */
 test("the hall screen with twelve guests spraying", async ({ browser, baseURL }) => {

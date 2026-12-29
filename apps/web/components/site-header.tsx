@@ -97,6 +97,7 @@ export function SiteHeader() {
             <li key={link.href}>
               <Link
                 href={link.href}
+                prefetch
                 onClick={() => setOpen(false)}
                 aria-current={path === link.href ? "page" : undefined}
                 className="display block py-3 text-[clamp(2.6rem,13vw,4rem)] aria-[current=page]:text-sage"
