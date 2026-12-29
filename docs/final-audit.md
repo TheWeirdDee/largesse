@@ -195,11 +195,12 @@ a hall that guests couldn't see.
 | Site | https://web-production-d32b1011.up.railway.app |
 | Demo | https://web-production-d32b1011.up.railway.app/demo |
 | Repository | https://github.com/TheWeirdDee/largesse |
+| Docs | https://web-production-d32b1011.up.railway.app/docs |
 | Evidence | https://web-production-d32b1011.up.railway.app/evidence and [`evidence/`](evidence) |
 | Architecture | [Under the hood](https://web-production-d32b1011.up.railway.app/under-the-hood) and the [README](../README.md#interactive-architecture) |
 | Transactions to show | [20 guests](https://stellar.expert/explorer/testnet/tx/28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b), [passkey and wallet](https://stellar.expert/explorer/testnet/tx/162e44d23037b801edb1486c9f6d1bf30901ca69e79868a9a4f4afb23e57a7c3) |
-| Deployed code | Site `fb43a50`, server `7e92eb2`. Nothing the server runs changed in between, and later commits change documents only |
-| Deployments | Site `3960b82f-852f-4aa2-b1dc-8725a6609f79`, server `7bd99569-acae-4415-be00-4f6d26a00df2` |
+| Deployed code | Site `9f0c603`, server `7e92eb2`. Nothing the server runs changed in between, and later commits change documents only |
+| Deployments | Site `4f213efa-81ba-4537-90cd-8a11eda5a558`, server `7bd99569-acae-4415-be00-4f6d26a00df2` |
 | Checks | [CI](https://github.com/TheWeirdDee/largesse/actions), [SonarCloud](https://sonarcloud.io/project/overview?id=TheWeirdDee_largesse) |
 | Licences | MIT. The channel contract Apache-2.0, photographs and music CC BY-SA 4.0, [all credited](photo-credits.md) |
 
