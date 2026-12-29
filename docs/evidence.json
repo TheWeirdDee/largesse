@@ -380,71 +380,56 @@
   ],
   "live": [
     {
-      "id": "without-us-3",
-      "date": "2026-12-27T12:01:54.863Z",
-      "what": "A hosted party with three new wallets. Before it ended, a guest's wallet paid the celebrant from the signed totals the host had downloaded, without the party server.",
-      "guests": 3,
-      "notes": 19,
-      "total": "1270000000",
-      "settleMs": 4573,
+      "id": "wallets-5",
+      "date": "2026-12-29T06:30:17.109Z",
+      "what": "The version of 29 December. A hosted party with five new wallets, all spraying at the same time.",
+      "guests": 5,
+      "notes": 37,
+      "total": "2490000000",
+      "settleMs": 2965,
       "result": "pass",
       "transactions": [
-        "1dada5c24e6ec64147d685bcc28b4cf3634d61f02bf1705d258cf6f1baa42772"
+        "0a74ab8d9d09d8258ff3078e3a242402c65a3b056a8ee8cb09d185ecfc1366a0"
       ]
     },
     {
-      "id": "bounced-2",
-      "date": "2026-12-27T12:03:05.474Z",
-      "what": "A hosted party with two new wallets. One wallet dropped the dollar, so its refund bounced. The party waited, the wallet took the dollar again and the refund arrived.",
+      "id": "demo-29-december",
+      "date": "2026-12-29T06:28:52.242Z",
+      "what": "The version of 29 December. A demo party with two guests, one after another.",
       "guests": 2,
       "notes": 19,
       "total": "1270000000",
-      "settleMs": 5820,
+      "settleMs": 5516,
       "result": "pass",
       "transactions": [
-        "daa9fac9d105374807a77576a5ae670d8c4ccd526650e6e1f06de8aed6cf8eed",
-        "e6a7b2cb116cd56029ceb325bc513ae263941460195257505e764356cebccc38"
+        "14dab2617cbc07e0aa41ad2928f9427c5181dd93a10cc1b5b81ddc75c0490185"
       ]
     },
     {
-      "id": "mixed-4",
-      "date": "2026-12-27T12:46:49.483Z",
-      "what": "A hosted party with four new wallets. One guest's refund and the celebrant's payout both bounced. The server was replaced by a new version while they waited. Then the celebrant was paid, and the guest took the refund out of the contract alone.",
+      "id": "leaves-4",
+      "date": "2026-12-27T18:53:25.273Z",
+      "what": "One of four guests starts taking the budget back while the party goes on. The server notices, pays the celebrant what that guest had sprayed and returns the rest. The others spray on",
       "guests": 4,
-      "notes": 27,
-      "total": "1850000000",
-      "settleMs": 6046,
+      "notes": 28,
+      "total": "1900000000",
+      "settleMs": 5338,
       "result": "pass",
       "transactions": [
-        "28f3e075fdb6b05b49ed501956eda65fef4cf04c3b63878ee38e76299e6b802e",
-        "2b809ca82624dc9925389bd7017fb311caea9943b81676624118ae422d71f064"
+        "54ae5b0bb2c0071d7551a21577e03a2a0ce68c60b3c81eac0c911fbdf7241ea2",
+        "5201c8558136564e1d3cd09897dbf73bc1a5b92a5caf9fd786a5c805e099cef9"
       ]
     },
     {
-      "id": "demo-2",
-      "date": "2026-12-27T12:54:59.917Z",
-      "what": "A demo party on the live server: two guests, one after another.",
-      "guests": 2,
-      "notes": 19,
-      "total": "1270000000",
-      "settleMs": 4573,
+      "id": "restart-5",
+      "date": "2026-12-27T16:36:24.905Z",
+      "what": "The server is restarted halfway through a demo party",
+      "guests": 5,
+      "notes": 37,
+      "total": "2490000000",
+      "settleMs": 3979,
       "result": "pass",
       "transactions": [
-        "33b7937c84f5cf0f17dd743f162348d092d6294a06aac758921cfa1fb8ad1ca9"
-      ]
-    },
-    {
-      "id": "wallets-20",
-      "date": "2026-12-27T13:01:46.523Z",
-      "what": "A hosted party with twenty new wallets, all spraying at the same time.",
-      "guests": 20,
-      "notes": 172,
-      "total": "11740000000",
-      "settleMs": 13227,
-      "result": "pass",
-      "transactions": [
-        "28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b",
-        "de451e58d0e7fcbb7d6ef89f966046c810d3511a3562b2f1e4f33a4ebcbae1e9"
+        "ec427e09fa04c1d3e4368cc3f830129921d5133d0836cc61c8265309278ab7c9"
       ]
     },
     {
@@ -462,30 +447,94 @@
       ]
     },
     {
-      "id": "restart-5",
-      "date": "2026-12-27T16:36:24.905Z",
-      "what": "The server is restarted halfway through a demo party",
-      "guests": 5,
-      "notes": 37,
-      "total": "2490000000",
-      "settleMs": 3979,
+      "id": "wallets-20",
+      "date": "2026-12-27T13:01:46.523Z",
+      "what": "A hosted party with twenty new wallets, all spraying at the same time.",
+      "guests": 20,
+      "notes": 172,
+      "total": "11740000000",
+      "settleMs": 13227,
       "result": "pass",
       "transactions": [
-        "ec427e09fa04c1d3e4368cc3f830129921d5133d0836cc61c8265309278ab7c9"
+        "28b55e2401959eb877387e3dd2591a7510210a6add3032a8e98629d7f7fb3f1b",
+        "de451e58d0e7fcbb7d6ef89f966046c810d3511a3562b2f1e4f33a4ebcbae1e9"
       ]
     },
     {
-      "id": "leaves-4",
-      "date": "2026-12-27T18:53:25.273Z",
-      "what": "One of four guests starts taking the budget back while the party goes on. The server notices, pays the celebrant what that guest had sprayed and returns the rest. The others spray on",
-      "guests": 4,
-      "notes": 28,
-      "total": "1900000000",
-      "settleMs": 5338,
+      "id": "demo-2",
+      "date": "2026-12-27T12:54:59.917Z",
+      "what": "A demo party on the live server: two guests, one after another.",
+      "guests": 2,
+      "notes": 19,
+      "total": "1270000000",
+      "settleMs": 4573,
       "result": "pass",
       "transactions": [
-        "54ae5b0bb2c0071d7551a21577e03a2a0ce68c60b3c81eac0c911fbdf7241ea2",
-        "5201c8558136564e1d3cd09897dbf73bc1a5b92a5caf9fd786a5c805e099cef9"
+        "33b7937c84f5cf0f17dd743f162348d092d6294a06aac758921cfa1fb8ad1ca9"
+      ]
+    },
+    {
+      "id": "mixed-4",
+      "date": "2026-12-27T12:46:49.483Z",
+      "what": "A hosted party with four new wallets. One guest's refund and the celebrant's payout both bounced. The server was replaced by a new version while they waited. Then the celebrant was paid, and the guest took the refund out of the contract alone.",
+      "guests": 4,
+      "notes": 27,
+      "total": "1850000000",
+      "settleMs": 6046,
+      "result": "pass",
+      "transactions": [
+        "28f3e075fdb6b05b49ed501956eda65fef4cf04c3b63878ee38e76299e6b802e",
+        "2b809ca82624dc9925389bd7017fb311caea9943b81676624118ae422d71f064"
+      ]
+    },
+    {
+      "id": "bounced-2",
+      "date": "2026-12-27T12:03:05.474Z",
+      "what": "A hosted party with two new wallets. One wallet dropped the dollar, so its refund bounced. The party waited, the wallet took the dollar again and the refund arrived.",
+      "guests": 2,
+      "notes": 19,
+      "total": "1270000000",
+      "settleMs": 5820,
+      "result": "pass",
+      "transactions": [
+        "daa9fac9d105374807a77576a5ae670d8c4ccd526650e6e1f06de8aed6cf8eed",
+        "e6a7b2cb116cd56029ceb325bc513ae263941460195257505e764356cebccc38"
+      ]
+    },
+    {
+      "id": "without-us-3",
+      "date": "2026-12-27T12:01:54.863Z",
+      "what": "A hosted party with three new wallets. Before it ended, a guest's wallet paid the celebrant from the signed totals the host had downloaded, without the party server.",
+      "guests": 3,
+      "notes": 19,
+      "total": "1270000000",
+      "settleMs": 4573,
+      "result": "pass",
+      "transactions": [
+        "1dada5c24e6ec64147d685bcc28b4cf3634d61f02bf1705d258cf6f1baa42772"
+      ]
+    }
+  ],
+  "phone": [
+    {
+      "channels": 1,
+      "total": "17.0000000",
+      "openMs": null,
+      "settleMs": null,
+      "id": "phone",
+      "date": "2026-12-27T20:39:20Z",
+      "kind": "lifecycle",
+      "what": "The project's owner was a guest on an iPhone, in Safari, on mobile data, with the xBull wallet. They put in $20, went offline and came back, sprayed $17 and got $3 back. That was an earlier version, before passkeys.",
+      "result": "pass",
+      "transactions": [
+        {
+          "label": "Budget",
+          "hash": "25cd7c4a57dbba296a119dd4cc5ff155508ba8f2887ef81260d403d25b645842"
+        },
+        {
+          "label": "Settlement",
+          "hash": "87b348928b5f76c8e066fa30cbc9923ae425257435af54b5a9b4c4b501b84891"
+        }
       ]
     }
   ],

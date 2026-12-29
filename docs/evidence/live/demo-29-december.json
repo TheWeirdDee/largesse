@@ -1,0 +1,54 @@
+{
+  "id": "demo-29-december",
+  "at": "2026-12-29T06:28:52.242Z",
+  "what": "The version of 29 December. A demo party with two guests, one after another.",
+  "relay": "https://relay-production-e4fe647a.up.railway.app",
+  "pass": true,
+  "code": "UBBPA6",
+  "status": "settled",
+  "ownWallets": false,
+  "sprayedTogether": false,
+  "keptThroughRestart": null,
+  "guests": 2,
+  "notes": 19,
+  "sprayed": "1270000000",
+  "received": "1270000000",
+  "books": {
+    "deposited": "$400",
+    "paid": "$127",
+    "returned": "$273",
+    "remaining": "$0",
+    "held": "$0",
+    "serverAgrees": true
+  },
+  "whileRefundWaited": null,
+  "paidWithoutUs": null,
+  "payoutBounced": false,
+  "askedAgain": null,
+  "refundTakenByGuest": null,
+  "leftEarly": null,
+  "contract": "CBYZ2OIO6N3KJVAATASLMYCZJ4C5RCHXQVZZIZ4KVXV6GK5EUHDTSFTU",
+  "transactions": [
+    "14dab2617cbc07e0aa41ad2928f9427c5181dd93a10cc1b5b81ddc75c0490185"
+  ],
+  "budgetTransactions": [
+    "f6c74e1dfb469b6dcf7f9388ef9b0a8e2ed7a40cf2b39b260f1cb17166f5a0e0",
+    "1c8481e3202f880357d477ecde674f67cb24bbe8b865b72bb36cf4dfe59fbe49"
+  ],
+  "milliseconds": {
+    "start": 480,
+    "join": [
+      4272,
+      4576
+    ],
+    "accepted": {
+      "median": 171.05029999999897,
+      "p95": 213.26560000000063
+    },
+    "hall": {
+      "median": 196.53909999999996,
+      "p95": 253.0707999999995
+    },
+    "settle": 5516
+  }
+}

@@ -1,38 +1,56 @@
 {
-  "at": "2026-12-28T01:23:33.533Z",
+  "at": "2026-12-29T06:30:37.152Z",
   "site": "https://web-production-d32b1011.up.railway.app",
   "pages": [
     {
       "path": "/",
-      "firstPaint": 2496,
-      "largestPaint": 4612,
-      "layoutShift": 0.001,
-      "scriptKB": 285,
-      "totalKB": 1011
+      "firstPaint": 2228,
+      "largestPaint": 2264,
+      "layoutShift": 0.019,
+      "scriptKB": 189,
+      "totalKB": 811
     },
     {
       "path": "/p",
-      "firstPaint": 1956,
-      "largestPaint": 2828,
+      "firstPaint": 1412,
+      "largestPaint": 2344,
       "layoutShift": 0.007,
-      "scriptKB": 226,
-      "totalKB": 655
+      "scriptKB": 202,
+      "totalKB": 625
     },
     {
       "path": "/demo",
-      "firstPaint": 2092,
-      "largestPaint": 2416,
+      "firstPaint": 1796,
+      "largestPaint": 2228,
       "layoutShift": 0,
-      "scriptKB": 226,
-      "totalKB": 472
+      "scriptKB": 261,
+      "totalKB": 523
     },
     {
       "path": "/how",
-      "firstPaint": 2060,
-      "largestPaint": 2060,
+      "firstPaint": 2352,
+      "largestPaint": 2352,
       "layoutShift": 0.007,
-      "scriptKB": 193,
-      "totalKB": 474
+      "scriptKB": 162,
+      "totalKB": 430
+    }
+  ],
+  "clicks": [
+    {
+      "to": "/how",
+      "milliseconds": 1015
+    },
+    {
+      "to": "/docs",
+      "milliseconds": 984
+    },
+    {
+      "to": "/host",
+      "milliseconds": 826
+    },
+    {
+      "to": "/demo",
+      "milliseconds": 1093
     }
   ],
   "hall": {
@@ -40,6 +58,6 @@
     "width": 1920,
     "height": 1080,
     "perSecond": 60,
-    "slowestFrameMs": 17
+    "slowestFrameMs": 16.9
   }
 }

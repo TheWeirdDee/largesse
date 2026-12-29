@@ -31,7 +31,9 @@ export interface Suite {
   name: string;
   tests: number;
   what: string;
-  where: "code" | "simulated" | "deployed";
+  where: string;
+  /** The day it last ran and passed. */
+  day: string;
 }
 
 export interface Measurement {
@@ -41,9 +43,13 @@ export interface Measurement {
 }
 
 export const runs: Run[] = evidence.runs;
+/** Newest first. */
 export const live: LiveRun[] = evidence.live;
+export const phone: Run[] = evidence.phone;
+/** When something here was last run. */
+export const updated: string = evidence.at;
 /** The suites that ran in one place. What a pretend ledger shows is never mixed with testnet. */
-export const suitesIn = (where: Suite["where"]) =>
+export const suitesIn = (where: "code" | "simulated" | "deployed" | "separate"): Suite[] =>
   evidence.suites.filter((suite) => suite.where === where);
 export const speed: Measurement[] = evidence.speed;
 export const pending: string[] = evidence.pending;

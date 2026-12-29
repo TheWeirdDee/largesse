@@ -80,7 +80,7 @@ export const headingsOf = ({ body }: DocsPage) =>
 export type Piece =
   { kind: "text" | "bold" | "code"; text: string } | { kind: "link"; text: string; href: string };
 
-const MARKS = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\)/g;
+const MARKS = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\)/g;
 
 /** Takes one line of text apart into what is plain, bold, code and linked. */
 export function pieces(text: string): Piece[] {

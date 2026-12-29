@@ -61,6 +61,7 @@ export const copy = {
       guests: "Guests",
       hosts: "Hosts",
       notes: "Sleeve notes",
+      more: "More about Largesse",
       hood: "Under the hood",
       business: "How it could earn",
       recover: "Take back a budget",
@@ -887,11 +888,19 @@ export const copy = {
     title: "Here's what we ran.",
     intro:
       "What we ran, what happened, and what we haven't tested. The numbers come from script output kept with the code.",
+    updated: (day: string) => `Last run on ${day}.`,
+    passed: (day: string) => `Passed on ${day}`,
+    contents: "On this page",
     groups: {
+      phone: "A real phone",
+      phoneText: "Held by a person, not by a script.",
+      separate: "The same code, a server of its own",
+      separateText:
+        "The longest browser tests make dozens of new wallets. They run on testnet against a second site and server, so the live one keeps its free test dollars for you.",
       testnet: "Recorded on Stellar testnet",
       testnetText: "Every row is a real run. Failed and refused runs stay in.",
       live: "The deployed site",
-      liveText: "Parties run on the live product, start to finish.",
+      liveText: "Parties run on the live product, start to finish. The latest comes first.",
       code: "Tests of the code",
       codeText:
         "Run on one computer with a pretend ledger, and again on every change. They show that the rules hold, not how fast Stellar is.",

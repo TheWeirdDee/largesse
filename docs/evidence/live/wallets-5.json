@@ -1,0 +1,60 @@
+{
+  "id": "wallets-5",
+  "at": "2026-12-29T06:30:17.109Z",
+  "what": "The version of 29 December. A hosted party with five new wallets, all spraying at the same time.",
+  "relay": "https://relay-production-e4fe647a.up.railway.app",
+  "pass": true,
+  "code": "NCMUZT",
+  "status": "settled",
+  "ownWallets": true,
+  "sprayedTogether": true,
+  "keptThroughRestart": null,
+  "guests": 5,
+  "notes": 37,
+  "sprayed": "2490000000",
+  "received": "2490000000",
+  "books": {
+    "deposited": "$500",
+    "paid": "$249",
+    "returned": "$251",
+    "remaining": "$0",
+    "held": "$0",
+    "serverAgrees": true
+  },
+  "whileRefundWaited": null,
+  "paidWithoutUs": null,
+  "payoutBounced": false,
+  "askedAgain": null,
+  "refundTakenByGuest": null,
+  "leftEarly": null,
+  "contract": "CCT4VKO2G5LTHRGGJHF3IGYDTJ5IBV4VKD6UCSPVBBHDGSJZS22QEJMA",
+  "transactions": [
+    "0a74ab8d9d09d8258ff3078e3a242402c65a3b056a8ee8cb09d185ecfc1366a0"
+  ],
+  "budgetTransactions": [
+    "bc81e3f29f06e8256b33e77c31ad9bd9527e5008db01127f87041d36c57e11c8",
+    "eec31199c8d1e934fab93016b19ed1bb31000a8f8e946556a6ff837ac40bea4d",
+    "fa09c5c1de61b000584d783b7f3e560bf08b88cb47cebd403b6ff37ea7eaea93",
+    "9cdcfee889e1fec8583c3e9315f5395c36c2ffeae54b5916d48f91a8f9d95097",
+    "d8065b5aeaa29a19c91eb074d4befd17f489ff5ef3017914163e82c3ae341002"
+  ],
+  "milliseconds": {
+    "start": 4307,
+    "join": [
+      29026,
+      34000,
+      39107,
+      44336,
+      20065
+    ],
+    "accepted": {
+      "median": 169.5627000000095,
+      "p95": 238.0051999999996
+    },
+    "hall": {
+      "median": 202.79419999998936,
+      "p95": 245.07020000000193
+    },
+    "settle": 2965
+  }
+}

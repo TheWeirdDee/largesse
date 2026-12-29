@@ -67,7 +67,9 @@ async function saved(page: Page, button: string) {
   return Buffer.concat(chunks).toString();
 }
 
-test("a party of people who never had a wallet, down to the last dollar", async ({ browser }) => {
+test("a party of people who never had a wallet, down to the last dollar", {
+  tag: "@wallet",
+}, async ({ browser }) => {
   const celebrant = await phoneOf(browser);
   await celebrant.phone.goto("/receive");
   await celebrant.phone.getByRole("button", { name: "New passkey" }).click();

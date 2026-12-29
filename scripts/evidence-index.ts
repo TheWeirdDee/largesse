@@ -34,7 +34,7 @@ const parties = [
     what: "One guest with a passkey, one with a wallet, and a celebrant with only a passkey.",
   },
   { code: "YR9RYB", what: "`pnpm demo`, run from a fresh clone by following the README." },
-  { code: "BY59XG", what: "The demo party in the README's pictures." },
+  { code: "3FCPXG", what: "The demo party in the README's pictures." },
 ];
 
 const rows: string[] = [];
@@ -164,7 +164,8 @@ ${longRow}| [\`totals/\`](totals) | Totals signed by guests | Downloads from the
 | [\`web-speed.json\`](web-speed.json) | How fast the pages open on a slowed-down phone | \`apps/web/e2e/speed.e2e.ts\` |
 | [\`crowd.json\`](crowd.json) | A full party on a laptop with a pretend ledger | \`apps/relay/test/crowd.ts\` |
 
-Real phones are in the [device checklist](../device-checklist.md). How the parts fit together is in the
+[\`phone.json\`](phone.json) is the one party held with a real phone, read back from Stellar by \`scripts/phone-party.ts\`.
+What to try next is in the [device checklist](../device-checklist.md). How the parts fit together is in the
 [README](../../README.md#interactive-architecture), and what has to be trusted is in [security.md](../security.md).
 `;
 

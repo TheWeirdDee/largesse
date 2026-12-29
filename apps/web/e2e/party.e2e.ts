@@ -4,7 +4,9 @@ import { look } from "./look";
 import { device, flick, joinDemo, openDemo, PHONE, sprayed } from "./play";
 import { TestWallet } from "./wallet";
 
-test("a host, a hall and two guests who pay for themselves", async ({ browser }) => {
+test("a host, a hall and two guests who pay for themselves", { tag: "@wallet" }, async ({
+  browser,
+}) => {
   const host = await device(browser);
   await host.goto("/host");
   await look(host, "host-1-party");

@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-27T20:39:20Z",
+  "deposit": "20.0000000",
+  "sprayed": "17.0000000",
+  "returned": "3.0000000",
+  "transactions": {
+    "funded": "25cd7c4a57dbba296a119dd4cc5ff155508ba8f2887ef81260d403d25b645842",
+    "settled": "87b348928b5f76c8e066fa30cbc9923ae425257435af54b5a9b4c4b501b84891"
+  }
+}

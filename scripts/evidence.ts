@@ -294,7 +294,7 @@ const parties: LiveParty[] = existsSync(liveFolder)
   ? readdirSync(liveFolder)
       .filter((name) => name.endsWith(".json"))
       .map((name) => JSON.parse(readFileSync(new URL(name, liveFolder), "utf8")))
-      .sort((a: LiveParty, b: LiveParty) => a.at.localeCompare(b.at))
+      .sort((a: LiveParty, b: LiveParty) => b.at.localeCompare(a.at))
   : [];
 
 const live = parties.map((party) => ({
@@ -310,13 +310,39 @@ const live = parties.map((party) => ({
 }));
 
 interface Recorded {
-  suites: { name: string; where: string; tests: number; what: string }[];
+  at: string;
+  suites: { name: string; where: string; tests: number; what: string; day: string }[];
   speed: { what: string; value: string; conditions: string }[];
 }
 const recordedAt = new URL("evidence/tests.json", root);
 const recorded: Recorded = existsSync(recordedAt)
   ? JSON.parse(readFileSync(recordedAt, "utf8"))
-  : { suites: [], speed: [] };
+  : { at: "", suites: [], speed: [] };
+
+/** The one party held with a real phone, read back from Stellar by phone-party.ts. */
+const held: {
+  at: string;
+  deposit: string;
+  sprayed: string;
+  returned: string;
+  transactions: { funded: string; settled: string };
+} = JSON.parse(readFileSync(new URL("evidence/phone.json", root), "utf8"));
+const phone: Run[] = [
+  {
+    ...none,
+    id: "phone",
+    date: held.at,
+    kind: "lifecycle",
+    what: `The project's owner was a guest on an iPhone, in Safari, on mobile data, with the xBull wallet. They put in $${Number(held.deposit)}, went offline and came back, sprayed $${Number(held.sprayed)} and got $${Number(held.returned)} back. That was an earlier version, before passkeys.`,
+    channels: 1,
+    total: held.sprayed,
+    result: "pass",
+    transactions: [
+      { label: "Budget", hash: held.transactions.funded },
+      { label: "Settlement", hash: held.transactions.settled },
+    ],
+  },
+];
 
 /** Things nobody has run yet. Delete a line only when there is a record of it above. */
 const pending = [
@@ -329,6 +355,6 @@ const pending = [
   "A security audit of either contract",
 ];
 
-const evidence = { runs, live, ...recorded, pending };
+const evidence = { runs, live, phone, ...recorded, pending };
 writeFileSync(new URL("evidence.json", root), `${JSON.stringify(evidence, null, 2)}\n`);
 console.log(`${runs.length} runs and ${live.length} live parties written to docs/evidence.json`);
