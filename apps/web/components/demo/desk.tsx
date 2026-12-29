@@ -12,7 +12,9 @@ import { totalSprayed } from "@/lib/party/views";
 import { AppBar, AppShell } from "../app-shell";
 import { Button } from "../button";
 import { BudgetPanel } from "../guest/budget-panel";
+import controls from "../hall/controls.module.css";
 import { LiveHall } from "../hall/live-hall";
+import { type Sound, SoundControls } from "../hall/sound";
 import { Message } from "../page-shell";
 import { TestnetMark } from "../testnet-mark";
 import styles from "./desk.module.css";
@@ -21,7 +23,15 @@ import { Outcome } from "./outcome";
 const words = copy.demo;
 
 /** The hall, two guests' phones and the host's switch, all on one table and all live. */
-export function Desk({ code, onAgain }: { code: string; onAgain: () => void }) {
+export function Desk({
+  code,
+  sound,
+  onAgain,
+}: {
+  code: string;
+  sound: Sound;
+  onAgain: () => void;
+}) {
   const { room, state } = useRoom(code);
   const [seat, setSeat] = useState<Seat>("0");
   const slip = useMemo(() => slips.find(code, seat), [code, seat]);
@@ -53,7 +63,10 @@ export function Desk({ code, onAgain }: { code: string; onAgain: () => void }) {
       <main id="content" className={styles.desk}>
         <h1 className="sr-only">{words.pageTitle}</h1>
         <section aria-label={words.hall} className={styles.hall}>
-          <LiveHall room={room} party={party} connected={connected} invite />
+          <LiveHall room={room} party={party} connected={connected} invite onNote={sound.onNote} />
+          <div className={`${controls.controls} ${styles.controls}`}>
+            <SoundControls sound={sound} songs />
+          </div>
         </section>
         {isLive(party) ? <HostStrip party={party} /> : null}
         <section aria-label={words.phone} className={styles.phone}>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { DEMO_SEATS } from "@/lib/party/opening";
 import { slips } from "@/lib/party/slips";
+import { useHallSound } from "../hall/sound";
 import { Desk } from "./desk";
 import { Opening } from "./opening";
 
@@ -15,6 +16,7 @@ function partyFromAddress(): string | null {
 /** A whole party for one visitor. The code sits in the address, so a refresh carries on. */
 export function DemoDesk() {
   const [code, setCode] = useState<string | null>(null);
+  const sound = useHallSound();
 
   useEffect(() => setCode(partyFromAddress()), []);
 
@@ -24,5 +26,9 @@ export function DemoDesk() {
     setCode(opened);
   }, []);
 
-  return code ? <Desk code={code} onAgain={() => play(null)} /> : <Opening onOpen={play} />;
+  return code ? (
+    <Desk code={code} sound={sound} onAgain={() => play(null)} />
+  ) : (
+    <Opening sound={sound} onOpen={play} />
+  );
 }

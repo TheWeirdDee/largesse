@@ -16,21 +16,17 @@ licence.
 
 ## Music
 
-`apps/web/public/sound/talking-drum.mp3` is what the hall screen plays when its sound is on: a loop of
-27 seconds. It was cut from one recording on Wikimedia Commons, evened out in loudness and blended
-where it goes round, and the result is shared under the same licence,
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The drummer has not endorsed
-Largesse.
+`apps/web/public/sound/love-song.mp3` is what the hall and the demo play when their sound is on: 16 bars of a slow
+highlife love song in G, about 37 seconds, that go round without a gap. It was written for Largesse on 29 December 2026. The melody,
+the two guitars, the bass and the percussion were written out in code and played by a computer, so there is no singer,
+band or sample of a released song in it. Our file is under the project's [MIT licence](../LICENSE).
 
-| Recording | Drummer and author |
-|---|---|
-| [The sound of the talking drum when its been played](https://commons.wikimedia.org/wiki/File:The_sound_of_the_talking_drum_when_its_been_played.ogg) | Bamidele S. Ajayi |
+The instruments are from [MuseScore_General](https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/), under the
+MIT licence: FluidR3 by Frank Wen, copyright 2000 to 2002, its mono version by Michael Cowgill, copyright 2014 to 2017, and
+MuseScore_General by S. Christian Collins, copyright 2018 to 2019.
 
-Two things need a licence in a piece of music: the recording, and what is being played. Here one
-person answers for both. The uploader writes on the file's page that they played it themselves, and
-published it as their own work. It's a drum alone, with no song, singer or band in it. We take their
-word for that, as everybody does who uses Wikimedia Commons, and haven't asked them.
+Until that day the hall played a talking drum by Bamidele S. Ajayi, from Wikimedia Commons, and until 28 December also 12 seconds of
+a wedding band. Released songs were never used, because even a short piece of one needs permission. A host who has a
+song can play it from their own device with "Play your own song". It isn't uploaded, and whoever plays it in a room answers for that,
+as with any DJ.
 
-Until 28 December 2026 the loop began with 12 seconds of a live band at a wedding. That recording has
-the same licence, but it comes from somebody who recorded the band. Nothing shows which tune the band
-played or whether its members agreed, so it was taken out. Released songs were never used.

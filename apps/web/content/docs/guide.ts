@@ -266,7 +266,7 @@ export const guide: DocsGroup[] = [
           {
             note: "tip",
             title: "Listen for your moment",
-            text: "Your phone shows the same hall as the big screen: the total, who sprayed last, and your own notes landing. Open it to the full screen and turn the sound on. That's a talking drum you're hearing, not the room itself.",
+            text: "Your phone shows the same hall as the big screen: the total, who sprayed last, and your own notes landing. Open it to the full screen and turn the sound on. That's our own love song you're hearing, not the room itself.",
           },
           { h: "Keep an eye on your budget" },
           "The big number is what you have left. **Sprayed** is what the party has counted. **On its way** is what your phone has sent and is waiting to hear about. When you've sprayed everything, your phone says well done.",
@@ -400,7 +400,7 @@ export const guide: DocsGroup[] = [
               },
               {
                 title: "Click once",
-                text: "One click fills the screen and starts the music, a talking drum. Turn it off or down from the corner if the band has it covered.",
+                text: "One click fills the screen and starts the music, a highlife love song of ours. Got a song that's theirs? Tap **Play your own song** and pick it from your laptop. It stays on your laptop. Turn it off or down from the corner if the band has it covered.",
               },
               {
                 title: "Leave it alone",

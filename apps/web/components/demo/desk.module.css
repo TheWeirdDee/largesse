@@ -19,6 +19,31 @@
 
 .hall {
   grid-area: hall;
+  position: relative;
+}
+
+.controls {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+}
+
+/* Beside a small hall only the pictures fit, and a phone has a volume of its own. */
+@media (max-width: 64rem) {
+  .hall .controls input {
+    display: none;
+  }
+
+  .hall .controls button {
+    gap: 0;
+    font-size: 0;
+  }
+}
+
+@media (max-width: 23rem) {
+  .hall .controls button:not(:first-child) {
+    display: none;
+  }
 }
 
 .phone {

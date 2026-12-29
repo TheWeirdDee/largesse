@@ -2,7 +2,7 @@
  * Where the music may go round. The file has a little more of the same on both sides, because
  * browsers disagree about the silence an MP3 starts with.
  */
-const LOOP = { start: 0.2, end: 27.66 };
+const LOOP = { start: 0.2, end: 37.123 };
 /**
  * Where in the loop the music is at this moment, for everybody. Guests in different cities hear the
  * same bar, as closely as the clocks of their devices agree.
@@ -24,11 +24,13 @@ function playLikeMusic() {
   if (typeof session === "object" && session !== null) Reflect.set(session, "type", "playback");
 }
 
-/** The hall's sound: a talking drum on a loop, and a soft paper rustle for every note. */
+/** The hall's sound: a love song on a loop, and a soft paper rustle for every note. */
 export class HallSound {
   #context: AudioContext | null = null;
   #noise: AudioBuffer | null = null;
   #music: Promise<AudioBuffer> | null = null;
+  /** A song from somebody's own device. It never leaves the page. */
+  #own: AudioBuffer | null = null;
   #playing: AudioBufferSourceNode | null = null;
   /** Everything goes through here, so one control turns all of it down. */
   #output: GainNode | null = null;
@@ -53,18 +55,22 @@ export class HallSound {
     // Asked for before anything is loaded, while the browser still knows about the tap.
     const resumed = context.resume();
     this.#noise ??= noiseFor(context);
-    this.#music ??= this.#load(context);
-    let music: AudioBuffer;
-    try {
-      music = await this.#music;
-    } catch (error) {
-      this.#music = null;
-      throw error;
-    }
+    const music = this.#own ?? (await this.#ours(context));
     await resumed;
     if (context.state !== "running") throw new Error(`The sound is ${context.state}`);
     this.#play(context, music);
     this.#wanted = true;
+  }
+
+  /** Plays somebody's own song from its beginning, or ours again. Fails when it isn't a song. */
+  async choose(song: Blob | null): Promise<void> {
+    const context = this.#context;
+    if (!context) throw new Error("The sound hasn't been turned on");
+    const own = song && (await context.decodeAudioData(await song.arrayBuffer()));
+    const music = own ?? (await this.#ours(context));
+    if (this.#context !== context) return;
+    this.#own = own;
+    this.#play(context, music);
   }
 
   async disable(): Promise<void> {
@@ -98,8 +104,20 @@ export class HallSound {
     this.#output = null;
     this.#noise = null;
     this.#music = null;
+    this.#own = null;
     this.#playing = null;
     await context?.close();
+  }
+
+  /** The song that comes with the page. A failed download is tried again the next time. */
+  async #ours(context: AudioContext): Promise<AudioBuffer> {
+    this.#music ??= this.#load(context);
+    try {
+      return await this.#music;
+    } catch (error) {
+      this.#music = null;
+      throw error;
+    }
   }
 
   async #load(context: AudioContext): Promise<AudioBuffer> {
@@ -108,19 +126,22 @@ export class HallSound {
     return context.decodeAudioData(await reply.arrayBuffer());
   }
 
-  /** Every start joins the music where it is now, because it stood still while it was off. */
+  /** Every start joins our song where it is now, because it stood still while it was off. */
   #play(context: AudioContext, music: AudioBuffer) {
     this.#playing?.stop();
     const source = context.createBufferSource();
     source.buffer = music;
     source.loop = true;
-    source.loopStart = LOOP.start;
-    source.loopEnd = LOOP.end;
+    const isOwn = music === this.#own;
+    if (!isOwn) {
+      source.loopStart = LOOP.start;
+      source.loopEnd = LOOP.end;
+    }
     const fade = context.createGain();
     fade.gain.setValueAtTime(0, context.currentTime);
     fade.gain.linearRampToValueAtTime(1, context.currentTime + FADE_SECONDS);
     source.connect(fade).connect(this.#output ?? context.destination);
-    source.start(0, placeInLoop(Date.now()));
+    source.start(0, isOwn ? 0 : placeInLoop(Date.now()));
     this.#playing = source;
   }
 

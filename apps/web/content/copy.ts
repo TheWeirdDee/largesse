@@ -686,6 +686,9 @@ export const copy = {
     soundStarting: "Starting the music",
     soundFailed: "No sound. Tap to try again",
     volume: "Volume",
+    ownSong: "Play your own song",
+    ourSong: "Back to our song",
+    songFailed: "That file won't play. Try another",
     fullScreen: "Full screen",
     leaveFullScreen: "Leave full screen",
     screen: (party: string) => `Hall screen for ${party}`,
@@ -1045,8 +1048,8 @@ export const copy = {
       "The photographs show real celebrations in Nigeria. The people in them aren't Largesse customers and haven't endorsed it. Each photo was cropped and its colours changed, and our versions are shared under the same licence.",
     by: (author: string) => `By ${author}`,
     source: "Original",
-    music: "Music on the hall screen",
+    music: "Music in the hall",
     musicIntro:
-      "A talking drum, recorded and shared by the person who plays it. We cut it into a loop and evened out how loud it is. Our version is shared under the same licence as the original.",
+      "A highlife love song written for Largesse, and played by sampled instruments that anybody may use. Nobody else's song is in it. A song you choose from your own device stays on that device.",
   },
 } as const;

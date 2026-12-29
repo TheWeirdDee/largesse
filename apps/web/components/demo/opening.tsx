@@ -8,6 +8,8 @@ import { newToken, RelayError } from "@/lib/party/relay";
 import { photos } from "@/lib/photos";
 import { AppShell } from "../app-shell";
 import { Button, ButtonLink } from "../button";
+import controls from "../hall/controls.module.css";
+import { type Sound, SoundControls } from "../hall/sound";
 import { Photo } from "../photo";
 import { TestnetMark } from "../testnet-mark";
 
@@ -23,8 +25,11 @@ function sentenceFor(error: unknown): string {
   return reason === "busy" || reason === "full" ? words.busy(wait) : words.openFailed;
 }
 
-/** Says what the demo is, then really opens a party and two budgets while showing each step. */
-export function Opening({ onOpen }: { onOpen: (code: string) => void }) {
+/**
+ * Says what the demo is, then really opens a party and two budgets while showing each step. The
+ * music starts with the same tap, and can be stopped from the first moment.
+ */
+export function Opening({ sound, onOpen }: { sound: Sound; onOpen: (code: string) => void }) {
   const [step, setStep] = useState<DemoStep | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [slow, setSlow] = useState(false);
@@ -43,6 +48,7 @@ export function Opening({ onOpen }: { onOpen: (code: string) => void }) {
 
   const open = async () => {
     setProblem(null);
+    sound.start();
     token.current ??= newToken();
     try {
       onOpen(await openDemo(token.current, words.guests, setStep));
@@ -106,6 +112,11 @@ export function Opening({ onOpen }: { onOpen: (code: string) => void }) {
                   </ol>
                 </>
               )}
+              {step || sound.state === "on" ? (
+                <div className={`${controls.controls} mt-5 w-fit`}>
+                  <SoundControls sound={sound} slider={false} />
+                </div>
+              ) : null}
             </div>
           </div>
           <Photo

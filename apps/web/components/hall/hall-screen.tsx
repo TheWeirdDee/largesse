@@ -115,7 +115,7 @@ export function HallScreen({ code, first }: { code: string; first: WireParty | n
         onNote={sound.onNote}
       />
       <div className={`${controls.controls} ${styles.controls}`}>
-        <SoundControls sound={sound} />
+        <SoundControls sound={sound} songs />
         {fullScreen ? (
           <button type="button" onClick={fullScreen.toggle}>
             {fullScreen.isFull ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}

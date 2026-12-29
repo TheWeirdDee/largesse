@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { PageShell } from "@/components/page-shell";
 import { copy } from "@/content/copy";
-import { recordings } from "@/lib/music";
 import { LICENCE, photos } from "@/lib/photos";
 
 export const metadata: Metadata = { title: copy.credits.pageTitle };
@@ -26,23 +25,6 @@ export default function CreditsPage() {
           </a>
           <h2 className="mt-10 text-xl font-[660]">{credits.music}</h2>
           <p className="mt-2 max-w-md">{credits.musicIntro}</p>
-          <ul className="mt-4 grid max-w-md gap-3">
-            {recordings.map(({ title, author, source }) => (
-              <li key={source} className="border-t border-ink/35 pt-3">
-                <p className="font-[660] [overflow-wrap:anywhere]">{title}</p>
-                <p>{credits.by(author)}</p>
-                <a
-                  href={source}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="link inline-flex min-h-11 items-center"
-                >
-                  {credits.source}
-                  <span className="sr-only">{site.opensNew}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
         </div>
         <ul className="border-b border-ink/35">
           {Object.values(photos).map((photo) => (
