@@ -91,7 +91,7 @@ export const copy = {
       title: ["Spray from", "anywhere."],
       support: "Largesse lets guests abroad spray dollars at a Nigerian party, live.",
       explain:
-        "Set a budget, then flick notes on your phone. Each one falls on the big screen in the hall with your name on it. When the party ends, the celebrant is paid and what you didn't spray comes back.",
+        "You couldn't get the flight, but you can still make Mama dance. Set a budget and flick notes on your phone. Each one falls on the big screen in the hall with your name on it. After the party she gets what you sprayed, and you get your change.",
       passkey: "No wallet? Your face or finger is enough.",
       demo: "Try the demo",
       host: "Start a party",
@@ -129,22 +129,22 @@ export const copy = {
       steps: [
         {
           title: "The host sends the invitation",
-          text: "One link or QR code for everybody. Who gets paid is fixed there and then.",
+          text: "It drops in the family group: one link, one QR code. Who gets paid is fixed there and then.",
           object: "Invitation",
         },
         {
           title: "You set a budget",
-          text: "Approve it once, with your face, your finger or a wallet. That's the most you can spend tonight.",
+          text: "Approve it once, with your face, your finger or a wallet. However sweet the music gets, you can't spend more than that.",
           object: "Budget",
         },
         {
           title: "You spray",
-          text: "Every flick is a note. It falls in the hall right away, with your name on it, for the MC to read out.",
+          text: "The chorus comes, you flick. The note falls in the hall right away, with your name on it, for the MC to shout.",
           object: "The hall",
         },
         {
           title: "The party settles",
-          text: "The host ends the party. The celebrant is paid, your change comes back, and everybody can read the register.",
+          text: "The host ends the party. The celebrant is paid, your change comes back, and the register says who did what.",
           object: "Register",
         },
       ],
@@ -154,19 +154,19 @@ export const copy = {
       people: [
         {
           who: "Guests abroad",
-          text: "Your name goes up in the hall while the song is still playing. You can't spray past your budget.",
+          text: "You're in Houston, and your name is up in the hall while the song is still playing.",
           action: "Join a party",
           href: "/#join",
         },
         {
           who: "Hosts",
-          text: "Set it up in about a minute. Put the hall screen on the projector and share one code.",
+          text: "You have caterers to call. This takes about a minute: one code to share, one screen for the projector.",
           action: "Start a party",
           href: "/host",
         },
         {
           who: "MCs",
-          text: "Names large enough to read from the stage, and nothing to collect or count afterwards.",
+          text: "Names large enough to shout from the stage. No notes to pick up, nothing to count.",
         },
         {
           who: "Celebrants",
@@ -786,7 +786,7 @@ export const copy = {
     pageTitle: "Get ready to be sprayed",
     title: "Get ready to be sprayed",
     intro:
-      "Someone is throwing a party for you. This gets an account ready for you, so what the guests spray can reach you.",
+      "Someone is throwing a party for you, and people far away want to spray you. This gets an account ready, so it can reach you.",
     points: [
       "It's free. We open your testnet account if you don't have one.",
       "With a passkey there's nothing to install. Your face, finger or screen lock is all you need.",
