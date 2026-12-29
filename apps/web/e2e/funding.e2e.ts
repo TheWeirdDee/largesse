@@ -85,9 +85,11 @@ test("a page closed while Stellar confirms finds its budget again", async ({
   await expect(phone.getByText("You already have a $20 budget at this party.")).toBeVisible();
   await look(phone, "funding-interrupted");
   const signatures = wallet.asked;
-  // It may take a moment more to confirm. Asking early has to be harmless.
+  // It may take a moment more to confirm. Asking early has to be harmless, and once the guest is in
+  // there is nothing left to ask.
+  const ask = phone.getByRole("button", { name: /Carry on spraying|Check again/ });
   await expect(async () => {
-    await phone.getByRole("button", { name: /Carry on spraying|Check again/ }).click();
+    if (await ask.isVisible()) await ask.click({ timeout: 2000 });
     await expect(phone.getByText("Flick it up, or tap")).toBeVisible({ timeout: 8000 });
   }).toPass({ timeout: 90_000 });
   await flick(phone, 5);
