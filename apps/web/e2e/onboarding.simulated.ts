@@ -25,7 +25,7 @@ test.afterEach(async ({ browser }) => {
 async function atTheCelebrant(browser: Browser, screen: object, wallet?: TestWallet) {
   const host = await device(browser, screen);
   await wallet?.installIn(host.context());
-  await host.goto("/host");
+  await host.goto("/app/host");
   await host.getByLabel("Party name").fill("Mama turns 60");
   await host.getByLabel("Your name").fill("Kemi");
   await host.getByRole("button", { name: "Continue" }).click();
@@ -134,11 +134,11 @@ for (const [kind, screen] of Object.entries(SCREENS)) {
     await horizonSays(page, []);
 
     const wrong = wallet.address.endsWith("A") ? "B" : "A";
-    await page.goto(`/receive#${wallet.address.slice(0, -1)}${wrong}`);
+    await page.goto(`/app/receive#${wallet.address.slice(0, -1)}${wrong}`);
     await expect(page.getByText("This link is damaged.")).toBeVisible();
 
     await make(`missing/${wallet.address}`);
-    await page.goto(`/receive#${wallet.address}`);
+    await page.goto(`/app/receive#${wallet.address}`);
     await expect(page.getByText(wallet.address)).toBeVisible();
     await expect(page.getByRole("button", { name: "Freighter" })).toBeVisible();
     await look(page, `receive-${kind}-wallets`);
@@ -149,7 +149,7 @@ for (const [kind, screen] of Object.entries(SCREENS)) {
     await look(page, `receive-${kind}-ready`);
 
     // Without an address in the link, the celebrant is told to send theirs.
-    await page.goto("/receive");
+    await page.goto("/app/receive");
     await page.getByRole("button", { name: "Freighter" }).click();
     await expect(page.getByRole("button", { name: "Copy your address" })).toBeVisible();
     await expect(page.getByText(wallet.address)).toBeVisible();
@@ -191,7 +191,7 @@ test("a wallet on another network is caught before it is asked for anything", as
   const wallet = new TestWallet();
   const phone = await device(browser, PHONE);
   await wallet.installIn(phone.context());
-  await phone.goto("/receive");
+  await phone.goto("/app/receive");
   wallet.network = Networks.PUBLIC;
   await phone.getByRole("button", { name: "Freighter" }).click();
   await expect(phone.getByText("Your wallet is on another network")).toBeInViewport();

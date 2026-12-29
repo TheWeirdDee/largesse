@@ -99,10 +99,10 @@ function BudgetDrawer({ party, slip }: { party: Party; slip: Slip }) {
             tone="ink"
             className="w-full"
             label={words.slip}
-            text={() => `${window.location.origin}/recover?budget=${slip.channel}`}
+            text={() => `${window.location.origin}/app/recover?budget=${slip.channel}`}
           />
           <p className="text-ink-soft">{words.slipHint}</p>
-          <ButtonLink href={`/recover?budget=${slip.channel}`} tone="line" className="w-full">
+          <ButtonLink href={`/app/recover?budget=${slip.channel}`} tone="line" className="w-full">
             {words.recover}
           </ButtonLink>
           {proof}

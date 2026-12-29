@@ -86,10 +86,10 @@ export function Hero() {
           {hero.explain} <b className="font-[700]">{hero.passkey}</b>
         </p>
         <div className={styles.actions}>
-          <ButtonLink href="/demo" tone="cream">
+          <ButtonLink href="/app/demo" tone="cream">
             {hero.demo}
           </ButtonLink>
-          <ButtonLink href="/host" tone="line">
+          <ButtonLink href="/app/host" tone="line">
             {hero.host}
           </ButtonLink>
         </div>

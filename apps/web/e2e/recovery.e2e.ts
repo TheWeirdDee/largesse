@@ -59,7 +59,7 @@ test("a budget comes back without the party server", async ({ page, baseURL }) =
   });
   const stranger = new TestWallet();
   await stranger.installIn(page.context());
-  await page.goto(`/recover?budget=${budget}`);
+  await page.goto(`/app/recover?budget=${budget}`);
   await expect(page.getByText("Open. You can ask for it back now.")).toBeVisible();
   await page.getByRole("button", { name: "Freighter" }).click();
   await expect(page.getByText("That isn't the wallet that funded this budget.")).toBeVisible();
@@ -73,7 +73,7 @@ test("a budget comes back without the party server", async ({ page, baseURL }) =
     return route.abort();
   });
   // Nothing but the wallet: no slip in this browser, no address and no party server.
-  await mine.goto("/recover");
+  await mine.goto("/app/recover");
   await mine.getByRole("button", { name: "Freighter" }).click();
   await expect(mine.getByText("Budgets this wallet paid for")).toBeVisible();
   await mine.getByRole("button", { name: "Open $20" }).click();
@@ -82,7 +82,7 @@ test("a budget comes back without the party server", async ({ page, baseURL }) =
   await expect(mine.getByText(/You can take it back in about \d+ minute/)).toBeVisible();
 
   await expect(async () => {
-    await mine.goto(`/recover?budget=${budget}`);
+    await mine.goto(`/app/recover?budget=${budget}`);
     await expect(mine.getByText("Ready to take back.")).toBeVisible({ timeout: 8000 });
   }).toPass({ timeout: 120_000 });
   await mine.getByRole("button", { name: "Freighter" }).click();

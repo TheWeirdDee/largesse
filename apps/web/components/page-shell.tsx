@@ -1,16 +1,16 @@
 import type { ReactNode } from "react";
-import { PageFooter, SiteFooter } from "./site-footer";
+import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 
-/** Holds the pages somebody reads. Those they use are in `AppShell`. */
-export function PageShell({ children, front = false }: { children: ReactNode; front?: boolean }) {
+/** Holds the pages somebody reads. What they use is under /app, in `AppShell`. */
+export function PageShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col">
       <SiteHeader />
       <main id="content" className="ground-paper flex-1">
         {children}
       </main>
-      {front ? <SiteFooter /> : <PageFooter />}
+      <SiteFooter />
     </div>
   );
 }

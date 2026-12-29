@@ -32,7 +32,7 @@ export async function proofOf(slip: Slip, party: string, origin: string): Promis
       funder,
       deposit,
       openHash,
-      recover: `${origin}/recover?budget=${channel}`,
+      recover: `${origin}/app/recover?budget=${channel}`,
     },
   };
 }

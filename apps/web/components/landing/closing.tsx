@@ -12,10 +12,10 @@ export function Closing() {
       <div className={`shell ${styles.inner}`}>
         <h2 className="poster text-[clamp(3.6rem,13vw,10rem)] uppercase">{close.title}</h2>
         <div className="mt-9 flex flex-wrap gap-3 lg:mt-12">
-          <ButtonLink href="/demo" tone="cream">
+          <ButtonLink href="/app/demo" tone="cream">
             {close.demo}
           </ButtonLink>
-          <ButtonLink href="/host" tone="line">
+          <ButtonLink href="/app/host" tone="line">
             {close.host}
           </ButtonLink>
         </div>

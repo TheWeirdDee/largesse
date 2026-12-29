@@ -83,7 +83,7 @@ async function walletIn(state: (typeof STATES)[keyof typeof STATES]) {
 async function atTheCelebrant(browser: Browser, screen: object, wallet?: TestWallet) {
   const host = await device(browser, screen);
   await wallet?.installIn(host.context());
-  await host.goto("/host");
+  await host.goto("/app/host");
   await host.getByLabel("Party name").fill("Onboarding test");
   await host.getByLabel("Your name").fill("Largesse test");
   await host.getByRole("button", { name: "Continue" }).click();
@@ -95,7 +95,7 @@ async function createParty(host: Page): Promise<string> {
   await host.getByRole("button", { name: "Continue" }).click();
   await host.getByRole("button", { name: "Create the party" }).click();
   await expect(host.getByRole("heading", { name: "Invite guests" })).toBeVisible();
-  return /\/host\/([A-Z0-9]{6})/.exec(host.url())?.[1] ?? "";
+  return /\/app\/host\/([A-Z0-9]{6})/.exec(host.url())?.[1] ?? "";
 }
 
 test.afterEach(async ({ browser }) => {
@@ -164,7 +164,7 @@ test("a host sends the link, the celebrant sets up on a phone, and is paid", asy
   await expect(host.getByText("nobody has opened its testnet account yet")).toBeVisible();
   await host.getByRole("button", { name: "Copy a setup link for the celebrant" }).click();
   const link = await host.evaluate(() => navigator.clipboard.readText());
-  expect(link).toContain(`/receive#${wallet.address}`);
+  expect(link).toContain(`/app/receive#${wallet.address}`);
 
   const phone = await device(browser, PHONE);
   await wallet.installIn(phone.context());

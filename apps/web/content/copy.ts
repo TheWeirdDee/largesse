@@ -34,8 +34,8 @@ export const copy = {
     /** The places in the product itself. Short enough for five tabs on a small phone. */
     app: {
       label: "Largesse",
+      home: "Home",
       demo: "Demo",
-      join: "Join",
       host: "Host",
       recover: "Refunds",
       help: "Help",
@@ -61,7 +61,6 @@ export const copy = {
       guests: "Guests",
       hosts: "Hosts",
       notes: "Sleeve notes",
-      more: "More about Largesse",
       hood: "Under the hood",
       business: "How it could earn",
       recover: "Take back a budget",
@@ -71,11 +70,29 @@ export const copy = {
     },
   },
 
-  join: {
-    title: "Join a party",
+  /** The first page of the app. */
+  home: {
+    title: "Come on in",
     intro: "Type the code from your invitation. Looking is free, and so is joining.",
-    noCode: "Nobody has invited you yet?",
-    noCodeHint: "Throw a practice party of your own. It takes a minute or two, and no wallet.",
+    more: "Everything else",
+    ways: {
+      demo: {
+        title: "Try the demo",
+        text: "A practice party of your own, in a minute or two. No wallet.",
+      },
+      host: {
+        title: "Start a party",
+        text: "Name the celebrant, and send the link to everyone far away.",
+      },
+      recover: {
+        title: "Take back a budget",
+        text: "Get what you didn't spray back into your wallet.",
+      },
+      receive: {
+        title: "Get paid",
+        text: "For the celebrant. Make an account ready for the money.",
+      },
+    },
   },
 
   notes: {
@@ -163,7 +180,7 @@ export const copy = {
           who: "Hosts",
           text: "You have caterers to call. This takes about a minute: one code to share, one screen for the projector.",
           action: "Start a party",
-          href: "/host",
+          href: "/app/host",
         },
         {
           who: "MCs",

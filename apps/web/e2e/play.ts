@@ -28,7 +28,7 @@ export const waiting = (page: Page, amount: string) =>
   ).toHaveText(amount);
 
 export async function openDemo(page: Page): Promise<string> {
-  await page.goto("/demo");
+  await page.goto("/app/demo");
   await page.getByRole("button", { name: "Open the demo party" }).click();
   await expect(page.getByText("Spraying as")).toBeVisible();
   return new URL(page.url()).hash.slice(1);

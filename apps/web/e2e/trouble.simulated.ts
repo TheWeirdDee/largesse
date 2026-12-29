@@ -32,7 +32,7 @@ interface Night {
 async function night(browser: Browser): Promise<Night> {
   const host = await device(browser);
   const code = await openDemo(host);
-  await host.goto(`/host/${code}`);
+  await host.goto(`/app/host/${code}`);
   await expect(host.getByText("Ready to spray", { exact: true })).toBeVisible();
   const phone = await device(browser, PHONE);
   await joinDemo(phone, code, "Aunty Ronke");
@@ -75,11 +75,11 @@ test("a refund that bounces keeps the party open until the money is back", async
   await expect(phone.getByText(/Your wallet couldn't take the rest back/)).toBeVisible();
   await expect(phone.getByRole("link", { name: "Take the budget back" })).toHaveAttribute(
     "href",
-    /^\/recover\?budget=C/,
+    /^\/app\/recover\?budget=C/,
   );
   await look(phone, "trouble-refund-receipt");
 
-  await host.goto(`/r/${code}`);
+  await host.goto(`/app/r/${code}`);
   const row = host.getByRole("row", { name: /Aunty Ronke/ });
   await expect(row).toContainText("Refund waiting, $180");
   await expect(row).not.toContainText("Complete");
@@ -90,7 +90,7 @@ test("a refund that bounces keeps the party open until the money is back", async
   await expect(books).toContainText("Still in guest budgets$180");
   await expect(books).toContainText("It adds up.");
   await look(host, "trouble-refund-register");
-  await phone.goto(`/r/${code}`);
+  await phone.goto(`/app/r/${code}`);
   await expect(phone.getByText("Refund waiting, $180")).toBeVisible();
   await look(phone, "trouble-refund-register-phone");
 
@@ -119,7 +119,7 @@ test("money the celebrant's account can't take isn't shown as received", async (
   await expect(phone.getByText("Paid to Bisi")).toBeHidden();
   await look(phone, "trouble-held-receipt");
 
-  await host.goto(`/r/${code}`);
+  await host.goto(`/app/r/${code}`);
   const row = host.getByRole("row", { name: /Aunty Ronke/ });
   await expect(row).toContainText("Payout waiting");
   await expect(row).not.toContainText("Complete");
@@ -166,7 +166,7 @@ test("money that was sprayed and never collected is named", async ({ browser }) 
   const missing = host.getByText(/\$20 of what was sprayed wasn't collected/);
   await expect(missing).toBeVisible();
   await look(host, "trouble-short-console");
-  await host.goto(`/r/${code}`);
+  await host.goto(`/app/r/${code}`);
   await expect(missing).toBeVisible();
   const row = host.getByRole("row", { name: /Aunty Ronke/ });
   await expect(row).toContainText("Doesn't match");
@@ -227,7 +227,7 @@ test("notes that never arrived are named on the receipt, and not charged", async
   await look(phone, "trouble-undelivered");
   await phone.reload();
   await expect(phone.getByText("$5 never reached the party")).toBeVisible();
-  await host.goto(`/r/${code}`);
+  await host.goto(`/app/r/${code}`);
   const row = host.getByRole("row", { name: /Aunty Ronke/ });
   await expect(row).toContainText("Complete");
   await expect(row).toContainText("$20");
@@ -286,7 +286,7 @@ test("a browser that can't keep a budget slip says so", async ({ browser }) => {
   await page.context().setOffline(false);
   await sprayed(page, "$6");
 
-  await page.goto(`/host/${code}#${token}`);
+  await page.goto(`/app/host/${code}#${token}`);
   await expect(page.getByText("This browser won't remember that you're the host.")).toBeVisible();
   await look(page, "trouble-host-forgetful");
   await page.reload();
@@ -323,7 +323,7 @@ test("a phone whose storage was cleared charges nothing twice and leads to the b
   await expect(phone.getByRole("button", { name: "Join the party" })).toBeVisible();
   await endParty(host);
   await expect(host.getByText("$20 paid to Bisi in one transaction.")).toBeVisible();
-  await phone.goto(`/r/${code}`);
+  await phone.goto(`/app/r/${code}`);
   await expect(phone.locator(`a[href*="${channel}"]`).first()).toBeAttached();
 });
 
@@ -385,7 +385,7 @@ async function tabTo(page: Page, name: string) {
 test("a whole party with nothing but a keyboard, and without motion", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
-  await page.goto("/demo");
+  await page.goto("/app/demo");
   await tabTo(page, "Open the demo party");
   await page.keyboard.press("Enter");
   await expect(page.getByText("Spraying as")).toBeVisible();
@@ -410,7 +410,7 @@ test("the question before a party ends keeps the keyboard, and Escape leaves", a
 }) => {
   const host = await device(browser);
   const code = await openDemo(host);
-  await host.goto(`/host/${code}`);
+  await host.goto(`/app/host/${code}`);
   const end = host.getByRole("button", { name: "End the party" });
   await end.focus();
   await host.keyboard.press("Enter");

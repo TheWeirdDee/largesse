@@ -270,7 +270,7 @@ export const developers: DocsGroup[] = [
                 [
                   "A guest",
                   "The wallet or passkey that paid",
-                  `Ask for the budget on [/recover](/recover), wait ${LEDGERS} ledgers, about 12 hours, and take it`,
+                  `Ask for the budget on [/app/recover](/app/recover), wait ${LEDGERS} ledgers, about 12 hours, and take it`,
                 ],
                 [
                   "Anybody",

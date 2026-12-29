@@ -81,7 +81,10 @@ export default function HowPage() {
               </div>
             ))}
           </dl>
-          <Link href="/recover" className="link mt-6 inline-flex min-h-11 items-center font-[650]">
+          <Link
+            href="/app/recover"
+            className="link mt-6 inline-flex min-h-11 items-center font-[650]"
+          >
             {copy.site.footer.recover}
           </Link>
         </div>
@@ -125,7 +128,7 @@ export default function HowPage() {
               <p key={text}>{text}</p>
             ))}
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-3">
-              <ButtonLink href="/demo" tone="cream">
+              <ButtonLink href="/app/demo" tone="cream">
                 {words.try}
               </ButtonLink>
               <Link

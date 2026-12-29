@@ -72,7 +72,7 @@ export const guide: DocsGroup[] = [
             steps: [
               {
                 title: "Open the demo",
-                text: "Go to [the demo page](/demo) and tap **Open the demo party**. Give it a few seconds. It's making a real party on the test network, not a video of one.",
+                text: "Go to [the demo page](/app/demo) and tap **Open the demo party**. Give it a few seconds. It's making a real party on the test network, not a video of one.",
               },
               {
                 title: "Flick some notes",
@@ -166,7 +166,7 @@ export const guide: DocsGroup[] = [
             steps: [
               {
                 title: "Open the invitation",
-                text: "Tap the link, scan the QR code, or type the six-letter code on [Join a party](/join). Looking costs nothing, and neither does joining.",
+                text: "Tap the link, scan the QR code, or type the six-letter code on [Join a party](/app). Looking costs nothing, and neither does joining.",
               },
               {
                 title: "Say what the hall should call you",
@@ -304,14 +304,14 @@ export const guide: DocsGroup[] = [
           { h: "When the host ends the party" },
           "You do nothing. The payment that pays the celebrant sends back what you didn't spray, within seconds. Your phone shows what you put in, what you sprayed and what came back.",
           { h: "When you want to leave early" },
-          "Open [Take back a budget](/recover) and ask for it. Our server looks every five minutes. It hands in what you've sprayed and returns the rest.",
+          "Open [Take back a budget](/app/recover) and ask for it. Our server looks every five minutes. It hands in what you've sprayed and returns the rest.",
           { h: "When Largesse isn't there any more" },
           "You don't need us to get your money. The same page talks straight to the network, without our server.",
           {
             steps: [
               {
                 title: "Open the page",
-                text: "Go to [Take back a budget](/recover) with the wallet or passkey you paid with.",
+                text: "Go to [Take back a budget](/app/recover) with the wallet or passkey you paid with.",
               },
               {
                 title: "Ask for it back",
@@ -333,7 +333,7 @@ export const guide: DocsGroup[] = [
             text: "If our server is gone and nobody kept the signed totals, everything that wasn't paid out yet comes back to you, including what you meant for the celebrant.",
           },
           { h: "Move money out of a passkey account" },
-          "Your change goes back to the passkey account that paid. On [the same page](/recover) you can move it to any wallet that already holds the test dollar. It takes one approval.",
+          "Your change goes back to the passkey account that paid. On [the same page](/app/recover) you can move it to any wallet that already holds the test dollar. It takes one approval.",
           { h: "If your wallet can't take it" },
           "Sometimes a wallet has dropped the test dollar. Your money stays in your budget and the register says so. Add the dollar again and it's sent.",
         ],
@@ -354,7 +354,7 @@ export const guide: DocsGroup[] = [
             steps: [
               {
                 title: "Name the party",
-                text: 'Go to [Start a party](/host) and type what you\'re celebrating. "Mama turns 60" looks great across a hall.',
+                text: 'Go to [Start a party](/app/host) and type what you\'re celebrating. "Mama turns 60" looks great across a hall.',
               },
               {
                 title: "Say who's being sprayed",
@@ -484,7 +484,7 @@ export const guide: DocsGroup[] = [
             steps: [
               {
                 title: "Open the link from your host",
-                text: "It leads to [a page](/receive) that gets an account ready for you. It's free.",
+                text: "It leads to [a page](/app/receive) that gets an account ready for you. It's free.",
               },
               {
                 title: "Use your face or finger",
@@ -503,7 +503,7 @@ export const guide: DocsGroup[] = [
           },
           { h: "After the party" },
           "The money reaches your account when the host ends the party. The register tells you whom to call and thank.",
-          "If you used a passkey, the account only works on this website. You can [move the money to a wallet](/recover) whenever you like.",
+          "If you used a passkey, the account only works on this website. You can [move the money to a wallet](/app/recover) whenever you like.",
           { h: "What you'll really get" },
           "Today it's test dollars, which can't be spent. Turning them into money in your bank needs things we haven't built, and [we say which](/docs/limits#real-money-isnt-here-yet).",
         ],
@@ -579,7 +579,7 @@ export const guide: DocsGroup[] = [
             list: [
               "One party has been held with a real iPhone, by the project's owner, with an earlier version and a wallet.",
               "Passkeys work in our tests on a computer. Nobody has tried them here on a real phone yet, and nothing has been tried on Android.",
-              "Free accounts and test dollars have a daily limit. If it runs out, [the demo](/demo) still works, because it has a limit of its own.",
+              "Free accounts and test dollars have a daily limit. If it runs out, [the demo](/app/demo) still works, because it has a limit of its own.",
             ],
           },
           "You can read [everything we ran, failures included](/evidence).",

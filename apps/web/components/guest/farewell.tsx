@@ -103,11 +103,11 @@ export function Farewell({ party, guest, slip }: { party: Party; guest: Guest; s
         ) : null}
       </div>
       <div className="relative mt-6 flex flex-wrap gap-3">
-        <ButtonLink href={`/r/${party.code}`} tone="cream">
+        <ButtonLink href={`/app/r/${party.code}`} tone="cream">
           {words.register}
         </ButtonLink>
         {stuck && !slip.demo ? (
-          <ButtonLink href={`/recover?budget=${slip.channel}`} tone="line">
+          <ButtonLink href={`/app/recover?budget=${slip.channel}`} tone="line">
             {copy.guest.budget.takeBack}
           </ButtonLink>
         ) : null}

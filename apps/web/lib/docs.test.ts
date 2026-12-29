@@ -81,13 +81,13 @@ describe("text", () => {
         nav: "A",
         title: "A page",
         icon: "info",
-        lead: "See [the demo](/demo).",
+        lead: "See [the demo](/app/demo).",
         body: [{ h: "Part" }, { list: ["one", "two"] }, { code: "pnpm demo", name: "Terminal" }],
       },
       "https://example.com",
     );
     expect(text).toBe(
-      "# A page\n\nSee [the demo](https://example.com/demo).\n\n## Part\n\n- one\n- two\n\n```\npnpm demo\n```",
+      "# A page\n\nSee [the demo](https://example.com/app/demo).\n\n## Part\n\n- one\n- two\n\n```\npnpm demo\n```",
     );
   });
 });

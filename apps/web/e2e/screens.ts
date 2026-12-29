@@ -1,16 +1,16 @@
 /** Every page that needs no party. */
 export const PAGES = [
   "/",
-  "/demo",
-  "/host",
-  "/join",
+  "/app/demo",
+  "/app/host",
+  "/app",
   "/how",
   "/docs",
   "/docs/server-api",
   "/under-the-hood",
   "/evidence",
-  "/recover",
-  "/receive",
+  "/app/recover",
+  "/app/receive",
   "/credits",
   "/p/222222",
 ];

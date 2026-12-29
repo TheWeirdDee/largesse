@@ -290,7 +290,7 @@ test("a server that keeps a key to the account for itself gets no money into it"
   expect(await opened()).toBe("1 accounts, 0 budgets");
 
   // A celebrant isn't told that such an account is ready either.
-  await phone.goto("/receive");
+  await phone.goto("/app/receive");
   await phone.getByRole("button", { name: "Your passkey" }).click();
   await expect(warning).toBeVisible();
   await expect(phone.getByText("Your account can receive dollars.")).toHaveCount(0);
@@ -347,7 +347,7 @@ test.describe("an account with a second key in it", () => {
     await expect(spraying(other)).toHaveCount(0);
     expect(await opened()).toBe("1 accounts, 0 budgets");
     // A celebrant who comes back isn't told to be paid into it.
-    await other.goto("/receive");
+    await other.goto("/app/receive");
     await other.getByRole("button", { name: "Your passkey" }).click();
     await expect(refusal(other)).toBeVisible();
     await expect(other.getByText("Your account can receive dollars.")).toHaveCount(0);
@@ -476,7 +476,7 @@ test("an account that is older than Stellar's memory gets no new money", async (
 test("an account whose opening Stellar doesn't show isn't used", async ({ browser }) => {
   test.slow();
   const { phone } = await phoneOf(browser, () => null);
-  await phone.goto("/receive");
+  await phone.goto("/app/receive");
   await newPasskey(phone).click();
   await expect(phone.getByText("Stellar doesn't show us yet")).toBeVisible({ timeout: 30_000 });
   await expect(phone.getByText("Your account can receive dollars.")).toHaveCount(0);
@@ -575,7 +575,7 @@ test("a celebrant without a wallet is ready with one prompt, and the host sees i
   browser,
 }) => {
   const { phone } = await phoneOf(browser);
-  await phone.goto("/receive");
+  await phone.goto("/app/receive");
   await newPasskey(phone).click();
   await expect(phone.getByText("Your account can receive dollars.")).toBeVisible();
   await look(phone, "passkey-celebrant");
@@ -587,7 +587,7 @@ test("a celebrant without a wallet is ready with one prompt, and the host sees i
   await expect(phone.getByText(address)).toBeVisible();
 
   const host = await device(browser);
-  await host.goto("/host");
+  await host.goto("/app/host");
   await host.getByLabel("Party name").fill("Mama turns 60");
   await host.getByLabel("Your name").fill("Kemi");
   await host.getByRole("button", { name: "Continue" }).click();

@@ -14,7 +14,7 @@ const WINDOWS = [
 for (const [screen, width, height] of WINDOWS) {
   test(`the demo fits a ${screen}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.goto("/demo");
+    await page.goto("/app/demo");
     await expect(page.getByRole("button", { name: "Open the demo party" })).toBeInViewport({
       ratio: 1,
     });

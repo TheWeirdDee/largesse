@@ -12,7 +12,7 @@ import { Receiver } from "../receive/receiver";
 const words = copy.createParty.celebrant;
 
 const setupLink = (address: string | null) =>
-  `${window.location.origin}/receive${address ? `#${address}` : ""}`;
+  `${window.location.origin}/app/receive${address ? `#${address}` : ""}`;
 
 /** What the ledger says about the celebrant's account, and what can be done about it from here. */
 export function CelebrantAccount({

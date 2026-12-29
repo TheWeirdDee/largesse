@@ -96,7 +96,7 @@ const places = ["code", "simulated", "deployed"] as const;
 /** How much was tried where. Kept apart, because a pretend ledger and a real phone aren't the same. */
 function Tested() {
   const links = [
-    { href: `/r/${tested.register}`, label: tested.more.register },
+    { href: `/app/r/${tested.register}`, label: tested.more.register },
     { href: `${SOURCE_URL}/blob/main/docs/verification.md`, label: tested.more.check },
     { href: SOURCE_URL, label: tested.more.source },
   ];

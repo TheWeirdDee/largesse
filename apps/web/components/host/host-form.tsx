@@ -95,7 +95,7 @@ export function HostForm() {
       });
       drafts.forget();
       const kept = hostTokens.save(code, token.current);
-      router.push(kept ? `/host/${code}` : `/host/${code}#${token.current}`);
+      router.push(kept ? `/app/host/${code}` : `/app/host/${code}#${token.current}`);
     } catch (error) {
       setCreating(false);
       setFailed(reasonFor(error));

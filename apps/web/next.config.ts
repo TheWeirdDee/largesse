@@ -9,6 +9,17 @@ const HEADERS = {
   "X-Content-Type-Options": "nosniff",
 };
 
+/** Where the product was before it moved under /app. Invitations printed on paper still say so. */
+const MOVED = {
+  "/join": "/app",
+  "/demo": "/app/demo",
+  "/host": "/app/host",
+  "/host/:code": "/app/host/:code",
+  "/recover": "/app/recover",
+  "/receive": "/app/receive",
+  "/r/:code": "/app/r/:code",
+};
+
 const config: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
@@ -16,6 +27,13 @@ const config: NextConfig = {
   // A page somebody has just seen, or that a menu fetched ahead, is there at once. What changes
   // during a party comes over the live connection and not from the page.
   experimental: { staleTimes: { dynamic: 300, static: 300 } },
+  // The browser carries what follows a # along, so a host's old link still opens their party.
+  redirects: async () =>
+    Object.entries(MOVED).map(([source, destination]) => ({
+      source,
+      destination,
+      permanent: true,
+    })),
   headers: async () => [
     {
       source: "/:path*",

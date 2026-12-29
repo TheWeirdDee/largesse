@@ -34,7 +34,7 @@ export function GuestApp({ code, first }: { code: string; first: WireParty | nul
   if (state.kind === "missing") {
     return (
       <Notice title={copy.guest.notFound} hint={copy.guest.notFoundHint}>
-        <ButtonLink href="/join" tone="cream">
+        <ButtonLink href="/app" tone="cream">
           {copy.site.nav.join}
         </ButtonLink>
       </Notice>
@@ -43,7 +43,7 @@ export function GuestApp({ code, first }: { code: string; first: WireParty | nul
   return (
     <Notice title={copy.site.unreachable} hint={copy.site.unreachableHint}>
       <ReloadButton tone="cream" />
-      <ButtonLink href="/recover" tone="line">
+      <ButtonLink href="/app/recover" tone="line">
         {copy.site.footer.recover}
       </ButtonLink>
     </Notice>
@@ -91,7 +91,7 @@ function Guest({
   if (!isLive(party) && step !== "budget") {
     return (
       <Notice title={copy.guest.over}>
-        <ButtonLink href={`/r/${party.code}`} tone="cream">
+        <ButtonLink href={`/app/r/${party.code}`} tone="cream">
           {copy.guest.ended.register}
         </ButtonLink>
       </Notice>

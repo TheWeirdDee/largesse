@@ -9,7 +9,7 @@ code, person or agent.
 
 | Path | What it is |
 |---|---|
-| `apps/web` | Next.js app: landing page, docs, under the hood, guest, host, hall, demo, register, evidence, recovery |
+| `apps/web` | Next.js app. The product is under `/app`: joining, demo, host, register, refunds. Invitations are at `/p/CODE` and halls at `/hall/CODE`. The rest is to read: landing page, docs, under the hood, evidence |
 | `apps/web/content` | Every sentence the app shows. `copy.ts` has most of them, `landing.ts` and `architecture.ts` the longer parts of the front page and of `/under-the-hood`, `docs/` the pages under `/docs` |
 | `apps/web/lib/party` | The live connection, the spraying state machine, funding and recovery |
 | `apps/web/e2e` | Whole parties in real browsers, page checks and speed measurements |
@@ -87,7 +87,7 @@ server.
 - The browser builds what a passkey approves. It never signs an approval a server sends.
 - Never sign on top of a total this browser didn't sign.
 - Never log or display a signing key or a host token. The server keeps only the token's hash.
-- `/recover` must work without the party server.
+- `/app/recover` must work without the party server.
 
 ## Style
 

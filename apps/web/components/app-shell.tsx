@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, PartyPopper, Play, Ticket, Undo2 } from "lucide-react";
+import { BookOpen, House, PartyPopper, Play, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -10,15 +10,16 @@ import { TestnetMark } from "./testnet-mark";
 
 const words = copy.site.app;
 const places = [
-  { href: "/demo", label: words.demo, icon: Play },
-  { href: "/join", label: words.join, icon: Ticket },
-  { href: "/host", label: words.host, icon: PartyPopper },
-  { href: "/recover", label: words.recover, icon: Undo2 },
+  { href: "/app", label: words.home, icon: House },
+  { href: "/app/demo", label: words.demo, icon: Play },
+  { href: "/app/host", label: words.host, icon: PartyPopper },
+  { href: "/app/recover", label: words.recover, icon: Undo2 },
   { href: "/docs", label: words.help, icon: BookOpen },
 ];
 
-/** Marks the place somebody is in, and the pages below it. */
-const isAt = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
+/** Marks the place somebody is in, and the pages below it. Everything is below the first one. */
+const isAt = (path: string, href: string) =>
+  path === href || (href !== "/app" && path.startsWith(`${href}/`));
 
 /** The bar over everything somebody uses, as opposed to reads. */
 export function AppBar() {
@@ -84,8 +85,9 @@ function Tabs() {
 }
 
 /**
- * Holds the pages where somebody does something: no footer, and the way to every other tool in
- * reach. While a party is going on the tabs are left out, so that no thumb leaves it by mistake.
+ * Holds everything under /app, where somebody does something: no footer, and the way to every other
+ * tool in reach. While a party is going on the tabs are left out, so that no thumb leaves it by
+ * mistake.
  */
 export function AppShell({ children, busy = false }: { children: ReactNode; busy?: boolean }) {
   return (

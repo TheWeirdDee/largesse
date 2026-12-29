@@ -30,7 +30,7 @@ export function Register({ code, first }: { code: string; first: WireParty | nul
     return (
       <Message title={copy.site.unreachable} hint={copy.site.unreachableHint}>
         <ReloadButton />
-        <ButtonLink href="/recover" tone="line">
+        <ButtonLink href="/app/recover" tone="line">
           {copy.site.footer.recover}
         </ButtonLink>
       </Message>
@@ -248,7 +248,7 @@ function Row({ guest, waits, demo }: { guest: Guest; waits: boolean; demo: boole
         </span>
         {check === "refund" && !demo ? (
           <a
-            href={`/recover?budget=${guest.channel}`}
+            href={`/app/recover?budget=${guest.channel}`}
             className="link no-print flex min-h-11 items-center md:min-h-8"
           >
             {words.takeBack}

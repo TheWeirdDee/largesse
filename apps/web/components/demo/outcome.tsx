@@ -85,7 +85,7 @@ export function Outcome({ party, onAgain }: { party: Party; onAgain: () => void 
             {copy.console.retry}
           </Button>
         ) : null}
-        <ButtonLink href={`/r/${party.code}`} tone={status === "partial" ? "line" : "ink"}>
+        <ButtonLink href={`/app/r/${party.code}`} tone={status === "partial" ? "line" : "ink"}>
           {words.register}
         </ButtonLink>
         <Button tone="bare" onClick={onAgain}>

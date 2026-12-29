@@ -8,7 +8,7 @@ test("a host, a hall and two guests who pay for themselves", { tag: "@wallet" },
   browser,
 }) => {
   const host = await device(browser);
-  await host.goto("/host");
+  await host.goto("/app/host");
   await look(host, "host-1-party");
   await host.getByLabel("Party name").fill("Ngozi weds Emeka");
   await host.getByLabel("Your name").fill("Uncle Chidi");
@@ -29,7 +29,7 @@ test("a host, a hall and two guests who pay for themselves", { tag: "@wallet" },
   await look(host, "host-3-review");
   await host.getByRole("button", { name: "Create the party" }).click();
   await expect(host.getByRole("heading", { name: "Invite guests" })).toBeVisible();
-  const code = /\/host\/([A-Z0-9]{6})$/.exec(host.url())?.[1];
+  const code = /\/app\/host\/([A-Z0-9]{6})$/.exec(host.url())?.[1];
   if (!code) throw new Error(`No party code in ${host.url()}`);
   await look(host, "host-4-invite");
 
@@ -122,7 +122,7 @@ test("a host, a hall and two guests who pay for themselves", { tag: "@wallet" },
   await expect(host.getByRole("cell", { name: "Complete" })).toHaveCount(2);
   await expect(host.getByRole("rowheader", { name: "A guest" })).toBeVisible();
   await look(host, "register-1440");
-  await ronke.goto(`/r/${code}`);
+  await ronke.goto(`/app/r/${code}`);
   await expect(ronke.getByText("Complete", { exact: true }).first()).toBeVisible();
   await look(ronke, "register-390");
   const download = host.waitForEvent("download");
@@ -173,8 +173,8 @@ test("a phone that can't get through keeps its notes", async ({ browser }) => {
 test("a code nobody has", async ({ page }) => {
   await page.goto("/p/ZZZZZZ");
   await expect(page.getByText("No party has that code.")).toBeVisible();
-  await page.goto("/r/ZZZZZZ");
+  await page.goto("/app/r/ZZZZZZ");
   await expect(page.getByText("No party has that code.")).toBeVisible();
-  await page.goto("/host/ZZZZZZ");
+  await page.goto("/app/host/ZZZZZZ");
   await expect(page.getByText("This page is for the host")).toBeVisible();
 });

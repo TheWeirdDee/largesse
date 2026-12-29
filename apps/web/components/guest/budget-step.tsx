@@ -372,7 +372,7 @@ function Unfinished({ slip, funding }: { slip: Slip; funding: Funding }) {
     <div className="mt-6">
       <p className="text-lg">{words.existing(formatDollars(BigInt(slip.deposit)))}</p>
       {tooLate ? (
-        <ButtonLink href={`/recover?budget=${slip.channel}`} className="mt-6 w-full">
+        <ButtonLink href={`/app/recover?budget=${slip.channel}`} className="mt-6 w-full">
           {words.takeBack}
         </ButtonLink>
       ) : (

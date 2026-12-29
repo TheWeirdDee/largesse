@@ -15,7 +15,7 @@ const collected = (page: Page) => hallOf(page).locator(".figures").first();
 async function party(browser: Browser, options: object = PHONE) {
   const host = await device(browser);
   const code = await openDemo(host);
-  await host.goto(`/host/${code}`);
+  await host.goto(`/app/host/${code}`);
   await expect(host.getByText("Ready to spray", { exact: true })).toBeVisible();
   const guest = await device(browser, options);
   await joinDemo(guest, code, "Aunty Ronke");

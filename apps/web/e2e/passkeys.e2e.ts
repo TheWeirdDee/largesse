@@ -71,13 +71,13 @@ test("a party of people who never had a wallet, down to the last dollar", {
   tag: "@wallet",
 }, async ({ browser }) => {
   const celebrant = await phoneOf(browser);
-  await celebrant.phone.goto("/receive");
+  await celebrant.phone.goto("/app/receive");
   await celebrant.phone.getByRole("button", { name: "New passkey" }).click();
   await expect(celebrant.phone.getByText("Your account can receive dollars.")).toBeVisible();
   const { address: paid } = await passkeyOf(celebrant.phone);
 
   const host = await device(browser);
-  await host.goto("/host");
+  await host.goto("/app/host");
   await host.getByLabel("Party name").fill("Ngozi weds Emeka");
   await host.getByLabel("Your name").fill("Uncle Chidi");
   await host.getByRole("button", { name: "Continue" }).click();
@@ -87,7 +87,7 @@ test("a party of people who never had a wallet, down to the last dollar", {
   await host.getByRole("button", { name: "Continue" }).click();
   await host.getByRole("button", { name: "Create the party" }).click();
   await expect(host.getByRole("heading", { name: "Invite guests" })).toBeVisible();
-  const code = /\/host\/([A-Z0-9]{6})$/.exec(host.url())?.[1] ?? "";
+  const code = /\/app\/host\/([A-Z0-9]{6})$/.exec(host.url())?.[1] ?? "";
 
   // One guest has nothing, and the other brings a wallet. They're paid out in one settlement.
   const { phone } = await phoneOf(browser);
@@ -144,7 +144,7 @@ test("a party of people who never had a wallet, down to the last dollar", {
 
   // The celebrant takes the money out of the passkey's account without our server.
   const { phone: away, calls } = await elsewhere(browser, celebrant.passkeys);
-  await away.goto("/recover");
+  await away.goto("/app/recover");
   await before(away).click();
   await expect(away.getByText("$42 in your passkey's account")).toBeVisible();
   await look(away, "passkey-purse");
@@ -209,7 +209,7 @@ test("a passkey takes its budget back on another device, without the party serve
   baseURL,
 }) => {
   const { phone, passkeys } = await phoneOf(browser);
-  await phone.goto("/receive");
+  await phone.goto("/app/receive");
   await phone.getByRole("button", { name: "New passkey" }).click();
   await expect(phone.getByText("Your account can receive dollars.")).toBeVisible();
   const passkey = await passkeyOf(phone);
@@ -259,13 +259,13 @@ test("a passkey takes its budget back on another device, without the party serve
 
   // Nothing but the passkey: no slip, no address and no party server.
   const { phone: away, calls } = await elsewhere(browser, passkeys);
-  await away.goto("/recover");
+  await away.goto("/app/recover");
   await before(away).click();
   await away.getByRole("button", { name: "Open $20" }).click();
   await away.getByRole("button", { name: "Ask for it back" }).click();
   await expect(away.getByText("Your request is on Stellar.")).toBeVisible();
   await expect(async () => {
-    await away.goto(`/recover?budget=${budget}`);
+    await away.goto(`/app/recover?budget=${budget}`);
     await expect(away.getByText("Ready to take back.")).toBeVisible({ timeout: 8000 });
   }).toPass({ timeout: 120_000 });
   await before(away).click();

@@ -183,12 +183,51 @@ test("fifty notes cost fifty approvals with a payment link, and one here", async
   await expect(approvals.getByRole("cell")).toHaveText(["2", "1"]);
 });
 
-test("only the front page ends in the long footer", async ({ page }) => {
+test("the app has its own bar and no footer, and what people read has the footer", async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
   for (const path of [...PAGES, "/nowhere"]) {
     await page.goto(path);
-    const long = page.getByRole("contentinfo").getByRole("heading", { name: "Sleeve notes" });
-    await expect(long, path).toHaveCount(path === "/" ? 1 : 0);
+    const isApp = path === "/app" || path.startsWith("/app/");
+    const hasNeither = path.startsWith("/docs") || path.startsWith("/p/");
+    await expect(page.getByRole("contentinfo"), path).toHaveCount(isApp || hasNeither ? 0 : 1);
+    await expect(page.getByRole("navigation", { name: "Largesse" }), path).toHaveCount(
+      isApp ? 1 : 0,
+    );
   }
+});
+
+test("addresses from before the app moved still lead to it", async ({ page }) => {
+  for (const [old, now] of [
+    ["/join", "/app"],
+    ["/demo", "/app/demo"],
+    ["/host", "/app/host"],
+    ["/host/222222#key", "/app/host/222222#key"],
+    ["/recover?budget=CABC", "/app/recover?budget=CABC"],
+    ["/receive#GABC", "/app/receive#GABC"],
+    ["/r/222222", "/app/r/222222"],
+  ] as const) {
+    await page.goto(old);
+    const { pathname, search, hash } = new URL(page.url());
+    expect(pathname + search + hash).toBe(now);
+  }
+});
+
+test("the first page of the app takes a code, and leads to everything else", async ({ page }) => {
+  await page.goto("/app");
+  const main = page.getByRole("main");
+  for (const [name, path] of [
+    ["Try the demo", "/app/demo"],
+    ["Start a party", "/app/host"],
+    ["Take back a budget", "/app/recover"],
+    ["Get paid", "/app/receive"],
+  ] as const) {
+    await expect(main.getByRole("link", { name })).toHaveAttribute("href", path);
+  }
+  await page.getByLabel("Have a party code?").fill("222222");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/p\/222222$/);
 });
 
 test("the menu and the footer lead to every section they name", async ({ page }) => {
@@ -203,7 +242,7 @@ test("the menu and the footer lead to every section they name", async ({ page })
     ["Under the hood", "A party, step by step"],
     ["How it could earn", "How it could earn its keep"],
   ] as const) {
-    await page.goto("/");
+    await page.goto("/how");
     await page.getByRole("contentinfo").getByRole("link", { name: link }).click();
     await expect(page.getByRole("heading", { name: heading })).toBeInViewport();
   }

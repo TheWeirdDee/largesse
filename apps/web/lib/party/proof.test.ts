@@ -44,7 +44,7 @@ describe("a guest's own signed total", () => {
       ),
     ).toBe(true);
     expect(network).toBe(NETWORK.passphrase);
-    expect(guest.recover).toBe(`https://largesse.test/recover?budget=${channel}`);
+    expect(guest.recover).toBe(`https://largesse.test/app/recover?budget=${channel}`);
   });
 
   it("keeps the highest total the server ever acknowledged, whatever it says now", async () => {

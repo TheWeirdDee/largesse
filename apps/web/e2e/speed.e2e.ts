@@ -9,7 +9,7 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
  */
 const RELAY = process.env.E2E_RELAY_URL ?? "http://localhost:8787";
 /** "/p" stands for the invitation to a real party, opened for this test. */
-const PAGES = ["/", "/p", "/demo", "/how"];
+const PAGES = ["/", "/p", "/app/demo", "/how"];
 
 interface PageSpeed {
   path: string;
@@ -142,8 +142,8 @@ test("from the front page to the others", async ({ browser }) => {
   for (const [to, name] of [
     ["/how", "How it works"],
     ["/docs", "Docs"],
-    ["/host", "Start a party"],
-    ["/demo", "Try the demo"],
+    ["/app/host", "Start a party"],
+    ["/app/demo", "Try the demo"],
   ] as const) {
     const times = [];
     for (let i = 0; i < 3; i++) {

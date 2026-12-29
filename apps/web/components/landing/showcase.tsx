@@ -100,7 +100,7 @@ export function Showcase() {
             ) : null}
             <span className="small-print block text-sage-light">{show.play}</span>
           </p>
-          <ButtonLink href="/demo" tone="cream">
+          <ButtonLink href="/app/demo" tone="cream">
             {show.real}
           </ButtonLink>
         </div>

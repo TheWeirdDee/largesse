@@ -14,8 +14,8 @@ const links: { href: string; label: string; brief?: string }[] = [
   // The front page has it anyway, so it goes first when there is little room.
   { href: "/#why-stellar", label: nav.why, brief: "md:hidden lg:inline-flex" },
   { href: "/docs", label: nav.docs },
-  { href: "/#join", label: nav.join },
-  { href: "/host", label: nav.host },
+  { href: "/app", label: nav.join },
+  { href: "/app/host", label: nav.host },
 ];
 
 export function SiteHeader() {
@@ -64,11 +64,11 @@ export function SiteHeader() {
             </Link>
           ))}
           <ButtonLink
-            href="/demo"
+            href="/app/demo"
             prefetch
             tone="cream"
             size="small"
-            aria-current={path === "/demo" ? "page" : undefined}
+            aria-current={path === "/app/demo" ? "page" : undefined}
             className="ml-3 whitespace-nowrap"
           >
             {nav.demo}
@@ -93,7 +93,7 @@ export function SiteHeader() {
         className="ground-olive fixed inset-0 overflow-y-auto pt-22 pb-8 md:hidden"
       >
         <ul className="shell">
-          {[...links, { href: "/demo", label: nav.demo }].map((link) => (
+          {[...links, { href: "/app/demo", label: nav.demo }].map((link) => (
             <li key={link.href}>
               <Link
                 href={link.href}

@@ -64,7 +64,7 @@ export function HostConsole({ code }: { code: string }) {
   if (token === null) {
     return (
       <Message title={words.notHost} hint={words.notHostHint}>
-        <ButtonLink href="/host">{copy.site.nav.host}</ButtonLink>
+        <ButtonLink href="/app/host">{copy.site.nav.host}</ButtonLink>
         <ButtonLink href={`/p/${code}`} tone="line">
           {copy.guest.join}
         </ButtonLink>
@@ -270,7 +270,7 @@ function Controls({ party, token }: { party: Party; token: string }) {
               </Button>
             ) : null}
             <ButtonLink
-              href={`/r/${party.code}`}
+              href={`/app/r/${party.code}`}
               tone={party.status === "partial" ? "line" : "ink"}
             >
               {words.openRegister}
@@ -358,7 +358,7 @@ function Share({ party, token }: { party: Party; token: string }) {
           size="small"
           className="mt-3"
           label={words.keepLink}
-          text={() => `${origin}/host/${party.code}#${token}`}
+          text={() => `${origin}/app/host/${party.code}#${token}`}
         />
         <p className="small-print mt-4">{words.dayCloses}</p>
       </div>

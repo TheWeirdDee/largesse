@@ -17,15 +17,15 @@ test("no page needs anything the policy forbids", async ({ page }) => {
   const refused = await refusals(page);
   const paths = [
     "/",
-    "/join",
+    "/app",
     "/how",
     "/docs",
     "/under-the-hood",
     "/evidence",
     "/credits",
-    "/host",
-    "/receive",
-    "/recover",
+    "/app/host",
+    "/app/receive",
+    "/app/recover",
     "/nowhere",
   ];
   for (const path of paths) {
@@ -35,7 +35,7 @@ test("no page needs anything the policy forbids", async ({ page }) => {
   const code = await openDemo(page);
   await flick(page, 5);
   await expect(page.getByText("Landed in the hall")).toBeVisible();
-  for (const path of [`/hall/${code}`, `/r/${code}`, `/host/${code}`]) {
+  for (const path of [`/hall/${code}`, `/app/r/${code}`, `/app/host/${code}`]) {
     await page.goto(path);
     await expect(page.getByRole("heading").first()).toBeVisible();
   }
@@ -47,7 +47,7 @@ test("no page needs anything the policy forbids", async ({ page }) => {
 
 test("a script that isn't ours doesn't run, and nothing is sent elsewhere", async ({ page }) => {
   const refused = await refusals(page);
-  await page.goto("/host");
+  await page.goto("/app/host");
   const sent = await page.evaluate(async () => {
     const inline = document.createElement("div");
     inline.innerHTML = `<img src="data:," onerror="window.stolen = true"><b onclick="window.stolen = true">x</b>`;

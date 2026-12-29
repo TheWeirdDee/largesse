@@ -54,7 +54,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
                 {frame.code}
               </a>
               <ButtonLink
-                href="/demo"
+                href="/app/demo"
                 prefetch
                 size="small"
                 className="whitespace-nowrap max-sm:px-3"
