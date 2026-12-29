@@ -32,9 +32,12 @@ test("every docs page fits a small phone and a laptop, and can be read by everyb
 
 test("the docs are searched with the keyboard alone", async ({ page }) => {
   await page.goto("/docs");
-  await page.keyboard.press("Control+k");
   const box = page.getByRole("combobox", { name: "Search the docs" });
-  await expect(box).toBeFocused();
+  // A quick machine presses the keys before the page has started to listen.
+  await expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(box).toBeFocused({ timeout: 500 });
+  }).toPass();
   await box.fill("lost phone zebra");
   await expect(page.getByText('Nothing about "lost phone zebra"')).toBeVisible();
   await box.fill("speech");
